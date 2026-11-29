@@ -191,8 +191,8 @@ async def test_cursus_brouillon_matieres_et_publication(api: httpx.AsyncClient, 
     assert resp.json()["subjects"] == []
     base = f"/staff/catalogue/curricula/{cid}"
 
-    # Soumission sans matière : refusée.
-    resp = await api.post(f"{base}/submit", headers={**h, "If-Match": etag})
+    # Publication sans matière : refusée.
+    resp = await api.post(f"{base}/publish", headers={**h, "If-Match": etag})
     assert resp.status_code == 422
     assert resp.json()["error"]["details"][0] == {"field": "subjects", "issue": "required"}
 
@@ -222,7 +222,7 @@ async def test_cursus_brouillon_matieres_et_publication(api: httpx.AsyncClient, 
     assert dup.status_code == 409 and err(dup) == "CONFLICT"
 
     # Crédits incohérents avec total_ects (4 ≠ 6) → 422 ; correction de la ligne.
-    resp = await api.post(f"{base}/submit", headers={**h, "If-Match": etag})
+    resp = await api.post(f"{base}/publish", headers={**h, "If-Match": etag})
     assert resp.status_code == 422
     assert resp.json()["error"]["details"][0]["issue"] == "credits_mismatch"
     resp = await api.patch(
@@ -282,12 +282,10 @@ async def test_nouvelle_version_copie_les_matieres(api: httpx.AsyncClient, world
     assert resp.status_code == 204
     resp = await api.patch(v2_base, json={"total_ects": 5}, headers={**h, "If-Match": etag})
     assert resp.status_code == 200
-    sub = await api.post(f"{v2_base}/submit", headers={**h, "If-Match": resp.headers["ETag"]})
-    assert sub.status_code == 200, sub.text
     resp = await api.post(
         f"{v2_base}/publish",
         json={"replace_current": True},
-        headers={**w.h_lead_b(), "If-Match": sub.headers["ETag"]},
+        headers={**h, "If-Match": resp.headers["ETag"]},
     )
     assert resp.status_code == 200, resp.text
     old = (await api.get(base, headers=h)).json()

@@ -591,10 +591,10 @@ class CatalogueRevision(UUIDPrimaryKey, Timestamps, Base):
     """Révision proposée d'une entité stable publiée (institution, programme, speciality).
 
     Les champs proposés sont stockés à part (`changes`, jsonb) : la ligne publiée reste
-    visible telle quelle jusqu'à la publication de la révision (4 yeux), qui applique alors
-    les changements sur place (tracés par `audit_catalogue()`). Un rejet abandonne la révision.
-    Cycle : `draft → pending_review → published | rejected` ; au plus une révision ouverte
-    (draft ou pending_review) par entité.
+    visible telle quelle jusqu'à la publication de la révision par son auteur, qui applique
+    alors les changements sur place (tracés par `audit_catalogue()`). Un rejet = l'auteur
+    abandonne la révision. Cycle : `draft → published | rejected` ; au plus une révision
+    ouverte (draft) par entité.
     """
 
     __tablename__ = "catalogue_revision"
@@ -605,8 +605,6 @@ class CatalogueRevision(UUIDPrimaryKey, Timestamps, Base):
     changes: Mapped[dict[str, Any]] = mapped_column(JSONB)
     reason_fr: Mapped[StrNull]
     created_by: Mapped[uuid.UUID] = fk("user_account.id", nullable=False)
-    submitted_by: Mapped[uuid.UUID | None] = fk("user_account.id")
-    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_by: Mapped[uuid.UUID | None] = fk("user_account.id")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rejected_by: Mapped[uuid.UUID | None] = fk("user_account.id")
@@ -620,11 +618,6 @@ class CatalogueRevision(UUIDPrimaryKey, Timestamps, Base):
             "jsonb_typeof(changes) = 'object' AND changes <> '{}'::jsonb", name="changes"
         ),
         CheckConstraint(
-            "status NOT IN ('pending_review','published') OR "
-            "(submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name="submitted",
-        ),
-        CheckConstraint(
             "status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL)",
             name="published",
         ),
@@ -632,13 +625,12 @@ class CatalogueRevision(UUIDPrimaryKey, Timestamps, Base):
             "status <> 'rejected' OR (rejected_by IS NOT NULL AND rejected_at IS NOT NULL)",
             name="rejected",
         ),
-        CheckConstraint("published_by IS NULL OR published_by <> submitted_by", name="four_eyes"),
         Index(
             "uq_catalogue_revision_open",
             "entity_type",
             "entity_id",
             unique=True,
-            postgresql_where=text("status IN ('draft','pending_review')"),
+            postgresql_where=text("status = 'draft'"),
         ),
         Index("ix_catalogue_revision_entity", "entity_type", "entity_id", text("created_at DESC")),
     )

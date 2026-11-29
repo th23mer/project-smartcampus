@@ -2,8 +2,8 @@
 
 - Public : `GET /catalogue/programmes/{programme_id}/admission-conditions` (année obligatoire,
   D-J) et `POST /catalogue/eligibility-check` (calcul de code, rien n'est conservé) ;
-- Staff : `/staff/catalogue/admission-conditions` (brouillons, ETag / If-Match, transitions à
-  double validation) et `/staff/catalogue/prerequisites` (enfants d'un cursus brouillon).
+- Staff : `/staff/catalogue/admission-conditions` (brouillons, ETag / If-Match, publication
+  directe) et `/staff/catalogue/prerequisites` (enfants d'un cursus brouillon).
 """
 
 from __future__ import annotations
@@ -44,7 +44,6 @@ from app.schemas.catalogue_common import (
     NewVersionRequest,
     OptionalReasonRequest,
     PublishRequest,
-    ReasonRequest,
 )
 from app.services.catalogue import admission as svc
 from app.services.catalogue import publication as pub
@@ -188,24 +187,6 @@ async def delete_admission_condition(
 
 
 @staff_router.post(
-    "/admission-conditions/{row_id}/submit", response_model=AdmissionConditionStaffOut
-)
-async def submit_admission_condition(
-    row_id: uuid.UUID,
-    session: SessionDep,
-    user: AuthorDep,
-    response: Response,
-    if_match: IfMatch = None,
-    _key: IdempotencyKey = None,
-) -> AdmissionConditionStaffOut:
-    row = await pub.run_transition(
-        session, svc.ADMISSION_SPEC, row_id, user, Action.SUBMIT, if_match=if_match,
-        if_match_required=True,
-    )  # fmt: skip
-    return await _out(session, row, response)
-
-
-@staff_router.post(
     "/admission-conditions/{row_id}/publish", response_model=AdmissionConditionStaffOut
 )
 async def publish_admission_condition(
@@ -217,7 +198,7 @@ async def publish_admission_condition(
     if_match: IfMatch = None,
     _key: IdempotencyKey = None,
 ) -> AdmissionConditionStaffOut:
-    """Publication à 4 yeux (publieur ≠ soumetteur ; jamais l'admin)."""
+    """Publication directe du brouillon (l'auteur ou la direction ; jamais l'admin)."""
     row = await pub.run_transition(
         session,
         svc.ADMISSION_SPEC,
@@ -228,25 +209,6 @@ async def publish_admission_condition(
         if_match_required=True,
         replace_current=bool(body and body.replace_current),
     )
-    return await _out(session, row, response)
-
-
-@staff_router.post(
-    "/admission-conditions/{row_id}/reject", response_model=AdmissionConditionStaffOut
-)
-async def reject_admission_condition(
-    row_id: uuid.UUID,
-    body: ReasonRequest,
-    session: SessionDep,
-    user: ReviewerDep,
-    response: Response,
-    if_match: IfMatch = None,
-    _key: IdempotencyKey = None,
-) -> AdmissionConditionStaffOut:
-    row = await pub.run_transition(
-        session, svc.ADMISSION_SPEC, row_id, user, Action.REJECT, if_match=if_match,
-        reason=body.reason,
-    )  # fmt: skip
     return await _out(session, row, response)
 
 

@@ -1,19 +1,17 @@
-"""Workflow générique de publication à double validation (SA-21, noyau partagé SA-20/SA-21).
+"""Workflow générique de publication (SA-21, noyau partagé SA-20/SA-21).
 
-Cycle (SA-3 P8, SA-12 §3, D-B, D-H) :
+Cycle (SA-3 P8, SA-12 §3 ; publication directe décidée le 2026-11-29) :
 
-    (création) → draft ──submit──▶ pending_review ──publish──▶ published ──archive──▶ archived
-                   ▲                      │
-                   └──────reject──────────┘   (motif obligatoire ; submitted_by/at vidés)
+    (création) → draft ──publish──▶ published ──archive──▶ archived
 
-Qui fait quoi (D-H, matrice SA-5 §4) :
+Une seule personne suffit : l'auteur du brouillon peut le publier lui-même (plus de relecture
+par une deuxième personne). Qui fait quoi (D-H, matrice SA-5 §4) :
 
 - lire (staff) : responsable IIT/ISB (périmètre), direction, admin ; hors périmètre → 404 ;
-- créer, modifier, supprimer un brouillon, soumettre, nouvelle version : responsable IIT/ISB
-  de l'institution (jamais la direction ni l'admin) ;
-- publier : un AUTRE responsable de la même institution, ou la direction ; publieur ≠
-  soumetteur (403 FOUR_EYES_REQUIRED) ; l'admin ne publie jamais ;
-- renvoyer en brouillon : mêmes rôles, relecteur ≠ soumetteur (SA-3 P8 n° 3) ;
+- créer, modifier, supprimer un brouillon, nouvelle version : responsable IIT/ISB de
+  l'institution (jamais la direction ni l'admin) ;
+- publier : responsable de l'institution (l'auteur compris) ou direction ; l'admin ne
+  publie jamais ;
 - archiver : responsable de l'institution ou direction, seulement une ligne publiée.
 
 Périmètre d'un responsable : `CurrentUser.institution_id` s'il est fourni, sinon l'institution
@@ -62,7 +60,7 @@ def today_tunis() -> date:
 # --- Rôles et périmètre -----------------------------------------------------------------------
 
 LEAD_ROLES: frozenset[Role] = frozenset({Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD})
-#: Rôles qui peuvent publier, renvoyer en brouillon, archiver (D-H). Jamais l'admin.
+#: Rôles qui peuvent publier et archiver (D-H). Jamais l'admin.
 REVIEWER_ROLES: frozenset[Role] = LEAD_ROLES | {Role.DIRECTION}
 #: Rôles qui lisent les lignes de tous statuts (SA-5 §4 : Dir. L, Adm. ✓).
 STAFF_READER_ROLES: frozenset[Role] = REVIEWER_ROLES | {Role.PLATFORM_ADMIN}
@@ -80,17 +78,14 @@ class Action(StrEnum):
     CREATE = "create"
     EDIT = "edit"
     DELETE = "delete"
-    SUBMIT = "submit"
     PUBLISH = "publish"
-    REJECT = "reject"
     ARCHIVE = "archive"
     NEW_VERSION = "new_version"
 
 
-AUTHOR_ACTIONS = frozenset(
-    {Action.CREATE, Action.EDIT, Action.DELETE, Action.SUBMIT, Action.NEW_VERSION}
-)
-REVIEW_ACTIONS = frozenset({Action.PUBLISH, Action.REJECT, Action.ARCHIVE})
+AUTHOR_ACTIONS = frozenset({Action.CREATE, Action.EDIT, Action.DELETE, Action.NEW_VERSION})
+#: Actions de publication : responsable du périmètre ou direction (jamais l'admin).
+PUBLISHER_ACTIONS = frozenset({Action.PUBLISH, Action.ARCHIVE})
 
 
 async def lead_institution_ids(session: AsyncSession, user: CurrentUser) -> set[uuid.UUID]:
@@ -152,7 +147,7 @@ async def authorize(
             raise out_of_scope()
         return
 
-    # Relecture : publier, renvoyer, archiver.
+    # Publier, archiver.
     if user.has_any_role(Role.DIRECTION):
         return
     if not user.roles & LEAD_ROLES:
@@ -176,7 +171,7 @@ class PublishableSpec:
       (celle de la contrainte d'exclusion). `None` pour les entités stables (A) ;
     - `copy_exclude` : colonnes à ne pas copier dans `/new-version` ;
     - `copy_children` : copie des enfants (plans de paiement, notes minimales…) ;
-    - `submit_checks` : contrôles métier supplémentaires avant `submit`.
+    - `publish_checks` : contrôles métier supplémentaires avant `publish`.
     """
 
     entity_type: str
@@ -186,7 +181,7 @@ class PublishableSpec:
     label_fr: str = ""
     copy_exclude: frozenset[str] = field(default_factory=frozenset)
     copy_children: Callable[[AsyncSession, Any, Any], Awaitable[None]] | None = None
-    submit_checks: Callable[[AsyncSession, Any], Awaitable[None]] | None = None
+    publish_checks: Callable[[AsyncSession, Any], Awaitable[None]] | None = None
 
 
 def programme_institution_expr(programme_id_column: Any) -> ColumnElement[Any]:
@@ -388,8 +383,7 @@ def check_if_match(row: Any, if_match: str | None, *, required: bool) -> None:
 
 #: Transitions permises (SA-3 P8). La création est hors machine.
 TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("pending_review",),
-    "pending_review": ("published", "draft"),
+    "draft": ("published",),
     "published": ("archived",),
     "archived": (),
 }
@@ -407,8 +401,8 @@ def transition_error(row: Any, target: str, *, reason: str | None = None) -> App
 
 
 def ensure_draft(row: Any) -> None:
-    """Seul un brouillon est modifiable (SA-5 PATCH ; une ligne `pending_review` doit d'abord
-    être renvoyée en brouillon ; une ligne publiée est figée)."""
+    """Seul un brouillon est modifiable (SA-5 PATCH ; une ligne publiée est figée : passer par
+    une nouvelle version)."""
     if row.publication_status != "draft":
         raise AppError(
             ErrorCode.INVALID_STATUS_TRANSITION,
@@ -416,11 +410,7 @@ def ensure_draft(row: Any) -> None:
             details={
                 "current_status": row.publication_status,
                 "reason": "only_draft_editable",
-                "hint": (
-                    "new_version"
-                    if row.publication_status in ("published", "archived")
-                    else "reject"
-                ),
+                "hint": "new_version",
             },
         )
 
@@ -460,10 +450,9 @@ def _now() -> datetime:
 # --- Transitions (à appeler dans une staff_transaction) ---------------------------------------
 
 
-async def submit(session: AsyncSession, spec: PublishableSpec, row: Any, user: CurrentUser) -> Any:
-    """`draft → pending_review` : champs obligatoires et période cohérente (SA-3 P8 n° 2)."""
-    if row.publication_status != "draft":
-        raise transition_error(row, "pending_review")
+def _check_publishable(row: Any) -> None:
+    """Champs obligatoires avant publication (SA-3 P8 n° 2) : début de validité, période
+    cohérente. 422 VALIDATION_ERROR sinon."""
     problems: list[dict[str, Any]] = []
     if row.valid_from is None:
         problems.append({"field": "valid_from", "issue": "required"})
@@ -472,17 +461,9 @@ async def submit(session: AsyncSession, spec: PublishableSpec, row: Any, user: C
     if problems:
         raise AppError(
             ErrorCode.VALIDATION_ERROR,
-            message="Impossible de soumettre : informations manquantes ou incohérentes.",
+            message="Impossible de publier : informations manquantes ou incohérentes.",
             details=problems,
         )
-    if spec.submit_checks is not None:
-        await spec.submit_checks(session, row)
-    row.publication_status = "pending_review"
-    row.submitted_by = user.id
-    row.submitted_at = _now()
-    await record_status(session, spec, row, "draft", "pending_review", user)
-    await flush_or_translate(session)
-    return row
 
 
 async def _overlapping_published(session: AsyncSession, spec: PublishableSpec, row: Any) -> list:
@@ -512,15 +493,18 @@ async def publish(
     *,
     replace_current: bool = False,
 ) -> Any:
-    """`pending_review → published` par une AUTRE personne (4 yeux, D-B).
+    """`draft → published` directement, par l'auteur ou un autre publieur (décision du
+    2026-11-29 : une seule personne suffit).
 
-    Chevauchement avec une version publiée de la même clé : 409 VALIDITY_OVERLAP, sauf
+    Contrôles : champs obligatoires, contrôles métier de l'entité (`publish_checks`), puis
+    chevauchement avec une version publiée de la même clé : 409 VALIDITY_OVERLAP, sauf
     `replace_current` (remplacement de version dans la même transaction, SA-12 §3).
     """
-    if row.publication_status != "pending_review":
+    if row.publication_status != "draft":
         raise transition_error(row, "published")
-    if row.submitted_by == user.id:
-        raise AppError(ErrorCode.FOUR_EYES_REQUIRED, details={"submitted_by": str(user.id)})
+    _check_publishable(row)
+    if spec.publish_checks is not None:
+        await spec.publish_checks(session, row)
 
     conflicts = await _overlapping_published(session, spec, row)
     if conflicts and not replace_current:
@@ -565,41 +549,11 @@ async def publish(
         session,
         spec,
         row,
-        "pending_review",
+        "draft",
         "published",
         user,
         requires_human=True,
         metadata={"replaced": [str(c.id) for c in conflicts]} if conflicts else None,
-    )
-    await flush_or_translate(session)
-    return row
-
-
-async def reject(
-    session: AsyncSession, spec: PublishableSpec, row: Any, user: CurrentUser, reason: str
-) -> Any:
-    """`pending_review → draft` avec motif, par un relecteur ≠ soumetteur ; vide submitted_*."""
-    if row.publication_status != "pending_review":
-        raise transition_error(row, "draft")
-    if row.submitted_by == user.id:
-        raise AppError(
-            ErrorCode.FOUR_EYES_REQUIRED,
-            message="Le renvoi en brouillon doit être fait par un relecteur, pas par l'auteur.",
-            details={"submitted_by": str(user.id)},
-        )
-    previous_submitter = row.submitted_by
-    row.publication_status = "draft"
-    row.submitted_by = None
-    row.submitted_at = None
-    await record_status(
-        session,
-        spec,
-        row,
-        "pending_review",
-        "draft",
-        user,
-        reason=reason,
-        metadata={"submitted_by": str(previous_submitter) if previous_submitter else None},
     )
     await flush_or_translate(session)
     return row
@@ -628,8 +582,6 @@ _NEVER_COPIED = frozenset(
         "publication_status",
         "validity",
         "created_by",
-        "submitted_by",
-        "submitted_at",
         "published_by",
         "published_at",
         "created_at",
@@ -703,13 +655,11 @@ async def run_transition(
 ) -> Any:
     """Exécute une action de publication de bout en bout et renvoie la ligne à jour.
 
-    Ordre des contrôles (SA-5 §1.3) : existence et périmètre, rôle, ETag, état, 4 yeux,
-    chevauchement. Tout se passe dans une `staff_transaction` (audit + commit).
+    Ordre des contrôles (SA-5 §1.3) : existence et périmètre, rôle, ETag, état, champs
+    obligatoires, chevauchement. Tout se passe dans une `staff_transaction` (audit + commit).
     """
     handlers: dict[Action, Callable[..., Awaitable[Any]]] = {
-        Action.SUBMIT: lambda r: submit(session, spec, r, user),
         Action.PUBLISH: lambda r: publish(session, spec, r, user, replace_current=replace_current),
-        Action.REJECT: lambda r: reject(session, spec, r, user, reason or ""),
         Action.ARCHIVE: lambda r: archive(session, spec, r, user, reason),
         Action.NEW_VERSION: lambda r: new_version(session, spec, r, user, overrides),
     }
@@ -763,13 +713,11 @@ __all__: Sequence[str] = [
     "programme_institution_id",
     "publish",
     "record_status",
-    "reject",
     "run_transition",
     "same_key",
     "scope_filter",
     "source_ref",
     "staff_scope",
-    "submit",
     "today_tunis",
     "transition_error",
     "version_number",

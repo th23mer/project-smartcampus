@@ -31,9 +31,10 @@ async def propose(api: httpx.AsyncClient, w: World, changes: dict, **kw) -> http
     )
 
 
-async def test_revision_cycle_complet_quatre_yeux(
+async def test_revision_cycle_complet_publication_directe(
     api: httpx.AsyncClient, world: World, db_session: AsyncSession
 ):
+    """Publication directe (2026-11-29) : l'auteur publie lui-même sa révision."""
     w = world
     await w.commit()
     resp = await propose(api, w, {"description_fr": NEW_DESC, "name_fr": "Licence révisée"})
@@ -47,26 +48,22 @@ async def test_revision_cycle_complet_quatre_yeux(
     public = (await api.get(f"/catalogue/programmes/{w.programme}")).json()
     assert public["name"] == "Licence informatique (fictive)" and public["description"] is None
 
-    assert (await api.post(f"{rev_url(w, rid)}/submit", headers=w.h_lead_a())).status_code == 428
-    sub = await api.post(f"{rev_url(w, rid)}/submit", headers={**w.h_lead_a(), "If-Match": etag})
-    assert sub.status_code == 200 and sub.json()["status"] == "pending_review"
-    etag = sub.headers["ETag"]
-    public = (await api.get(f"/catalogue/programmes/{w.programme}")).json()
-    assert public["name"] == "Licence informatique (fictive)"
+    # Plus de route /submit.
+    resp = await api.post(f"{rev_url(w, rid)}/submit", headers={**w.h_lead_a(), "If-Match": etag})
+    assert resp.status_code in (404, 405)
 
     url = f"{rev_url(w, rid)}/publish"
-    resp = await api.post(url, headers={**w.h_lead_a(), "If-Match": etag})
-    assert resp.status_code == 403 and err(resp) == "FOUR_EYES_REQUIRED"
+    assert (await api.post(url, headers=w.h_lead_a())).status_code == 428
     resp = await api.post(url, headers={**w.h_admin(), "If-Match": etag})
     assert resp.status_code == 403 and err(resp) == "FORBIDDEN"
     resp = await api.post(url, headers={**w.h_isb(), "If-Match": etag})
     assert resp.status_code == 404
-    resp = await api.post(url, headers={**w.h_lead_b(), "If-Match": 'W/"perime"'})
+    resp = await api.post(url, headers={**w.h_lead_a(), "If-Match": 'W/"perime"'})
     assert resp.status_code == 412
-    resp = await api.post(url, headers={**w.h_lead_b(), "If-Match": etag})
+    resp = await api.post(url, headers={**w.h_lead_a(), "If-Match": etag})
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["status"] == "published" and body["published_by"] == str(w.lead_b)
+    assert body["status"] == "published" and body["published_by"] == str(w.lead_a)
     assert body["current"]["description_fr"] == NEW_DESC
 
     public = (await api.get(f"/catalogue/programmes/{w.programme}")).json()
@@ -85,11 +82,8 @@ async def test_revision_cycle_complet_quatre_yeux(
             select(StatusHistory).where(StatusHistory.entity_id == w.programme)
         )
     ).all()
-    revs = [h for h in history if h.metadata_.get("kind") == "revision"]
-    assert {(h.from_status, h.to_status, h.requires_human) for h in revs} == {
-        ("published", "pending_review", False),
-        ("pending_review", "published", True),
-    }
+    # Publication directe : l'entité reste `published`, aucune transition de statut écrite.
+    assert [h for h in history if h.metadata_.get("kind") == "revision"] == []
     audit = (
         await db_session.scalars(
             select(CatalogueAuditLog).where(
@@ -97,7 +91,7 @@ async def test_revision_cycle_complet_quatre_yeux(
             )
         )
     ).all()
-    assert len(audit) == 1 and audit[0].actor_id == w.lead_b
+    assert len(audit) == 1 and audit[0].actor_id == w.lead_a
     assert set(audit[0].changed_fields) == {"description_fr", "name_fr"}
 
     lst = await api.get(rev_url(w), headers=w.h_direction())
@@ -135,25 +129,23 @@ async def test_rejet_abandonne_la_revision(api: httpx.AsyncClient, world: World)
     w = world
     await w.commit()
     created = await propose(api, w, {"description_fr": NEW_DESC})
-    rid = created.json()["id"]
-    sub = await api.post(
-        f"{rev_url(w, rid)}/submit", headers={**w.h_lead_a(), "If-Match": created.headers["ETag"]}
-    )
+    rid, etag = created.json()["id"], created.headers["ETag"]
     url = f"{rev_url(w, rid)}/reject"
-    assert (await api.post(url, json={}, headers=w.h_lead_b())).status_code == 422
-    resp = await api.post(url, json={"reason": "Texte à revoir."}, headers=w.h_lead_a())
-    assert resp.status_code == 403 and err(resp) == "FOUR_EYES_REQUIRED"
+    assert (await api.post(url, json={}, headers=w.h_lead_a())).status_code == 422
+    # Abandon : responsable du périmètre ou direction ; hors périmètre 404, candidat 403.
+    resp = await api.post(url, json={"reason": "Texte à revoir."}, headers=w.h_isb())
+    assert resp.status_code == 404
+    resp = await api.post(url, json={"reason": "Texte à revoir."}, headers=w.h_candidate())
+    assert resp.status_code == 403
     resp = await api.post(url, json={"reason": "Texte à revoir."}, headers=w.h_direction())
     assert resp.status_code == 200
     assert resp.json()["status"] == "rejected" and resp.json()["rejection_reason"]
     public = (await api.get(f"/catalogue/programmes/{w.programme}")).json()
     assert public["description"] is None
-    resp = await api.post(
-        f"{rev_url(w, rid)}/publish", headers={**w.h_lead_b(), "If-Match": sub.headers["ETag"]}
-    )
+    resp = await api.post(f"{rev_url(w, rid)}/publish", headers={**w.h_lead_a(), "If-Match": etag})
     assert resp.status_code == 412  # ETag périmé : la révision a changé (rejetée)
 
-    # Après rejet, une nouvelle révision est possible ; l'auteur peut abandonner son brouillon.
+    # Après rejet, une nouvelle révision est possible ; l'auteur peut aussi l'abandonner.
     again = await propose(api, w, {"description_fr": "Autre texte (fictif)."})
     assert again.status_code == 201
     resp = await api.post(
@@ -170,15 +162,13 @@ async def test_revision_code_en_conflit_a_la_publication(api: httpx.AsyncClient,
     await w.commit()
     created = await propose(api, w, {"code": other.code})
     rid = created.json()["id"]
-    sub = await api.post(
-        f"{rev_url(w, rid)}/submit", headers={**w.h_lead_a(), "If-Match": created.headers["ETag"]}
-    )
     resp = await api.post(
-        f"{rev_url(w, rid)}/publish", headers={**w.h_lead_b(), "If-Match": sub.headers["ETag"]}
+        f"{rev_url(w, rid)}/publish",
+        headers={**w.h_lead_a(), "If-Match": created.headers["ETag"]},
     )
     assert resp.status_code == 409 and err(resp) == "CONFLICT"
     got = await api.get(rev_url(w, rid), headers=w.h_lead_a())
-    assert got.json()["status"] == "pending_review"
+    assert got.json()["status"] == "draft"
 
 
 async def test_revision_specialite_et_etablissement(api: httpx.AsyncClient, world: World):
@@ -189,11 +179,8 @@ async def test_revision_specialite_et_etablissement(api: httpx.AsyncClient, worl
     )
     assert created.status_code == 201, created.text
     url = rev_url(w, created.json()["id"], path="specialities", eid=w.speciality)
-    sub = await api.post(
-        f"{url}/submit", headers={**w.h_lead_a(), "If-Match": created.headers["ETag"]}
-    )
     resp = await api.post(
-        f"{url}/publish", headers={**w.h_direction(), "If-Match": sub.headers["ETag"]}
+        f"{url}/publish", headers={**w.h_direction(), "If-Match": created.headers["ETag"]}
     )
     assert resp.status_code == 200, resp.text
     spec = (await api.get(f"/catalogue/specialities/{w.speciality}")).json()
@@ -204,11 +191,8 @@ async def test_revision_specialite_et_etablissement(api: httpx.AsyncClient, worl
     )
     assert created.status_code == 201, created.text
     url = rev_url(w, created.json()["id"], path="institutions", eid=w.iit)
-    sub = await api.post(
-        f"{url}/submit", headers={**w.h_lead_a(), "If-Match": created.headers["ETag"]}
-    )
     resp = await api.post(
-        f"{url}/publish", headers={**w.h_lead_b(), "If-Match": sub.headers["ETag"]}
+        f"{url}/publish", headers={**w.h_lead_a(), "If-Match": created.headers["ETag"]}
     )
     assert resp.status_code == 200
     insts = (await api.get("/catalogue/institutions")).json()["items"]

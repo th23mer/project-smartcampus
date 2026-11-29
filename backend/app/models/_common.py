@@ -3,12 +3,12 @@
 - Types annotés (`Text`, `timestamptz`, `uuid`) pour écrire `Mapped[...]` sans répéter le type SQL.
 - Mixins : clé primaire uuid `gen_random_uuid()`, horodatage `created_at` / `updated_at`
   (maintenu par le trigger `set_updated_at()`, posé dans les migrations), bloc de publication
-  à double validation (D-B).
+  (publication directe par une seule personne, décision du 2026-11-29).
 - Fabriques de contraintes : CHECK d'énumération, CHECK de publication (`ck_<t>_validity`,
-  `ck_<t>_submitted`, `ck_<t>_published`, `ck_<t>_four_eyes`), exclusion GiST « une seule
+  `ck_<t>_published`), exclusion GiST « une seule
   version publiée valide à une date » (`ex_<t>_<règle>`).
 
-Les CHECK et EXCLUDE reçoivent la **règle seule** (`name="four_eyes"`) : la convention de
+Les CHECK et EXCLUDE reçoivent la **règle seule** (`name="validity"`) : la convention de
 nommage de `Base` ajoute le préfixe `ck_<table>_` / `ex_<table>_` (SA-7 D1).
 """
 
@@ -93,9 +93,10 @@ class Timestamps(CreatedAt):
 
 
 class PublicationBlock:
-    """Bloc de publication à double validation (SA-12 §0, D-B, D-H).
+    """Bloc de publication (SA-12 §0, D-H ; publication directe décidée le 2026-11-29).
 
-    Cycle `draft → pending_review → published → archived` (rejet `pending_review → draft`).
+    Cycle `draft → published → archived` : la personne qui crée le brouillon peut le publier
+    elle-même (plus de relecture par une deuxième personne).
     `valid_to` est **exclu** (D3) ; `validity` est la `daterange` générée `[valid_from, valid_to)`.
     Les contraintes associées sont produites par `publication_constraints()`.
     """
@@ -117,38 +118,25 @@ class PublicationBlock:
         return mapped_column(ForeignKey("user_account.id"), nullable=False, sort_order=54)
 
     @declared_attr
-    def submitted_by(cls) -> Mapped[uuid.UUID | None]:  # noqa: N805
-        """Staff qui soumet à relecture (draft → pending_review)."""
-        return mapped_column(ForeignKey("user_account.id"), sort_order=55)
-
-    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), sort_order=56)
-
-    @declared_attr
     def published_by(cls) -> Mapped[uuid.UUID | None]:  # noqa: N805
-        """AUTRE staff qui publie (pending_review → published)."""
+        """Staff qui publie (draft → published) ; peut être l'auteur du brouillon."""
         return mapped_column(ForeignKey("user_account.id"), sort_order=57)
 
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), sort_order=58)
 
 
 def publication_constraints() -> tuple[CheckConstraint, ...]:
-    """Les quatre CHECK du bloc de publication (noms `ck_<t>_<règle>`, SA-12 §0)."""
+    """Les CHECK du bloc de publication (noms `ck_<t>_<règle>`, SA-12 §0)."""
     return (
-        enum_check("publication_status", ("draft", "pending_review", "published", "archived")),
+        enum_check("publication_status", ("draft", "published", "archived")),
         CheckConstraint(
             "valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from", name="validity"
         ),
         CheckConstraint(
-            "publication_status NOT IN ('pending_review','published') OR "
-            "(valid_from IS NOT NULL AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name="submitted",
-        ),
-        CheckConstraint(
             "publication_status <> 'published' OR "
-            "(published_by IS NOT NULL AND published_at IS NOT NULL)",
+            "(valid_from IS NOT NULL AND published_by IS NOT NULL AND published_at IS NOT NULL)",
             name="published",
         ),
-        CheckConstraint("published_by IS NULL OR published_by <> submitted_by", name="four_eyes"),
     )
 
 

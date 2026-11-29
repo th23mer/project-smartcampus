@@ -36,7 +36,6 @@ class ErrorCode(StrEnum):
     UNAUTHENTICATED = "UNAUTHENTICATED"
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     FORBIDDEN = "FORBIDDEN"
-    FOUR_EYES_REQUIRED = "FOUR_EYES_REQUIRED"
     CONSENT_NOT_GIVEN = "CONSENT_NOT_GIVEN"
     ACCOUNT_DISABLED = "ACCOUNT_DISABLED"
     ACCOUNT_NOT_VERIFIED = "ACCOUNT_NOT_VERIFIED"
@@ -84,10 +83,6 @@ ERROR_CATALOGUE: dict[ErrorCode, tuple[int, str]] = {
     ErrorCode.UNAUTHENTICATED: (401, "Authentification requise."),
     ErrorCode.INVALID_CREDENTIALS: (401, "E-mail ou mot de passe incorrect."),
     ErrorCode.FORBIDDEN: (403, "Vous n'avez pas les droits pour cette action."),
-    ErrorCode.FOUR_EYES_REQUIRED: (
-        403,
-        "La publication doit être faite par une autre personne que celle qui a soumis.",
-    ),
     ErrorCode.CONSENT_NOT_GIVEN: (403, "Le candidat n'a pas autorisé cet accès."),
     ErrorCode.ACCOUNT_DISABLED: (403, "Ce compte est désactivé."),
     ErrorCode.ACCOUNT_NOT_VERIFIED: (403, "Vérifiez votre adresse e-mail pour continuer."),
@@ -174,7 +169,7 @@ class AppError(Exception):
 
     Exemple :
         raise AppError(ErrorCode.INVALID_STATUS_TRANSITION,
-                       details={"current_status": "draft", "allowed": ["submitted"]})
+                       details={"current_status": "draft", "allowed": ["published"]})
     """
 
     def __init__(

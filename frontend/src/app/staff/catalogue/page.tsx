@@ -7,12 +7,12 @@ export default function Page() {
   return (
     <PlaceholderPage
       title="Catalogue"
-      description="Formations, conditions d’admission, frais et passerelles, avec publication en double validation (D-B)."
+      description="Formations, conditions d’admission, frais et passerelles, avec publication directe par le responsable (une seule personne)."
       blocks={[
-        { title: "Formations et spécialités", description: "Brouillon → soumis → publié ; validité datée.", owner: "SA-12" },
+        { title: "Formations et spécialités", description: "Brouillon → publié → archivé ; validité datée.", owner: "SA-12" },
         { title: "Frais par année universitaire", description: "Une grille officielle par année (D-A).", owner: "SA-12" },
         { title: "Conditions d’admission", description: "Par année universitaire (D-I).", owner: "SA-12" },
-        { title: "Publication à quatre yeux", description: "La personne qui publie doit être différente de celle qui a soumis.", owner: "SA-21" },
+        { title: "Publication directe", description: "Le responsable publie lui-même son brouillon ; l’admin ne publie jamais.", owner: "SA-21" },
       ]}
     />
   );

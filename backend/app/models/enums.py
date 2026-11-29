@@ -11,8 +11,8 @@ Ajouter une valeur = modifier le tuple **et** écrire une migration qui remplace
 
 from __future__ import annotations
 
-# --- Publication des données officielles (SA-12 §0, D-B) -------------------------------------
-PUBLICATION_STATUS = ("draft", "pending_review", "published", "archived")
+# --- Publication des données officielles (SA-12 §0, D-H) -------------------------------------
+PUBLICATION_STATUS = ("draft", "published", "archived")
 
 # --- Référentiel du bac (C1 : clés françaises, exception assumée) -----------------------------
 BAC_SECTION = (
@@ -69,8 +69,8 @@ CATALOGUE_TABLES = (
 )
 #: Révisions des entités stables publiées (SA-20 D1, validée 17/11).
 REVISABLE_ENTITY_TYPE = ("institution", "programme", "speciality")
-REVISION_STATUS = ("draft", "pending_review", "published", "rejected")
-CATALOGUE_AUDIT_ACTION = ("insert", "update", "delete", "submit", "publish", "reject", "archive")
+REVISION_STATUS = ("draft", "published", "rejected")
+CATALOGUE_AUDIT_ACTION = ("insert", "update", "delete", "publish", "archive")
 
 # --- Identité, conversations, dossiers (SA-13 §5) ---------------------------------------------
 ACCOUNT_TYPE = ("candidate", "staff")

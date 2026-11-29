@@ -18,11 +18,10 @@ Pourquoi `--reset` passe par Alembic : une ligne publiée ou archivée est figé
 (MIGRATION_DATABASE_URL), ce qui EFFACE TOUTE LA BASE visée, puis recharge le seed.
 Changer une donnée déjà chargée dans `seed_data/` exige donc `--reset`.
 
-Publication à quatre yeux (D-B, D-H) : chaque objet publiable est créé en brouillon par son
-rédacteur, soumis (draft → pending_review) puis publié par un AUTRE compte
-(published_by ≠ submitted_by), avec `app.current_user_id` posé à chaque étape pour que le
-journal d'audit du catalogue enregistre le bon auteur. Chaque transition est aussi tracée dans
-`status_history`.
+Publication directe (décision du 2026-11-29) : chaque objet publiable est créé en brouillon
+par son rédacteur puis publié (draft → published) par ce même compte, avec
+`app.current_user_id` posé à chaque étape pour que le journal d'audit du catalogue
+enregistre le bon auteur. Chaque transition est aussi tracée dans `status_history`.
 
 Connexion : rôle applicatif (`smartcampus_app`, DML seulement) en synchrone (psycopg 3) ; une URL
 `postgresql+asyncpg://` est convertie automatiquement.
@@ -79,7 +78,7 @@ from app.models import (  # noqa: E402
 )
 
 #: Statuts finaux acceptés dans seed_data (`expired` = publié avec valid_to passé).
-TARGET_STATUSES = ("draft", "pending_review", "published", "expired", "archived")
+TARGET_STATUSES = ("draft", "published", "expired", "archived")
 POLICY_VERSION = "2026-11-demo"
 
 
@@ -107,7 +106,7 @@ def money(value: Decimal) -> Decimal:
 
 
 class Seeder:
-    """Création idempotente des objets, publication à quatre yeux, compteurs."""
+    """Création idempotente des objets, publication directe, compteurs."""
 
     def __init__(self, session: Session) -> None:
         self.s = session
@@ -182,18 +181,14 @@ class Seeder:
         status: str,
         institution: str,
         author: str | None = None,
-        publisher: str | None = None,
     ):
-        """Crée un objet publiable en suivant le vrai cycle draft → pending_review → published.
+        """Crée un objet publiable en suivant le vrai cycle draft → published → archived.
 
-        `author` rédige et soumet, `publisher` (un AUTRE compte, D-H) publie ou archive.
+        `author` rédige, publie et archive lui-même (une seule personne).
         """
         if status not in TARGET_STATUSES:
             raise ValueError(f"Statut de seed inconnu : {status}")
-        default_author, default_publisher = accounts.PUBLICATION_PAIRS[institution]
-        author_id = self.staff[author or default_author]
-        publisher_id = self.staff[publisher or default_publisher]
-        assert author_id != publisher_id, "quatre yeux : le publieur doit être un autre compte"
+        author_id = self.staff[author or accounts.AUTHORS[institution]]
 
         self.actor(author_id)
         obj, created = self.get_or_create(
@@ -212,23 +207,16 @@ class Seeder:
             if entity_type:
                 self.history(entity_type, obj.id, old, new_status, who, requires_human=human)
 
-        step(
-            "pending_review",
-            author_id,
-            False,
-            submitted_by=author_id,
-            submitted_at=func.clock_timestamp(),
-        )
         if status in ("published", "expired", "archived"):
             step(
                 "published",
-                publisher_id,
+                author_id,
                 True,
-                published_by=publisher_id,
+                published_by=author_id,
                 published_at=func.clock_timestamp(),
             )
         if status == "archived":
-            step("archived", publisher_id, True)
+            step("archived", author_id, True)
         return obj
 
     # --- étapes du seed -----------------------------------------------------------------------
@@ -271,7 +259,7 @@ class Seeder:
 
     def seed_institutions(self) -> None:
         for spec in catalogue.INSTITUTIONS:
-            author, _ = accounts.PUBLICATION_PAIRS[spec["code"]]
+            author = accounts.AUTHORS[spec["code"]]
             inst = self.publishable(
                 Institution,
                 "institution",
@@ -288,7 +276,6 @@ class Seeder:
                 status=spec["status"],
                 institution=spec["code"],
                 author=author,
-                publisher="direction",
             )
             self.institutions[spec["code"]] = inst.id
 
@@ -337,7 +324,7 @@ class Seeder:
     def seed_subjects(self) -> None:
         for inst, rows in catalogue.SUBJECTS.items():
             # Le référentiel des matières n'est pas publiable : auteur = rédacteur de l'institution.
-            self.actor(self.staff[accounts.PUBLICATION_PAIRS[inst][0]])
+            self.actor(self.staff[accounts.AUTHORS[inst]])
             for code, name, domain, _kind, description in rows:
                 subject, _ = self.get_or_create(
                     Subject,
@@ -383,7 +370,7 @@ class Seeder:
                 institution=inst,
             )
             # Enfants (catégorie C) : insérables sous une version publiée (SA-17 D1).
-            self.actor(self.staff[accounts.PUBLICATION_PAIRS[inst][0]])
+            self.actor(self.staff[accounts.AUTHORS[inst]])
             lines: dict[str, CurriculumSubject] = {}
             for code, sem, ue_code, ue_name, coef, ects, elective in spec["subjects"]:
                 cm, td, tp = catalogue.hours_for(kinds[(inst, code)], ects)
@@ -448,7 +435,7 @@ class Seeder:
                 status=spec["status"],
                 institution=inst,
             )
-            self.actor(self.staff[accounts.PUBLICATION_PAIRS[inst][0]])
+            self.actor(self.staff[accounts.AUTHORS[inst]])
             for key, name, minimum in spec["requirements"]:
                 self.get_or_create(
                     AdmissionSubjectRequirement,
@@ -483,7 +470,7 @@ class Seeder:
                 status=spec["status"],
                 institution=inst,
             )
-            self.actor(self.staff[accounts.PUBLICATION_PAIRS[inst][0]])
+            self.actor(self.staff[accounts.AUTHORS[inst]])
             total = sum(
                 Decimal(spec[k]) for k in ("registration_fee", "annual_tuition_fee", "other_fees")
             )

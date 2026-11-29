@@ -71,21 +71,17 @@ ALTER DEFAULT PRIVILEGES FOR ROLE smartcampus_owner IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO smartcampus_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE smartcampus_owner IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO smartcampus_app;
--- Fonctions : EXECUTE reste accordé à PUBLIC (défaut PostgreSQL). Le retirer bloquerait
--- les opérateurs de pgvector (<=>) pour le rôle RAG ; une fonction ne donne aucun accès
--- aux tables en dehors des droits de l'appelant (sauf SECURITY DEFINER, à éviter en SA-17).
+-- Fonctions : EXECUTE reste accordé à PUBLIC (défaut PostgreSQL : to_tsvector, ts_rank… pour
+-- le rôle RAG) ; une fonction ne donne aucun accès aux tables en dehors des droits de
+-- l'appelant (sauf SECURITY DEFINER, à éviter en SA-17).
 
 -- ---------------------------------------------------------------------------
 -- 5. Extensions
---    * vector (pgvector : embeddings + index HNSW) n'est PAS « trusted » : seul un
---      superutilisateur peut la créer. Elle est donc créée ici par POSTGRES_USER
---      (propriétaire de l'extension = superutilisateur). Les migrations Alembic peuvent
---      rejouer CREATE EXTENSION IF NOT EXISTS vector sans erreur (elle existe déjà).
+--    * pas de pgvector : les vecteurs sont dans Chroma (décision du 2026-11-29).
 --    * btree_gist (contraintes d'exclusion des versions publiées, SA-12 D2) et pgcrypto
 --      (digest SHA-256 côté SQL si besoin ; gen_random_uuid() est natif depuis PG 13) sont
 --      « trusted » : elles sont créées PAR LE PROPRIÉTAIRE smartcampus_owner (SA-12).
 -- ---------------------------------------------------------------------------
-CREATE EXTENSION IF NOT EXISTS vector     WITH SCHEMA public;
 SET ROLE smartcampus_owner;
 CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 CREATE EXTENSION IF NOT EXISTS pgcrypto   WITH SCHEMA public;

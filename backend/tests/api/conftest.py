@@ -144,7 +144,7 @@ def headers(*roles: str, user: uuid.UUID, institution: uuid.UUID | None = None) 
 
 @dataclass
 class World:
-    """Données fictives : 2 institutions, 2 responsables IIT (4 yeux), 1 ISB, direction, admin,
+    """Données fictives : 2 institutions, 2 responsables IIT, 1 ISB, direction, admin,
     candidat ; une formation IIT publiée avec une spécialité publiée."""
 
     session: AsyncSession
@@ -152,7 +152,6 @@ class World:
     iit: uuid.UUID = field(default=uuid.UUID(int=0))
     isb: uuid.UUID = field(default=uuid.UUID(int=0))
     lead_a: uuid.UUID = field(default=uuid.UUID(int=0))
-    lead_b: uuid.UUID = field(default=uuid.UUID(int=0))
     isb_lead: uuid.UUID = field(default=uuid.UUID(int=0))
     direction: uuid.UUID = field(default=uuid.UUID(int=0))
     admin: uuid.UUID = field(default=uuid.UUID(int=0))
@@ -165,9 +164,6 @@ class World:
     # En-têtes prêts à l'emploi
     def h_lead_a(self) -> dict[str, str]:
         return headers("iit_academic_lead", user=self.lead_a, institution=self.iit)
-
-    def h_lead_b(self) -> dict[str, str]:
-        return headers("iit_academic_lead", user=self.lead_b, institution=self.iit)
 
     def h_isb(self) -> dict[str, str]:
         return headers("isb_academic_lead", user=self.isb_lead, institution=self.isb)
@@ -200,9 +196,7 @@ class World:
             "valid_from": date.fromisoformat(valid_from),
             "valid_to": date.fromisoformat(valid_to) if valid_to else None,
             "created_by": self.lead_a,
-            "submitted_by": self.lead_a,
-            "submitted_at": datetime(2026, 1, 1, tzinfo=UTC),
-            "published_by": self.lead_b,
+            "published_by": self.lead_a,
             "published_at": datetime(2026, 1, 2, tzinfo=UTC),
         }
 
@@ -214,18 +208,16 @@ class World:
         published_at: datetime | None = None,
         **overrides: Any,
     ) -> dict[str, Any]:
-        """Bloc de publication cohérent avec `status` (R soumet, U publie) + surcharges."""
+        """Bloc de publication cohérent avec `status` (A rédige et publie) + surcharges."""
         cols: dict[str, Any] = {
             "publication_status": status,
             "valid_from": date.fromisoformat(valid_from) if valid_from else None,
             "valid_to": date.fromisoformat(valid_to) if valid_to else None,
             "created_by": self.lead_a,
         }
-        if status in ("pending_review", "published", "archived"):
-            cols |= {"submitted_by": self.lead_a, "submitted_at": datetime(2026, 2, 1, tzinfo=UTC)}
         if status in ("published", "archived"):
             cols |= {
-                "published_by": self.lead_b,
+                "published_by": self.lead_a,
                 "published_at": published_at or datetime(2026, 2, 2, tzinfo=UTC),
             }
         return cols | overrides
@@ -339,7 +331,6 @@ async def world(db_session: AsyncSession) -> World:
     w = World(session=s, tag=uuid.uuid4().hex[:6].upper())
     await s.execute(text("SELECT 1"))
     w.lead_a = await w.user("resp-iit-a")
-    w.lead_b = await w.user("resp-iit-b")
     w.isb_lead = await w.user("resp-isb")
     w.direction = await w.user("direction")
     w.admin = await w.user("admin")

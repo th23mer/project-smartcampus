@@ -7,7 +7,7 @@ insensible à la casse et aux accents (repli latin + normalisation de l'arabe), 
 pagination SA-5.
 
 Écriture staff : création et modification de brouillons, contrôle de rôle et de périmètre,
-ETag / If-Match. Les transitions (submit, publish, reject, archive, new-version) passent par le
+ETag / If-Match. Les transitions (publish, archive, new-version) passent par le
 noyau `publication.py` (SA-21) avec les `PublishableSpec` déclarées ici.
 
 Aucune règle n'est confiée à un LLM : tout est du code déterministe.

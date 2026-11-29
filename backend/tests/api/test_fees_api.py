@@ -1,4 +1,4 @@
-"""API des frais (SA-21) : workflow staff à 4 yeux, lecture publique officielle, droits."""
+"""API des frais (SA-21) : publication directe, lecture publique officielle, droits."""
 
 from __future__ import annotations
 
@@ -31,13 +31,9 @@ async def create_draft(api, w: World, **kw) -> tuple[str, str]:
     return r.json()["id"], r.headers["ETag"]
 
 
-async def submit(api, w: World, rid: str) -> str:
-    etag = (await api.get(f"/staff/catalogue/fee-schedules/{rid}", headers=w.h_lead_a())).headers[
-        "ETag"
-    ]
-    r = await api.post(
-        f"/staff/catalogue/fee-schedules/{rid}/submit", headers=w.h_lead_a() | {"If-Match": etag}
-    )
+async def current_etag(api, w: World, rid: str) -> str:
+    """ETag courant de la grille (à envoyer en If-Match sur /publish)."""
+    r = await api.get(f"/staff/catalogue/fee-schedules/{rid}", headers=w.h_lead_a())
     assert r.status_code == 200, r.text
     return r.headers["ETag"]
 
@@ -77,9 +73,9 @@ async def test_cycle_nominal_et_lecture_publique(api, world: World):
     assert r.status_code == 200, r.text
     assert r.json()["annual_total"] == {"amount": "7050.000", "currency": "TND"}
 
-    # Somme des tranches incohérente avec le nouveau total : soumission refusée
+    # Somme des tranches incohérente avec le nouveau total : publication refusée
     r = await api.post(
-        f"/staff/catalogue/fee-schedules/{rid}/submit",
+        f"/staff/catalogue/fee-schedules/{rid}/publish",
         headers=w.h_lead_a() | {"If-Match": r.headers["ETag"]},
     )
     assert r.status_code == 422
@@ -110,15 +106,16 @@ async def test_cycle_nominal_et_lecture_publique(api, world: World):
     assert r.status_code == 200, r.text
     assert r.headers["ETag"].startswith('W/"')  # nouvel ETag de la grille
 
-    etag = await submit(api, w, rid)
+    # Publication directe par l'auteur lui-même (2026-11-29).
+    etag = await current_etag(api, w, rid)
     r = await api.post(
-        f"/staff/catalogue/fee-schedules/{rid}/publish", headers=w.h_lead_b() | {"If-Match": etag}
+        f"/staff/catalogue/fee-schedules/{rid}/publish", headers=w.h_lead_a() | {"If-Match": etag}
     )
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["publication_status"] == "published"
-    assert body["published_by"] == str(w.lead_b)
-    assert body["submitted_by"] == str(w.lead_a)
+    assert body["published_by"] == str(w.lead_a)
+    assert "submitted_by" not in body
 
     r = await api.get(
         f"/catalogue/programmes/{w.programme}/fees",
@@ -142,18 +139,26 @@ async def test_cycle_nominal_et_lecture_publique(api, world: World):
     ]
 
 
-# --- Quatre yeux et rôles ----------------------------------------------------------------------
+# --- Publication et rôles ----------------------------------------------------------------------
 
 
-async def test_quatre_yeux_et_admin(api, world: World):
+async def test_publication_roles_et_admin(api, world: World):
     w = world
     rid, _ = await create_draft(api, w)
-    etag = await submit(api, w, rid)
+    etag = await current_etag(api, w, rid)
     url = f"/staff/catalogue/fee-schedules/{rid}/publish"
 
-    r = await api.post(url, headers=w.h_lead_a() | {"If-Match": etag})
-    assert r.status_code == 403
-    assert r.json()["error"]["code"] == "FOUR_EYES_REQUIRED"
+    # Plus de route /submit ni /reject (publication directe, 2026-11-29).
+    for action in ("submit", "reject"):
+        r = await api.post(
+            f"/staff/catalogue/fee-schedules/{rid}/{action}",
+            json={"reason": "x"},
+            headers=w.h_lead_a() | {"If-Match": etag},
+        )
+        assert r.status_code in (404, 405), action
+
+    r = await api.post(url, headers=w.h_isb() | {"If-Match": etag})
+    assert r.status_code == 404  # responsable hors périmètre
 
     r = await api.post(url, headers=w.h_admin() | {"If-Match": etag})
     assert r.status_code == 403
@@ -170,28 +175,19 @@ async def test_quatre_yeux_et_admin(api, world: World):
     assert r.json()["published_by"] == str(w.direction)
 
 
-async def test_rejet_et_archivage(api, world: World):
+async def test_archivage(api, world: World):
     w = world
     rid, _ = await create_draft(api, w)
-    await submit(api, w, rid)
     base = f"/staff/catalogue/fee-schedules/{rid}"
-
-    r = await api.post(f"{base}/reject", json={}, headers=w.h_lead_b())
-    assert r.status_code == 422  # motif obligatoire
-    r = await api.post(
-        f"{base}/reject", json={"reason": "Montant à vérifier"}, headers=w.h_lead_b()
-    )
-    assert r.status_code == 200
-    assert r.json()["publication_status"] == "draft"
-    assert r.json()["submitted_by"] is None
 
     r = await api.post(f"{base}/archive", headers=w.h_direction())
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "INVALID_STATUS_TRANSITION"
-    assert r.json()["error"]["details"]["allowed"] == ["pending_review"]
+    assert r.json()["error"]["details"]["allowed"] == ["published"]
 
-    etag = await submit(api, w, rid)
-    await api.post(f"{base}/publish", headers=w.h_lead_b() | {"If-Match": etag})
+    etag = await current_etag(api, w, rid)
+    r = await api.post(f"{base}/publish", headers=w.h_lead_a() | {"If-Match": etag})
+    assert r.status_code == 200, r.text
     r = await api.post(
         f"{base}/archive", json={"reason": "Grille retirée"}, headers=w.h_direction()
     )
@@ -209,14 +205,14 @@ async def test_chevauchement(api, world: World):
     await w.fee("2027-2028", "published", valid_from="2026-03-01")
     await w.commit()
     rid, _ = await create_draft(api, w)  # même clé, même année, période qui chevauche
-    etag = await submit(api, w, rid)
+    etag = await current_etag(api, w, rid)
     url = f"/staff/catalogue/fee-schedules/{rid}/publish"
-    r = await api.post(url, headers=w.h_lead_b() | {"If-Match": etag})
+    r = await api.post(url, headers=w.h_lead_a() | {"If-Match": etag})
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "VALIDITY_OVERLAP"
 
     r = await api.post(
-        url, json={"replace_current": True}, headers=w.h_lead_b() | {"If-Match": etag}
+        url, json={"replace_current": True}, headers=w.h_lead_a() | {"If-Match": etag}
     )
     assert r.status_code == 200, r.text
     r = await api.get(
@@ -284,7 +280,7 @@ async def test_annee_obligatoire(api, world: World):
     w = world
     await w.fee("2026-2027", "published")
     await w.fee("2027-2028", "published")
-    await w.fee("2028-2029", "pending_review")
+    await w.fee("2028-2029", "draft")
     await w.commit()
     r = await api.get(f"/catalogue/programmes/{w.programme}/fees", params={"date": D})
     assert r.status_code == 422
@@ -294,10 +290,9 @@ async def test_annee_obligatoire(api, world: World):
     assert "fee_schedules" not in r.text
 
 
-async def test_brouillon_et_relecture_invisibles(api, world: World):
+async def test_brouillon_et_archive_invisibles(api, world: World):
     w = world
-    await w.fee("2027-2028", "draft")
-    await w.fee("2027-2028", "pending_review", tuition="9999")
+    await w.fee("2027-2028", "draft", tuition="9999")
     await w.fee("2027-2028", "archived", tuition="1")
     await w.commit()
     r = await api.get(

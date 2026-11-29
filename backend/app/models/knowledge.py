@@ -1,7 +1,7 @@
 """Radar des lacunes de connaissance F8 (SA-13 §4.H) : `knowledge_gap`, `knowledge_gap_question`.
 
-Une question sans source officielle est enregistrée par l'outil `log_knowledge_gap`, avec un
-embedding (même dimension que `document_chunk.embedding`, SA-14 D2) pour le regroupement.
+Une question sans source officielle est enregistrée par l'outil `log_knowledge_gap`. Son vecteur
+(pour le regroupement) est dans Chroma, identifiant = `knowledge_gap_question.id`.
 """
 
 from __future__ import annotations
@@ -9,7 +9,6 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import CheckConstraint, Index, Integer, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -27,7 +26,6 @@ from app.models._common import (
     enum_check_null,
     fk,
 )
-from app.models.documents import EMBEDDING_DIM
 
 
 class KnowledgeGap(UUIDPrimaryKey, Timestamps, Base):
@@ -71,7 +69,6 @@ class KnowledgeGapQuestion(UUIDPrimaryKey, Timestamps, Base):
     question_text: Mapped[Str]
     language: Mapped[StrNull]
     grounding: Mapped[Str]
-    embedding: Mapped[Any | None] = mapped_column(Vector(EMBEDDING_DIM))
     asked_at: Mapped[TZ]
 
     __table_args__ = (
@@ -79,10 +76,4 @@ class KnowledgeGapQuestion(UUIDPrimaryKey, Timestamps, Base):
         CheckConstraint("grounding IN ('no_official_source','partial')", name="grounding"),
         Index(None, "knowledge_gap_id"),
         Index(None, "message_id"),
-        Index(
-            "ix_knowledge_gap_question_embedding",
-            "embedding",
-            postgresql_using="hnsw",
-            postgresql_ops={"embedding": "vector_cosine_ops"},
-        ),
     )

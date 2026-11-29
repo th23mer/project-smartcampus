@@ -76,7 +76,7 @@ def test_volumes_attendus(seeded: dict) -> None:
     assert c["institution"] == 2
     assert c["programme"] == 11  # 4 Licences + 1 brouillon, 2 Prépas, ING, 3 ISB
     assert c["speciality"] == 11
-    assert c["user_account"] == 9  # 6 staff + 3 candidats
+    assert c["user_account"] == 8  # 5 staff + 3 candidats
     assert c["role"] == 6
     assert c["candidate_profile"] == 3
     assert c["embedding_model"] == 1
@@ -119,16 +119,15 @@ def test_frais_2027_2028_non_publies(db: psycopg.Connection) -> None:
             " WHERE academic_year = '2027-2028' GROUP BY 1"
         ).fetchall()
     )
-    assert statuses == {"pending_review": 11, "draft": 1}
-    # Soumises (submitted_by renseigné) mais pas encore publiées : en attente des quatre yeux.
+    # Brouillons pas encore publiés (publication directe par l'auteur, 2026-11-29).
+    assert statuses == {"draft": 12}
     assert (
         _scalar(
             db,
             "SELECT count(*) FROM fee_schedule WHERE academic_year = '2027-2028'"
-            " AND publication_status = 'pending_review'"
-            " AND submitted_by IS NOT NULL AND published_by IS NULL",
+            " AND published_by IS NOT NULL",
         )
-        == 11
+        == 0
     )
 
 
@@ -169,7 +168,7 @@ def test_version_expiree_et_archivee_invisibles(db: psycopg.Connection) -> None:
     )
 
 
-def test_brouillons_et_relecture_invisibles(db: psycopg.Connection) -> None:
+def test_brouillons_invisibles(db: psycopg.Connection) -> None:
     visible_programmes = {
         r[0]
         for r in db.execute(
@@ -185,9 +184,9 @@ def test_brouillons_et_relecture_invisibles(db: psycopg.Connection) -> None:
             db,
             "SELECT publication_status FROM speciality WHERE code = 'IADS'",
         )
-        == "pending_review"
+        == "draft"
     )
-    # Conditions de la rentrée 2027-2028 : LIC-GC en relecture, LIC-MECA en brouillon.
+    # Conditions de la rentrée 2027-2028 : LIC-GC et LIC-MECA en brouillon.
     rows = dict(
         db.execute(
             "SELECT p.code, ac.publication_status FROM admission_condition ac"
@@ -195,21 +194,22 @@ def test_brouillons_et_relecture_invisibles(db: psycopg.Connection) -> None:
             " WHERE ac.academic_year = '2027-2028' AND p.code IN ('LIC-GC', 'LIC-MECA')"
         ).fetchall()
     )
-    assert rows == {"LIC-GC": "pending_review", "LIC-MECA": "draft"}
+    assert rows == {"LIC-GC": "draft", "LIC-MECA": "draft"}
 
 
-# --- Quatre yeux, audit, rôles ------------------------------------------------------------------
+# --- Publication directe, audit, rôles ------------------------------------------------------------
 @pytest.mark.parametrize("table", PUBLISHABLE)
-def test_quatre_yeux_respectes(db: psycopg.Connection, table: str) -> None:
-    published, same, by_admin = db.execute(
+def test_publication_directe_jamais_par_l_admin(db: psycopg.Connection, table: str) -> None:
+    published, by_admin, pending = db.execute(
         f"SELECT count(*) FILTER (WHERE published_by IS NOT NULL),"
-        f" count(*) FILTER (WHERE published_by = submitted_by),"
-        f" count(*) FILTER (WHERE published_by = %s::uuid) FROM {table}",
+        f" count(*) FILTER (WHERE published_by = %s::uuid),"
+        f" count(*) FILTER (WHERE publication_status NOT IN ('draft','published','archived'))"
+        f" FROM {table}",
         (ADMIN_ID,),
     ).fetchone()
     assert published > 0
-    assert same == 0
     assert by_admin == 0  # D-H : l'admin ne publie jamais
+    assert pending == 0  # plus d'état « en relecture »
 
 
 def test_audit_avec_auteur(db: psycopg.Connection) -> None:
@@ -219,7 +219,8 @@ def test_audit_avec_auteur(db: psycopg.Connection) -> None:
             " GROUP BY 1"
         ).fetchall()
     )
-    assert {"insert", "submit", "publish", "archive"} <= set(actions)
+    assert {"insert", "publish", "archive"} <= set(actions)
+    assert not {"submit", "reject"} & set(actions)
     assert all(missing == 0 for missing in actions.values())
     history = _scalar(
         db,
@@ -235,7 +236,6 @@ def test_comptes_et_roles_fixes(db: psycopg.Connection) -> None:
         " JOIN role r ON r.id = ur.role_id ORDER BY u.id"
     ).fetchall()
     assert ("5eed0000-0000-4000-8000-000000000001", "iit_academic_lead") in rows
-    assert ("5eed0000-0000-4000-8000-000000000002", "iit_academic_lead") in rows
     assert ("5eed0000-0000-4000-8000-000000000005", "direction") in rows
     assert ("5eed0000-0000-4000-8000-000000000101", "candidate") in rows
     emails = [r[0] for r in db.execute("SELECT email FROM user_account")]
@@ -311,7 +311,7 @@ def test_passerelles_path_explorer(db: psycopg.Connection) -> None:
     ).fetchall()
     assert ("PREPA-MP", "ING", "automatic") in rows
     assert ("LIC-INFO", "ING", "on_application") in rows
-    assert len(rows) == 8  # l'archivée et celle en relecture sont exclues
+    assert len(rows) == 8  # l'archivée et le brouillon sont exclus
 
 
 # --- Réinitialisation (dernier test du module : il recrée la base) -----------------------------

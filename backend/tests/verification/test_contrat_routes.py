@@ -91,7 +91,7 @@ def h(*roles: str) -> dict[str, str]:
 
 def test_inventaire_des_routes():
     """Garde-fou : le catalogue SA-20/SA-21 est bien exposé (sinon la suite ne prouve rien)."""
-    assert len(STAFF) >= 90
+    assert len(STAFF) >= 80  # sans /submit ni /reject (publication directe, 2026-11-29)
     assert len(PUBLIC) >= 9
     assert {p for _, p, _ in PUBLIC} >= {
         "/health",

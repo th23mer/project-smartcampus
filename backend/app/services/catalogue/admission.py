@@ -184,8 +184,6 @@ async def staff_out(
         valid_from=row.valid_from,
         valid_to=row.valid_to,
         created_by=row.created_by,
-        submitted_by=row.submitted_by,
-        submitted_at=row.submitted_at,
         published_by=row.published_by,
         published_at=row.published_at,
         created_at=row.created_at,

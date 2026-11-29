@@ -11,7 +11,7 @@
 Prouve, sur la base de développement et sur la base de test :
   1. la connexion des trois rôles par TCP avec mot de passe (asyncpg pour l'appli et le RAG,
      psycopg 3 pour Alembic), avec les URL du fichier .env ;
-  2. la version du serveur (>= 15) et la présence des extensions vector, btree_gist, pgcrypto ;
+  2. la version du serveur (>= 15) et la présence des extensions btree_gist, pgcrypto ;
   3. que smartcampus_app ne peut faire AUCUN DDL, mais a le DML sur une table créée plus tard
      par smartcampus_owner (privilèges par défaut) ;
   4. que smartcampus_rag_reader ne peut rien écrire et ne lit qu'une vue explicitement accordée.
@@ -34,7 +34,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 RACINE = Path(__file__).resolve().parents[2]
-EXTENSIONS_ATTENDUES = ("vector", "btree_gist", "pgcrypto")
+EXTENSIONS_ATTENDUES = ("btree_gist", "pgcrypto")
 SONDE = "zz_sa16_probe"          # table temporaire de test, supprimée à la fin
 VUE_SONDE = "zz_sa16_probe_view"  # vue de test (imite v_searchable_chunk)
 
@@ -121,18 +121,10 @@ async def verifier_cible(nom: str, env: dict[str, str], prefixe: str) -> None:
         trouvees = {r["extname"]: r for r in lignes}
         for ext in EXTENSIONS_ATTENDUES:
             r = trouvees.get(ext)
-            # vector n'est pas « trusted » : créée par le superutilisateur à l'init (signalé).
-            proprio_attendu = "postgres_superuser" if ext == "vector" else "smartcampus_owner"
-            ok_proprio = r is not None and (
-                r["proprio_su"] if proprio_attendu == "postgres_superuser"
-                else r["proprio"] == proprio_attendu)
+            ok_proprio = r is not None and r["proprio"] == "smartcampus_owner"
             verifier(ok_proprio,
                      f"extension {ext} " + (f"{r['extversion']} (propriétaire {r['proprio']})"
                                             if r else "ABSENTE"))
-        if "vector" in trouvees:
-            majeur, mineur = (int(x) for x in trouvees["vector"]["extversion"].split(".")[:2])
-            verifier((majeur, mineur) >= (0, 8),
-                     "pgvector >= 0.8 (hnsw.iterative_scan utilisé par SA-14)")
 
         # 3. Schéma et base : aucun droit implicite pour PUBLIC -----------------------------
         public_create, proprio_schema, public_connect = await app.fetchrow(
@@ -156,12 +148,12 @@ async def verifier_cible(nom: str, env: dict[str, str], prefixe: str) -> None:
         # 5. Privilèges par défaut : table créée APRÈS l'init par le propriétaire ------------
         owner.execute(f"DROP VIEW IF EXISTS {VUE_SONDE}; DROP TABLE IF EXISTS {SONDE}")
         owner.execute(f"CREATE TABLE {SONDE} (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),"
-                      f" label text NOT NULL, embedding vector(3))")
-        owner.execute(f"CREATE VIEW {VUE_SONDE} AS SELECT id, label, embedding FROM {SONDE}")
+                      f" label text NOT NULL, tsv tsvector)")
+        owner.execute(f"CREATE VIEW {VUE_SONDE} AS SELECT id, label, tsv FROM {SONDE}")
         owner.execute(f"GRANT SELECT ON {VUE_SONDE} TO smartcampus_rag_reader")  # ce que fera SA-17
         try:
             async with app.transaction():
-                await app.execute(f"INSERT INTO {SONDE} (label, embedding) VALUES ('a', '[1,0,0]')")
+                await app.execute(f"INSERT INTO {SONDE} (label, tsv) VALUES ('a', to_tsvector('a'))")
                 await app.execute(f"UPDATE {SONDE} SET label = 'b'")
                 n = await app.fetchval(f"SELECT count(*) FROM {SONDE} WHERE label = 'b'")
                 await app.execute(f"DELETE FROM {SONDE}")
@@ -177,10 +169,11 @@ async def verifier_cible(nom: str, env: dict[str, str], prefixe: str) -> None:
                 verifier(ok, f"smartcampus_app refusé pour {quoi} : {detail}")
 
             # 6. smartcampus_rag_reader : lecture seule, vue accordée uniquement -------------
-            owner.execute(f"INSERT INTO {SONDE} (label, embedding) VALUES ('doc', '[1,0,0]')")
+            owner.execute(f"INSERT INTO {SONDE} (label, tsv) VALUES ('doc', to_tsvector('simple', 'doc'))")
             lu = await rag.fetchval(
-                f"SELECT label FROM {VUE_SONDE} ORDER BY embedding <=> '[1,0,0]' LIMIT 1")
-            verifier(lu == "doc", "smartcampus_rag_reader lit la vue accordée (tri pgvector <=>)")
+                f"SELECT label FROM {VUE_SONDE} WHERE tsv @@ to_tsquery('simple', 'doc')"
+                " ORDER BY ts_rank(tsv, to_tsquery('simple', 'doc')) DESC LIMIT 1")
+            verifier(lu == "doc", "smartcampus_rag_reader lit la vue accordée (plein texte)")
             ro = await rag.fetchval("SHOW default_transaction_read_only")
             verifier(ro == "on", "smartcampus_rag_reader : transactions en lecture seule par défaut")
             ok, detail = await refuse(rag, f"SELECT * FROM {SONDE}")

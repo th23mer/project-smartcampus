@@ -74,11 +74,8 @@ async def test_formation_brouillon_supprimee_et_journalisee(
     assert {(a, actor) for a, actor in logs} == {("insert", w.lead_a), ("delete", w.lead_a)}
 
 
-async def test_formation_publiee_ou_en_relecture_non_supprimable(
-    api: httpx.AsyncClient, world: World
-):
+async def test_formation_publiee_ou_archivee_non_supprimable(api: httpx.AsyncClient, world: World):
     w = world
-    pending = await add_programme(w, f"PEN-{w.tag}", "En relecture", status="pending_review")
     archived = await add_programme(w, f"ARC-{w.tag}", "Archivée", status="archived")
     await w.commit()
 
@@ -90,9 +87,6 @@ async def test_formation_publiee_ou_en_relecture_non_supprimable(
         "reason": "only_draft_deletable",
         "hint": "archive",
     }
-    resp = await api.delete(f"{STAFF}/programmes/{pending.id}", headers=w.h_lead_a())
-    assert resp.status_code == 409
-    assert resp.json()["error"]["details"]["hint"] == "reject"
     resp = await api.delete(f"{STAFF}/programmes/{archived.id}", headers=w.h_lead_a())
     assert resp.status_code == 409
     assert resp.json()["error"]["details"]["hint"] is None
@@ -143,8 +137,8 @@ async def test_roles_perimetre_et_if_match(api: httpx.AsyncClient, world: World)
     resp = await api.delete(url, headers={**w.h_lead_a(), "If-Match": 'W/"perime"'})
     assert resp.status_code == 412 and err(resp) == "PRECONDITION_FAILED"
     etag = (await api.get(url, headers=w.h_lead_a())).headers["ETag"]
-    # Un autre responsable du même établissement peut supprimer le brouillon.
-    resp = await api.delete(url, headers={**w.h_lead_b(), "If-Match": etag})
+    # L'auteur supprime son brouillon.
+    resp = await api.delete(url, headers={**w.h_lead_a(), "If-Match": etag})
     assert resp.status_code == 204
     # Inexistant : 404.
     resp = await api.delete(f"{STAFF}/programmes/{uuid.uuid4()}", headers=w.h_lead_a())
@@ -303,7 +297,9 @@ async def test_meme_refus_pour_tous_les_delete(api: httpx.AsyncClient, world: Wo
     même code, même message, même `reason` ; le `hint` dit quoi faire."""
     w = world
     fee_pub = await w.fee("2026-2027", "published")
-    fee_pending = await w.fee("2027-2028", "pending_review", valid_from="2027-03-01")
+    fee_archived = await w.fee(
+        "2025-2026", "archived", valid_from="2025-03-01", valid_to="2026-03-01", plans=False
+    )
     cond_pub = await w.condition("2026-2027", "published")
     cur, _ = await published_curriculum(w)
     await w.commit()
@@ -319,7 +315,7 @@ async def test_meme_refus_pour_tous_les_delete(api: httpx.AsyncClient, world: Wo
     cases = {
         f"{STAFF}/programmes/{w.programme}": "archive",
         f"{STAFF}/fee-schedules/{fee_pub.id}": "archive",
-        f"{STAFF}/fee-schedules/{fee_pending.id}": "reject",
+        f"{STAFF}/fee-schedules/{fee_archived.id}": None,
         f"{STAFF}/admission-conditions/{cond_pub.id}": "archive",
         # Enfants d'un parent publié : on corrige par une nouvelle version du parent.
         f"{STAFF}/payment-plans/{plan_id}": "new_version",

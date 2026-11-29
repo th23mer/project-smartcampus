@@ -199,7 +199,7 @@ async def test_cle_par_appelant(idem, world: World):
     client, _counter = idem
     k = key()
     r1 = await client.post("/_idem/ok", json={}, headers=world.h_lead_a() | k)
-    r2 = await client.post("/_idem/ok", json={}, headers=world.h_lead_b() | k)
+    r2 = await client.post("/_idem/ok", json={}, headers=world.h_isb() | k)
     assert (r1.json()["n"], r2.json()["n"]) == (1, 2)
     assert "Idempotent-Replayed" not in r2.headers
 
@@ -325,11 +325,11 @@ async def test_cle_obligatoire_sur_les_post_staff(api_raw, world: World):
     assert (await api_raw.post(url, json=fee_body(w))).status_code == 401
     assert (await api_raw.post(url, json=fee_body(w), headers=w.h_candidate())).status_code == 403
     assert (await api_raw.post(url, json=fee_body(w), headers=w.h_admin())).status_code == 403
-    # Une action (soumission) sans clé est refusée aussi ; la clé reste facultative sur PATCH.
+    # Une action (publication) sans clé est refusée aussi ; la clé reste facultative sur PATCH.
     rid = (await api_raw.post(url, json=fee_body(w), headers=w.h_lead_a() | key())).json()["id"]
     r = await api_raw.get(f"{url}/{rid}", headers=w.h_lead_a())
     etag = r.headers["ETag"]
-    r = await api_raw.post(f"{url}/{rid}/submit", headers=w.h_lead_a() | {"If-Match": etag})
+    r = await api_raw.post(f"{url}/{rid}/publish", headers=w.h_lead_a() | {"If-Match": etag})
     assert r.status_code == 422
     r = await api_raw.patch(
         f"{url}/{rid}", json={"notes_fr": "Note"}, headers=w.h_lead_a() | {"If-Match": etag}
@@ -357,12 +357,8 @@ async def test_double_creation_et_double_publication_sans_effet(
     assert n == 1  # un réessai réseau ne crée pas de doublon
 
     rid = r1.json()["id"]
-    r = await api_raw.post(
-        f"{url}/{rid}/submit", headers=w.h_lead_a() | key() | {"If-Match": r1.headers["ETag"]}
-    )
-    assert r.status_code == 200, r.text
     k = key()
-    publish = w.h_lead_b() | k | {"If-Match": r.headers["ETag"]}
+    publish = w.h_lead_a() | k | {"If-Match": r1.headers["ETag"]}
     p1 = await api_raw.post(f"{url}/{rid}/publish", headers=publish)
     p2 = await api_raw.post(f"{url}/{rid}/publish", headers=publish)
     assert p1.status_code == p2.status_code == 200
@@ -371,7 +367,7 @@ async def test_double_creation_et_double_publication_sans_effet(
     assert p2.headers["Idempotent-Replayed"] == "true"
     # Nouvelle clé : la route s'exécute et refuse la transition (déjà publiée).
     r = await api_raw.post(
-        f"{url}/{rid}/publish", headers=w.h_lead_b() | key() | {"If-Match": p1.headers["ETag"]}
+        f"{url}/{rid}/publish", headers=w.h_lead_a() | key() | {"If-Match": p1.headers["ETag"]}
     )
     assert r.status_code == 409
     assert_envelope(r, "INVALID_STATUS_TRANSITION")

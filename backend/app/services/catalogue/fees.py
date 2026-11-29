@@ -129,8 +129,8 @@ async def _copy_plans(session: AsyncSession, src: FeeSchedule, dst: FeeSchedule)
             )
 
 
-async def _submit_checks(session: AsyncSession, row: FeeSchedule) -> None:
-    """Contrôles de cohérence avant soumission (code déterministe, SA-3 P8 n° 2).
+async def _publish_checks(session: AsyncSession, row: FeeSchedule) -> None:
+    """Contrôles de cohérence avant publication (code déterministe, SA-3 P8 n° 2).
 
     Pour chaque plan ayant des échéances : nombre d'échéances = `installment_count` et somme
     des échéances = total annuel diminué de la remise (au millime près).
@@ -166,7 +166,7 @@ async def _submit_checks(session: AsyncSession, row: FeeSchedule) -> None:
     if problems:
         raise AppError(
             ErrorCode.VALIDATION_ERROR,
-            message="Plans de paiement incohérents avec la grille : soumission impossible.",
+            message="Plans de paiement incohérents avec la grille : publication impossible.",
             details=problems,
         )
 
@@ -178,7 +178,7 @@ FEE_SPEC = PublishableSpec(
     business_key=_fee_key,
     label_fr="grille de frais",
     copy_children=_copy_plans,
-    submit_checks=_submit_checks,
+    publish_checks=_publish_checks,
 )
 
 
@@ -221,8 +221,6 @@ async def staff_out(
         valid_from=row.valid_from,
         valid_to=row.valid_to,
         created_by=row.created_by,
-        submitted_by=row.submitted_by,
-        submitted_at=row.submitted_at,
         published_by=row.published_by,
         published_at=row.published_at,
         created_at=row.created_at,

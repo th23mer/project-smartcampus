@@ -123,14 +123,6 @@ def ok(conn: psycopg.Connection, sql: str, params: Any = None) -> list[tuple]:
         return cur.fetchall() if cur.description else []
 
 
-def vec(seed: int, dim: int = 1024) -> str:
-    """Vecteur littéral pgvector déterministe (données synthétiques)."""
-    values = [0.0] * dim
-    values[seed % dim] = 1.0
-    values[(seed * 7 + 3) % dim] += 0.5
-    return "[" + ",".join(f"{v:g}" for v in values) + "]"
-
-
 class Seed:
     """Jeu de données synthétique minimal, inséré dans la transaction du test."""
 
@@ -138,15 +130,16 @@ class Seed:
         self.conn = conn
         tag = uuid.uuid4().hex[:6].upper()
         self.tag = tag
-        # R rédige et soumet, U relit et publie (double validation, D-B).
+        # R rédige et publie (publication directe, une seule personne).
         self.r = self.user(f"redacteur-{tag}@demo.local")
-        self.u = self.user(f"relecteur-{tag}@demo.local")
+        # Autre compte staff, hors catalogue (entretiens, décisions, clé par appelant).
+        self.u = self.user(f"staff2-{tag}@demo.local")
         self.institution = self.one(
             "INSERT INTO institution (code, name_fr, city, publication_status, valid_from,"
-            " created_by, submitted_by, submitted_at, published_by, published_at)"
+            " created_by, published_by, published_at)"
             " VALUES (%s, 'Institut de démo', 'Sfax', 'published', '2020-09-01',"
-            " %s, %s, now(), %s, now()) RETURNING id",
-            (f"I{tag}", self.r, self.r, self.u),
+            " %s, %s, now()) RETURNING id",
+            (f"I{tag}", self.r, self.r),
         )
         self.programme = self.programme_row(f"LIC-{tag}")
         self.speciality = self.one(
@@ -174,7 +167,7 @@ class Seed:
         )
 
     def fee(self, academic_year: str, status: str = "draft", **kw: Any) -> uuid.UUID:
-        """Grille de frais ; `status='published'` = soumise par R, publiée par U."""
+        """Grille de frais ; `status='published'` = rédigée et publiée par R."""
         cols = {
             "programme_id": self.programme,
             "academic_year": academic_year,
@@ -184,10 +177,8 @@ class Seed:
             "valid_from": "2026-03-01",
             "created_by": self.r,
         }
-        if status in ("pending_review", "published", "archived"):
-            cols |= {"submitted_by": self.r, "submitted_at": "2026-02-01"}
         if status in ("published", "archived"):
-            cols |= {"published_by": self.u, "published_at": "2026-02-02"}
+            cols |= {"published_by": self.r, "published_at": "2026-02-02"}
         cols |= kw
         names = ", ".join(cols)
         marks = ", ".join(["%s"] * len(cols))

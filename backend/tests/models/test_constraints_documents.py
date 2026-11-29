@@ -8,7 +8,7 @@ import psycopg
 import pytest
 from psycopg import errors
 
-from tests.models.conftest import Seed, expect_error, ok, vec
+from tests.models.conftest import Seed, expect_error, ok
 
 pytestmark = pytest.mark.db
 
@@ -45,10 +45,8 @@ class Docs:
             "valid_from": "2026-09-01",
             "created_by": self.seed.r,
         }
-        if status in ("pending_review", "published"):
-            cols |= {"submitted_by": self.seed.r, "submitted_at": "2026-08-01"}
         if status == "published":
-            cols |= {"published_by": self.seed.u, "published_at": "2026-08-02"}
+            cols |= {"published_by": self.seed.r, "published_at": "2026-08-02"}
         cols |= kw
         return self.db.execute(
             f"INSERT INTO document_version ({', '.join(cols)})"
@@ -74,9 +72,9 @@ class Docs:
     def chunk(self, version: uuid.UUID, job: uuid.UUID, i: int, content: str) -> None:
         self.db.execute(
             "INSERT INTO document_chunk (document_version_id, embedding_model_id, sync_job_id,"
-            " chunk_index, content, token_count, char_start, char_end, section_path, embedding)"
-            " VALUES (%s, %s, %s, %s, %s, 10, 0, 100, 'Chapitre 2 > Frais', %s)",
-            (version, self.model, job, i, content, vec(i + 1)),
+            " chunk_index, content, token_count, char_start, char_end, section_path)"
+            " VALUES (%s, %s, %s, %s, %s, 10, 0, 100, 'Chapitre 2 > Frais')",
+            (version, self.model, job, i, content),
         )
 
 
@@ -121,10 +119,10 @@ def test_deux_versions_publiees_qui_se_chevauchent(db: psycopg.Connection, docs:
     assert info.value.diag.constraint_name == "ex_document_version_validity"
 
 
-def test_publication_a_quatre_yeux_des_documents(db: psycopg.Connection, docs: Docs) -> None:
-    with pytest.raises(errors.CheckViolation) as info, db.transaction():
-        docs.version(1, "f" * 64, "published", published_by=docs.seed.r)
-    assert info.value.diag.constraint_name == "ck_document_version_four_eyes"
+def test_publication_directe_des_documents(db: psycopg.Connection, docs: Docs) -> None:
+    """Publication directe (2026-11-29) : l'auteur publie lui-même sa version."""
+    v = docs.version(1, "f" * 64, "published", published_by=docs.seed.r)
+    assert v is not None
 
 
 def test_version_publiee_figee_mais_etat_d_index_modifiable(
@@ -184,19 +182,27 @@ def test_vue_rag_ne_montre_que_le_publie_indexe_valide(db: psycopg.Connection, d
         (docs.document,),
     ).fetchall()
     assert rows == [(published,)]
-    # Branche plein texte ('simple') et branche vectorielle (cosinus) sur la même vue.
+    # Branche plein texte ('simple') sur la vue (la branche vectorielle est dans Chroma).
     lex = db.execute(
         "SELECT content FROM v_searchable_chunk, websearch_to_tsquery('simple', 'LIC-INFO') q"
         " WHERE tsv @@ q AND document_id = %s",
         (docs.document,),
     ).fetchall()
     assert len(lex) == 1 and "LIC-INFO" in lex[0][0]
-    nearest = db.execute(
-        "SELECT content FROM v_searchable_chunk WHERE document_id = %s"
-        " ORDER BY embedding <=> %s::vector LIMIT 1",
-        (docs.document, vec(2)),
-    ).fetchone()[0]
-    assert nearest == "Calendrier des examens"
+    # Les identifiants renvoyés par Chroma sont relus ici : seuls ceux de la version publiée
+    # passent le filtre de la vue.
+    ids = [
+        r[0]
+        for r in db.execute(
+            "SELECT id FROM document_chunk WHERE document_version_id IN (%s, %s)",
+            (published, draft),
+        ).fetchall()
+    ]
+    citable = db.execute(
+        "SELECT content FROM v_searchable_chunk WHERE chunk_id = ANY(%s) ORDER BY content",
+        (ids,),
+    ).fetchall()
+    assert len(ids) == 4 and len(citable) == 2
     state = db.execute(
         "SELECT current_version_id, index_status, last_job_status FROM v_document_index_state"
         " WHERE document_id = %s",

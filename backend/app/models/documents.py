@@ -1,8 +1,9 @@
 """Gestion documentaire et RAG (SA-14 §4.1 à §4.4, §4.7).
 
 - Documents officiels : `document` (identité stable), `document_programme` (N-N),
-  `document_version` (contenu immuable, publication à 4 yeux, état d'indexation),
-  `document_chunk` (copie dérivée : embedding `vector(D)` + `tsv` 'simple', C4/D-K),
+  `document_version` (contenu immuable, publication directe, état d'indexation),
+  `document_chunk` (copie dérivée : texte + `tsv` 'simple' ; son vecteur est dans Chroma,
+  identifiant = `document_chunk.id`, voir `app/rag/vector_store.py`),
   `embedding_model` (un seul actif).
 - Pièces des candidats : `candidate_attachment`, **jamais** indexées (aucune FK possible vers
   chunk / sync_job, SA-14 D1).
@@ -15,7 +16,6 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CHAR,
     BigInteger,
@@ -48,7 +48,8 @@ from app.models._common import (
 )
 
 #: Dimension D des embeddings (SA-14 D2, valeur provisoire tant qu'E4 n'a pas choisi le modèle).
-#: La changer = nouvelle migration (`ALTER COLUMN ... TYPE vector(D')` + index) + réindexation.
+#: Les vecteurs sont dans Chroma (une collection par modèle) : changer D = nouveau modèle actif
+#: + réindexation dans une nouvelle collection, sans migration PostgreSQL.
 EMBEDDING_DIM = 1024
 
 #: Taille maximale d'un fichier déposé (50 Mo).
@@ -126,7 +127,7 @@ class DocumentProgramme(Timestamps, Base):
 
 
 class DocumentVersion(UUIDPrimaryKey, PublicationBlock, Timestamps, Base):
-    """Version immuable d'un document (hash SHA-256), publiée à 4 yeux, état de son index."""
+    """Version immuable d'un document (hash SHA-256), publication directe, état de son index."""
 
     __tablename__ = "document_version"
 
@@ -160,17 +161,12 @@ class DocumentVersion(UUIDPrimaryKey, PublicationBlock, Timestamps, Base):
         *publication_constraints(),
         one_published_exclusion("document_id", name="validity"),
         Index("ix_document_version_lookup", "document_id", "publication_status", "valid_from"),
-        Index(
-            "ix_document_version_to_review",
-            "submitted_at",
-            postgresql_where=text("publication_status = 'pending_review'"),
-        ),
         Index(None, "indexed_model_id"),
     )
 
 
 class DocumentChunk(UUIDPrimaryKey, Timestamps, Base):
-    """Passage d'une version pour le RAG hybride : embedding (HNSW cosinus) + plein texte (GIN)."""
+    """Passage d'une version pour le RAG hybride : plein texte ici (GIN), vecteur dans Chroma."""
 
     __tablename__ = "document_chunk"
 
@@ -190,7 +186,6 @@ class DocumentChunk(UUIDPrimaryKey, Timestamps, Base):
     metadata_: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSONB, server_default=text("'{}'::jsonb")
     )
-    embedding: Mapped[Any] = mapped_column(Vector(EMBEDDING_DIM), nullable=False)
     tsv: Mapped[Any | None] = mapped_column(
         TSVECTOR,
         Computed(
@@ -211,13 +206,6 @@ class DocumentChunk(UUIDPrimaryKey, Timestamps, Base):
         CheckConstraint("char_start >= 0 AND char_end > char_start", name="char_range"),
         CheckConstraint(
             "page_end IS NULL OR page_start IS NULL OR page_end >= page_start", name="page_range"
-        ),
-        Index(
-            "ix_document_chunk_embedding",
-            "embedding",
-            postgresql_using="hnsw",
-            postgresql_with={"m": 16, "ef_construction": 64},
-            postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
         Index("ix_document_chunk_tsv", "tsv", postgresql_using="gin"),
         Index("ix_document_chunk_version_model", "document_version_id", "embedding_model_id"),

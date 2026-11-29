@@ -55,28 +55,20 @@ async def test_cycle_nominal(api, world: World):
         "physique",
     ]
 
-    r = await api.post(
-        f"/staff/catalogue/admission-conditions/{rid}/submit",
-        headers=w.h_lead_a() | {"If-Match": r.headers["ETag"]},
-    )
-    assert r.status_code == 200, r.text
     etag = r.headers["ETag"]
 
-    r = await api.post(
-        f"/staff/catalogue/admission-conditions/{rid}/publish",
-        headers=w.h_lead_a() | {"If-Match": etag},
-    )
-    assert r.status_code == 403 and r.json()["error"]["code"] == "FOUR_EYES_REQUIRED"
     r = await api.post(
         f"/staff/catalogue/admission-conditions/{rid}/publish",
         headers=w.h_admin() | {"If-Match": etag},
     )
     assert r.status_code == 403 and r.json()["error"]["code"] == "FORBIDDEN"
+    # Publication directe par l'auteur (2026-11-29).
     r = await api.post(
         f"/staff/catalogue/admission-conditions/{rid}/publish",
-        headers=w.h_lead_b() | {"If-Match": etag},
+        headers=w.h_lead_a() | {"If-Match": etag},
     )
     assert r.status_code == 200, r.text
+    assert r.json()["published_by"] == str(w.lead_a)
 
     r = await api.get(
         f"/catalogue/programmes/{w.programme}/admission-conditions",
@@ -94,8 +86,8 @@ async def test_cycle_nominal(api, world: World):
 async def test_annee_obligatoire_et_invisibles(api, world: World):
     w = world
     await w.condition("2026-2027", "published")
-    await w.condition("2027-2028", "pending_review")
-    await w.condition("2028-2029", "draft")
+    await w.condition("2027-2028", "draft")
+    await w.condition("2028-2029", "archived")
     await w.commit()
     url = f"/catalogue/programmes/{w.programme}/admission-conditions"
     r = await api.get(url, params={"date": D})
@@ -129,11 +121,11 @@ async def test_deux_annees_en_parallele_et_precedence(api, world: World):
 async def test_chevauchement_et_figee(api, world: World):
     w = world
     old = await w.condition("2027-2028", "published")
-    new = await w.condition("2027-2028", "pending_review", valid_from="2026-06-01")
+    new = await w.condition("2027-2028", "draft", valid_from="2026-06-01")
     await w.commit()
     url = f"/staff/catalogue/admission-conditions/{new.id}"
-    etag = (await api.get(url, headers=w.h_lead_b())).headers["ETag"]
-    r = await api.post(f"{url}/publish", headers=w.h_lead_b() | {"If-Match": etag})
+    etag = (await api.get(url, headers=w.h_lead_a())).headers["ETag"]
+    r = await api.post(f"{url}/publish", headers=w.h_lead_a() | {"If-Match": etag})
     assert r.status_code == 409 and r.json()["error"]["code"] == "VALIDITY_OVERLAP"
 
     old_url = f"/staff/catalogue/admission-conditions/{old.id}"
@@ -179,9 +171,7 @@ async def test_prerequis_du_cursus(api, world: World, db_session):
         publication_status="published",
         valid_from=datetime(2026, 3, 1).date(),
         created_by=w.lead_a,
-        submitted_by=w.lead_a,
-        submitted_at=datetime(2026, 2, 1, tzinfo=UTC),
-        published_by=w.lead_b,
+        published_by=w.lead_a,
         published_at=datetime(2026, 2, 2, tzinfo=UTC),
     )
     db_session.add_all([subject, draft_cur, pub_cur])

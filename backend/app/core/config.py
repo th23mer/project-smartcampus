@@ -79,6 +79,16 @@ class Settings(BaseSettings):
     db_echo: bool = False
     db_ready_timeout_s: float = Field(default=2.0, gt=0)
 
+    # --- Base vectorielle Chroma (décision du 2026-11-29 : remplace pgvector) ---
+    #: Serveur Chroma (service Docker `chroma`). Il ne stocke que les vecteurs : le texte, les
+    #: métadonnées et le filtre « citable » (publié, valide, indexé) restent dans PostgreSQL.
+    chroma_url: str = "http://localhost:8001"
+    #: Serveur Chroma jetable des tests (service `chroma-test`).
+    chroma_test_url: str = "http://localhost:8002"
+    #: Préfixe des collections (une collection par type de vecteur et par modèle d'embedding).
+    chroma_collection_prefix: str = "smartcampus"
+    chroma_timeout_s: float = Field(default=5.0, gt=0)
+
     # --- Authentification (SA-28, E3) : SA-5 §1.2, décision D3 ---
     #: Secret de signature HS256 des jetons d'accès (≥ 32 caractères, uniquement par l'env).
     #: Absent : connexion et inscription répondent 503, tout jeton Bearer est refusé.

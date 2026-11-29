@@ -21,7 +21,6 @@ Correspondance des contraintes (noms SA-12 §0) :
 |---|---|
 | `ex_<t>_*` (exclusion, 23P01) | `VALIDITY_OVERLAP` 409 |
 | `gd_<t>_frozen` (garde des versions publiées) | `INVALID_STATUS_TRANSITION` 409 (*) |
-| `ck_<t>_four_eyes` | `FOUR_EYES_REQUIRED` 403 |
 | autre CHECK (23514), NOT NULL (23502), donnée invalide (22xxx) | `VALIDATION_ERROR` 422 |
 | FK à l'insertion (23503, cible absente) | `VALIDATION_ERROR` 422 |
 | FK à la suppression (23503, ligne encore référencée) | `CONFLICT` 409 |
@@ -116,8 +115,6 @@ def translate_db_error(exc: BaseException) -> AppError | None:
         )
     if state == "23P01" or name.startswith("ex_"):
         return AppError(ErrorCode.VALIDITY_OVERLAP, details=base)
-    if name.endswith("_four_eyes"):
-        return AppError(ErrorCode.FOUR_EYES_REQUIRED, details=base)
     if state == "23514":  # check_violation
         return AppError(
             ErrorCode.VALIDATION_ERROR,
@@ -190,7 +187,7 @@ async def set_current_user(session: AsyncSession, user_id: uuid.UUID | None) -> 
 
 
 async def ensure_staff_account(session: AsyncSession, user: CurrentUser) -> None:
-    """Le staff doit exister dans `user_account` (cible de created_by, submitted_by…).
+    """Le staff doit exister dans `user_account` (cible de created_by, published_by…).
 
     Sinon 403 FORBIDDEN : l'auth simulée accepte n'importe quel UUID, la base non.
     """

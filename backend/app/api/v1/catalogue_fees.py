@@ -3,7 +3,7 @@
 - Public : `GET /catalogue/programmes/{programme_id}/fees` (publié et valide, année
   obligatoire, D-J) ;
 - Staff : `/staff/catalogue/fee-schedules` et `/staff/catalogue/payment-plans` (brouillons,
-  ETag / If-Match, transitions submit / publish / reject / archive / new-version, D-B / D-H).
+  ETag / If-Match, transitions publish / archive / new-version, publication directe, D-H).
 
 Les dépendances communes (rôles, en-têtes) sont réutilisées par `catalogue_admission.py`.
 """
@@ -24,7 +24,6 @@ from app.schemas.catalogue_common import (
     NewVersionRequest,
     OptionalReasonRequest,
     PublishRequest,
-    ReasonRequest,
 )
 from app.schemas.common import ErrorResponse
 from app.schemas.fees import (
@@ -42,7 +41,7 @@ from app.services.catalogue.publication import Action, today_tunis
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
-#: Matrice SA-5 §4 : lecture staff, rédaction (auteur), relecture (publication, D-H).
+#: Matrice SA-5 §4 : lecture staff, rédaction (auteur), publication (auteur ou direction, D-H).
 READERS = (Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD, Role.DIRECTION, Role.PLATFORM_ADMIN)
 AUTHORS = (Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD)
 REVIEWERS = (Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD, Role.DIRECTION)
@@ -91,7 +90,7 @@ AcademicYearQuery = Annotated[
     ),
 ]
 StatusFilter = Annotated[
-    list[Literal["draft", "pending_review", "published", "archived"]] | None,
+    list[Literal["draft", "published", "archived"]] | None,
     Query(description="Filtre de statut (répétable)."),
 ]
 
@@ -102,7 +101,7 @@ def _err(*codes: str) -> dict:
 
 STAFF_ERRORS: dict[int | str, dict] = {
     401: _err("UNAUTHENTICATED"),
-    403: _err("FORBIDDEN", "FOUR_EYES_REQUIRED"),
+    403: _err("FORBIDDEN"),
     404: _err("NOT_FOUND"),
     409: _err("INVALID_STATUS_TRANSITION", "VALIDITY_OVERLAP", "CONFLICT"),
     412: _err("PRECONDITION_FAILED"),
@@ -228,23 +227,6 @@ async def delete_fee_schedule(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@staff_router.post("/fee-schedules/{row_id}/submit", response_model=FeeScheduleStaffOut)
-async def submit_fee_schedule(
-    row_id: uuid.UUID,
-    session: SessionDep,
-    user: AuthorDep,
-    response: Response,
-    if_match: IfMatch = None,
-    _key: IdempotencyKey = None,
-) -> FeeScheduleStaffOut:
-    """`draft → pending_review` (contrôles : valid_from, période, plans de paiement)."""
-    row = await pub.run_transition(
-        session, svc.FEE_SPEC, row_id, user, Action.SUBMIT, if_match=if_match,
-        if_match_required=True,
-    )  # fmt: skip
-    return await _out(session, row, response)
-
-
 @staff_router.post("/fee-schedules/{row_id}/publish", response_model=FeeScheduleStaffOut)
 async def publish_fee_schedule(
     row_id: uuid.UUID,
@@ -255,8 +237,9 @@ async def publish_fee_schedule(
     if_match: IfMatch = None,
     _key: IdempotencyKey = None,
 ) -> FeeScheduleStaffOut:
-    """`pending_review → published` par une **autre** personne (4 yeux) ; l'admin ne publie
-    jamais. Chevauchement : 409 VALIDITY_OVERLAP, sauf `replace_current`."""
+    """`draft → published` par l'auteur ou la direction ; l'admin ne publie jamais. Contrôles :
+    valid_from, période, plans de paiement ; chevauchement : 409 VALIDITY_OVERLAP, sauf
+    `replace_current`."""
     row = await pub.run_transition(
         session,
         svc.FEE_SPEC,
@@ -266,23 +249,6 @@ async def publish_fee_schedule(
         if_match=if_match,
         if_match_required=True,
         replace_current=bool(body and body.replace_current),
-    )
-    return await _out(session, row, response)
-
-
-@staff_router.post("/fee-schedules/{row_id}/reject", response_model=FeeScheduleStaffOut)
-async def reject_fee_schedule(
-    row_id: uuid.UUID,
-    body: ReasonRequest,
-    session: SessionDep,
-    user: ReviewerDep,
-    response: Response,
-    if_match: IfMatch = None,
-    _key: IdempotencyKey = None,
-) -> FeeScheduleStaffOut:
-    """`pending_review → draft` avec motif, par un relecteur différent de l'auteur."""
-    row = await pub.run_transition(
-        session, svc.FEE_SPEC, row_id, user, Action.REJECT, if_match=if_match, reason=body.reason
     )
     return await _out(session, row, response)
 

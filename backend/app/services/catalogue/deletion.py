@@ -2,8 +2,7 @@
 
 Règle (SA-12 §0, décision de Thamer du 21/11) :
 - une ligne publiable (formation, spécialité, cursus, passerelle) ne se **supprime** que tant
-  qu'elle est en `draft` (jamais publiée) ; une ligne publiée s'**archive** (`POST …/archive`),
-  une ligne en relecture doit d'abord être renvoyée en brouillon ;
+  qu'elle est en `draft` (jamais publiée) ; une ligne publiée s'**archive** (`POST …/archive`) ;
 - une matière du référentiel (sans publication) se supprime si aucune donnée ne l'utilise ;
 - dans tous les cas, une ligne encore référencée (FK RESTRICT / NO ACTION) donne un 409
   `CONFLICT` explicite (`details.reason = still_referenced`, liste des tables) au lieu d'une
@@ -138,7 +137,7 @@ async def ensure_unreferenced(
 
 def ensure_deletable(row: Any, *, child: bool = False) -> None:
     """Seul un brouillon jamais publié se supprime ; sinon 409 INVALID_STATUS_TRANSITION avec
-    l'action à utiliser (`archive` pour une ligne publiée, `reject` pour une ligne en relecture).
+    l'action à utiliser (`archive` pour une ligne publiée).
 
     Même réponse pour tous les DELETE du catalogue (SA-20 et SA-21, décision du 21/11).
     `child=True` : `row` est le **parent** d'un enfant supprimé (plan de paiement, prérequis,
@@ -146,16 +145,10 @@ def ensure_deletable(row: Any, *, child: bool = False) -> None:
     current = row.publication_status
     if current == "draft":
         return
-    if child:
-        hint = {"pending_review": "reject"}.get(current, "new_version")
-    else:
-        hint = {"published": "archive", "pending_review": "reject"}.get(current)
+    hint = "new_version" if child else {"published": "archive"}.get(current)
     raise AppError(
         ErrorCode.INVALID_STATUS_TRANSITION,
-        message=(
-            "Seul un brouillon peut être supprimé : une ligne publiée s'archive, une ligne en "
-            "relecture doit d'abord être renvoyée en brouillon."
-        ),
+        message=("Seul un brouillon peut être supprimé : une ligne publiée s'archive."),
         details={"current_status": current, "reason": "only_draft_deletable", "hint": hint},
     )
 

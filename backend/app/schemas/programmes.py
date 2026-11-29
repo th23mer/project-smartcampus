@@ -3,7 +3,7 @@
 Deux familles :
 - **publiques** (`/catalogue/...`) : seulement des données publiées et valides, avec une
   référence de source officielle (`SourceRef`) pour les cartes source du chat ;
-- **staff** (`/staff/catalogue/...`) : toutes les colonnes + le bloc de publication (D-B).
+- **staff** (`/staff/catalogue/...`) : toutes les colonnes + le bloc de publication.
 
 Les noms de champs suivent SA-5 (`name`, `level`, `institution`, `source`…). `level` reprend
 les valeurs de `programme_type` (SA-3) : `preparatory`, `licence`, `engineering`, `master`, `other`.
@@ -319,7 +319,7 @@ class BridgeNewVersion(_Validity):
 
 # ============ Révisions des entités stables publiées (SA-20 D1, validée 17/11) ============
 
-RevisionStatus = Literal["draft", "pending_review", "published", "rejected"]
+RevisionStatus = Literal["draft", "published", "rejected"]
 
 
 class InstitutionUpdate(BaseModel):
@@ -362,8 +362,6 @@ class RevisionOut(BaseModel):
     created_by: uuid.UUID
     created_at: datetime
     updated_at: datetime
-    submitted_by: uuid.UUID | None
-    submitted_at: datetime | None
     published_by: uuid.UUID | None
     published_at: datetime | None
     rejected_by: uuid.UUID | None

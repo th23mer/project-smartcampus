@@ -11,7 +11,6 @@ Créée le : 2026-11-16 (SA-17)
 
 from collections.abc import Sequence
 
-import pgvector.sqlalchemy.vector  # noqa: F401  (type VECTOR rendu par l'autogénération)
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import Text, Uuid  # noqa: F401  (types rendus par l'autogénération)
@@ -77,9 +76,7 @@ BEGIN
     IF fields IS NULL THEN RETURN NEW; END IF;          -- rien de significatif n'a changé
     IF n ->> 'publication_status' IS DISTINCT FROM o ->> 'publication_status' THEN
       act := CASE n ->> 'publication_status'
-               WHEN 'pending_review' THEN 'submit'
                WHEN 'published'      THEN 'publish'
-               WHEN 'draft'          THEN 'reject'
                WHEN 'archived'       THEN 'archive' END;
     END IF;
   END IF;
@@ -231,7 +228,7 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.CheckConstraint(
-            "action IN ('insert','update','delete','submit','publish','reject','archive')",
+            "action IN ('insert','update','delete','publish','archive')",
             name=op.f("ck_catalogue_audit_log_action"),
         ),
         sa.CheckConstraint(
@@ -283,8 +280,6 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("submitted_by", sa.Uuid(), nullable=True),
-        sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("published_by", sa.Uuid(), nullable=True),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -301,20 +296,12 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("code ~ '^[A-Z0-9_]{2,16}$'", name=op.f("ck_institution_code")),
         sa.CheckConstraint(
-            "publication_status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL)",
+            "publication_status <> 'published' OR (valid_from IS NOT NULL AND published_by IS NOT NULL AND published_at IS NOT NULL)",
             name=op.f("ck_institution_published"),
         ),
         sa.CheckConstraint(
-            "publication_status IN ('draft','pending_review','published','archived')",
+            "publication_status IN ('draft','published','archived')",
             name=op.f("ck_institution_publication_status"),
-        ),
-        sa.CheckConstraint(
-            "publication_status NOT IN ('pending_review','published') OR (valid_from IS NOT NULL AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name=op.f("ck_institution_submitted"),
-        ),
-        sa.CheckConstraint(
-            "published_by IS NULL OR published_by <> submitted_by",
-            name=op.f("ck_institution_four_eyes"),
         ),
         sa.CheckConstraint(
             "valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from",
@@ -325,9 +312,6 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(
             ["published_by"], ["user_account.id"], name=op.f("fk_institution_published_by")
-        ),
-        sa.ForeignKeyConstraint(
-            ["submitted_by"], ["user_account.id"], name=op.f("fk_institution_submitted_by")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_institution")),
         sa.UniqueConstraint("code", name=op.f("uq_institution_code")),
@@ -357,8 +341,6 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("submitted_by", sa.Uuid(), nullable=True),
-        sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("published_by", sa.Uuid(), nullable=True),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -379,23 +361,15 @@ def upgrade() -> None:
             name=op.f("ck_programme_programme_type"),
         ),
         sa.CheckConstraint(
-            "publication_status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL)",
+            "publication_status <> 'published' OR (valid_from IS NOT NULL AND published_by IS NOT NULL AND published_at IS NOT NULL)",
             name=op.f("ck_programme_published"),
         ),
         sa.CheckConstraint(
-            "publication_status IN ('draft','pending_review','published','archived')",
+            "publication_status IN ('draft','published','archived')",
             name=op.f("ck_programme_publication_status"),
         ),
         sa.CheckConstraint(
-            "publication_status NOT IN ('pending_review','published') OR (valid_from IS NOT NULL AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name=op.f("ck_programme_submitted"),
-        ),
-        sa.CheckConstraint(
             "duration_years BETWEEN 1 AND 6", name=op.f("ck_programme_duration_years")
-        ),
-        sa.CheckConstraint(
-            "published_by IS NULL OR published_by <> submitted_by",
-            name=op.f("ck_programme_four_eyes"),
         ),
         sa.CheckConstraint("total_ects > 0", name=op.f("ck_programme_total_ects")),
         sa.CheckConstraint(
@@ -413,9 +387,6 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(
             ["published_by"], ["user_account.id"], name=op.f("fk_programme_published_by")
-        ),
-        sa.ForeignKeyConstraint(
-            ["submitted_by"], ["user_account.id"], name=op.f("fk_programme_submitted_by")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_programme")),
         sa.UniqueConstraint("code", name=op.f("uq_programme_code")),
@@ -531,8 +502,6 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("submitted_by", sa.Uuid(), nullable=True),
-        sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("published_by", sa.Uuid(), nullable=True),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -549,20 +518,12 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("code ~ '^[A-Z0-9_-]{2,32}$'", name=op.f("ck_speciality_code")),
         sa.CheckConstraint(
-            "publication_status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL)",
+            "publication_status <> 'published' OR (valid_from IS NOT NULL AND published_by IS NOT NULL AND published_at IS NOT NULL)",
             name=op.f("ck_speciality_published"),
         ),
         sa.CheckConstraint(
-            "publication_status IN ('draft','pending_review','published','archived')",
+            "publication_status IN ('draft','published','archived')",
             name=op.f("ck_speciality_publication_status"),
-        ),
-        sa.CheckConstraint(
-            "publication_status NOT IN ('pending_review','published') OR (valid_from IS NOT NULL AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name=op.f("ck_speciality_submitted"),
-        ),
-        sa.CheckConstraint(
-            "published_by IS NULL OR published_by <> submitted_by",
-            name=op.f("ck_speciality_four_eyes"),
         ),
         sa.CheckConstraint(
             "valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from",
@@ -579,9 +540,6 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(
             ["published_by"], ["user_account.id"], name=op.f("fk_speciality_published_by")
-        ),
-        sa.ForeignKeyConstraint(
-            ["submitted_by"], ["user_account.id"], name=op.f("fk_speciality_submitted_by")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_speciality")),
         sa.UniqueConstraint("id", "programme_id", name="uq_speciality_id_programme"),
@@ -685,8 +643,6 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("submitted_by", sa.Uuid(), nullable=True),
-        sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("published_by", sa.Uuid(), nullable=True),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -729,16 +685,12 @@ def upgrade() -> None:
             name=op.f("ck_admission_condition_average_basis"),
         ),
         sa.CheckConstraint(
-            "publication_status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL)",
+            "publication_status <> 'published' OR (valid_from IS NOT NULL AND published_by IS NOT NULL AND published_at IS NOT NULL)",
             name=op.f("ck_admission_condition_published"),
         ),
         sa.CheckConstraint(
-            "publication_status IN ('draft','pending_review','published','archived')",
+            "publication_status IN ('draft','published','archived')",
             name=op.f("ck_admission_condition_publication_status"),
-        ),
-        sa.CheckConstraint(
-            "publication_status NOT IN ('pending_review','published') OR (valid_from IS NOT NULL AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name=op.f("ck_admission_condition_submitted"),
         ),
         sa.CheckConstraint(
             "required_diploma = 'baccalaureate' OR accepted_bac_sections IS NULL",
@@ -764,10 +716,6 @@ def upgrade() -> None:
             name=op.f("ck_admission_condition_min_validated_years"),
         ),
         sa.CheckConstraint(
-            "published_by IS NULL OR published_by <> submitted_by",
-            name=op.f("ck_admission_condition_four_eyes"),
-        ),
-        sa.CheckConstraint(
             "valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from",
             name=op.f("ck_admission_condition_validity"),
         ),
@@ -788,9 +736,6 @@ def upgrade() -> None:
             ["speciality.id", "speciality.programme_id"],
             name="fk_admission_condition_speciality",
             ondelete="RESTRICT",
-        ),
-        sa.ForeignKeyConstraint(
-            ["submitted_by"], ["user_account.id"], name=op.f("fk_admission_condition_submitted_by")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_admission_condition")),
     )
@@ -836,8 +781,6 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("submitted_by", sa.Uuid(), nullable=True),
-        sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("published_by", sa.Uuid(), nullable=True),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -878,19 +821,12 @@ def upgrade() -> None:
             name=op.f("ck_bridge_access_mode"),
         ),
         sa.CheckConstraint(
-            "publication_status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL)",
+            "publication_status <> 'published' OR (valid_from IS NOT NULL AND published_by IS NOT NULL AND published_at IS NOT NULL)",
             name=op.f("ck_bridge_published"),
         ),
         sa.CheckConstraint(
-            "publication_status IN ('draft','pending_review','published','archived')",
+            "publication_status IN ('draft','published','archived')",
             name=op.f("ck_bridge_publication_status"),
-        ),
-        sa.CheckConstraint(
-            "publication_status NOT IN ('pending_review','published') OR (valid_from IS NOT NULL AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name=op.f("ck_bridge_submitted"),
-        ),
-        sa.CheckConstraint(
-            "published_by IS NULL OR published_by <> submitted_by", name=op.f("ck_bridge_four_eyes")
         ),
         sa.CheckConstraint(
             "source_min_completed_years BETWEEN 0 AND 6",
@@ -924,9 +860,6 @@ def upgrade() -> None:
             ["speciality.id", "speciality.programme_id"],
             name="fk_bridge_source_speciality",
             ondelete="RESTRICT",
-        ),
-        sa.ForeignKeyConstraint(
-            ["submitted_by"], ["user_account.id"], name=op.f("fk_bridge_submitted_by")
         ),
         sa.ForeignKeyConstraint(
             ["target_programme_id"],
@@ -965,8 +898,6 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("submitted_by", sa.Uuid(), nullable=True),
-        sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("published_by", sa.Uuid(), nullable=True),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -993,20 +924,12 @@ def upgrade() -> None:
             "academic_year ~ '^[0-9]{4}-[0-9]{4}$'", name=op.f("ck_curriculum_academic_year")
         ),
         sa.CheckConstraint(
-            "publication_status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL)",
+            "publication_status <> 'published' OR (valid_from IS NOT NULL AND published_by IS NOT NULL AND published_at IS NOT NULL)",
             name=op.f("ck_curriculum_published"),
         ),
         sa.CheckConstraint(
-            "publication_status IN ('draft','pending_review','published','archived')",
+            "publication_status IN ('draft','published','archived')",
             name=op.f("ck_curriculum_publication_status"),
-        ),
-        sa.CheckConstraint(
-            "publication_status NOT IN ('pending_review','published') OR (valid_from IS NOT NULL AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name=op.f("ck_curriculum_submitted"),
-        ),
-        sa.CheckConstraint(
-            "published_by IS NULL OR published_by <> submitted_by",
-            name=op.f("ck_curriculum_four_eyes"),
         ),
         sa.CheckConstraint("total_ects > 0", name=op.f("ck_curriculum_total_ects")),
         sa.CheckConstraint(
@@ -1030,9 +953,6 @@ def upgrade() -> None:
             ["speciality.id", "speciality.programme_id"],
             name="fk_curriculum_speciality",
             ondelete="RESTRICT",
-        ),
-        sa.ForeignKeyConstraint(
-            ["submitted_by"], ["user_account.id"], name=op.f("fk_curriculum_submitted_by")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_curriculum")),
         sa.UniqueConstraint(
@@ -1090,8 +1010,6 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("submitted_by", sa.Uuid(), nullable=True),
-        sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("published_by", sa.Uuid(), nullable=True),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -1122,16 +1040,12 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("currency ~ '^[A-Z]{3}$'", name=op.f("ck_fee_schedule_currency")),
         sa.CheckConstraint(
-            "publication_status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL)",
+            "publication_status <> 'published' OR (valid_from IS NOT NULL AND published_by IS NOT NULL AND published_at IS NOT NULL)",
             name=op.f("ck_fee_schedule_published"),
         ),
         sa.CheckConstraint(
-            "publication_status IN ('draft','pending_review','published','archived')",
+            "publication_status IN ('draft','published','archived')",
             name=op.f("ck_fee_schedule_publication_status"),
-        ),
-        sa.CheckConstraint(
-            "publication_status NOT IN ('pending_review','published') OR (valid_from IS NOT NULL AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name=op.f("ck_fee_schedule_submitted"),
         ),
         sa.CheckConstraint(
             "student_category IN ('tunisian','foreign')",
@@ -1145,10 +1059,6 @@ def upgrade() -> None:
             name=op.f("ck_fee_schedule_other_label"),
         ),
         sa.CheckConstraint("other_fees >= 0", name=op.f("ck_fee_schedule_other_fees")),
-        sa.CheckConstraint(
-            "published_by IS NULL OR published_by <> submitted_by",
-            name=op.f("ck_fee_schedule_four_eyes"),
-        ),
         sa.CheckConstraint("registration_fee >= 0", name=op.f("ck_fee_schedule_registration_fee")),
         sa.CheckConstraint("study_year BETWEEN 1 AND 6", name=op.f("ck_fee_schedule_study_year")),
         sa.CheckConstraint(
@@ -1172,9 +1082,6 @@ def upgrade() -> None:
             ["speciality.id", "speciality.programme_id"],
             name="fk_fee_schedule_speciality",
             ondelete="RESTRICT",
-        ),
-        sa.ForeignKeyConstraint(
-            ["submitted_by"], ["user_account.id"], name=op.f("fk_fee_schedule_submitted_by")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_fee_schedule")),
     )

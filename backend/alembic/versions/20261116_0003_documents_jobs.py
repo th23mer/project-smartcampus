@@ -1,7 +1,7 @@
 """Documents officiels, RAG hybride et file de jobs générique (SA-14)
 
 Tables embedding_model, document, document_programme, document_version, job, sync_job,
-document_chunk (vector(1024) + HNSW cosinus, tsv 'simple' + GIN). SQL brut : contenu
+document_chunk (texte + tsv 'simple' + GIN ; les vecteurs sont dans Chroma, clé = id du passage). SQL brut : contenu
 immuable et version publiée figée, contrôle différé job/sync_job, vues v_searchable_chunk
 et v_document_index_state, GRANT SELECT de la seule vue RAG à smartcampus_rag_reader.
 
@@ -12,7 +12,6 @@ Créée le : 2026-11-16 (SA-17)
 
 from collections.abc import Sequence
 
-import pgvector.sqlalchemy.vector  # noqa: F401  (type VECTOR rendu par l'autogénération)
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import Text, Uuid  # noqa: F401  (types rendus par l'autogénération)
@@ -70,7 +69,7 @@ END $$
 V_SEARCHABLE_CHUNK = """
 CREATE VIEW v_searchable_chunk AS
 SELECT c.id AS chunk_id, c.content, c.page_start, c.page_end, c.section_path,
-       c.embedding, c.tsv,
+       c.tsv,
        v.id AS document_version_id, v.version_number, v.valid_to, v.language,
        d.id AS document_id, d.code, d.title_fr, d.document_type, d.institution_id
 FROM document_chunk c
@@ -359,8 +358,6 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("created_by", sa.Uuid(), nullable=False),
-        sa.Column("submitted_by", sa.Uuid(), nullable=True),
-        sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("published_by", sa.Uuid(), nullable=True),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
@@ -398,22 +395,14 @@ def upgrade() -> None:
             name=op.f("ck_document_version_mime_type"),
         ),
         sa.CheckConstraint(
-            "publication_status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL)",
+            "publication_status <> 'published' OR (valid_from IS NOT NULL AND published_by IS NOT NULL AND published_at IS NOT NULL)",
             name=op.f("ck_document_version_published"),
         ),
         sa.CheckConstraint(
-            "publication_status IN ('draft','pending_review','published','archived')",
+            "publication_status IN ('draft','published','archived')",
             name=op.f("ck_document_version_publication_status"),
         ),
-        sa.CheckConstraint(
-            "publication_status NOT IN ('pending_review','published') OR (valid_from IS NOT NULL AND submitted_by IS NOT NULL AND submitted_at IS NOT NULL)",
-            name=op.f("ck_document_version_submitted"),
-        ),
         sa.CheckConstraint("page_count > 0", name=op.f("ck_document_version_page_count")),
-        sa.CheckConstraint(
-            "published_by IS NULL OR published_by <> submitted_by",
-            name=op.f("ck_document_version_four_eyes"),
-        ),
         sa.CheckConstraint(
             "size_bytes > 0 AND size_bytes <= 52428800", name=op.f("ck_document_version_size_bytes")
         ),
@@ -439,9 +428,6 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["published_by"], ["user_account.id"], name=op.f("fk_document_version_published_by")
         ),
-        sa.ForeignKeyConstraint(
-            ["submitted_by"], ["user_account.id"], name=op.f("fk_document_version_submitted_by")
-        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_document_version")),
         sa.UniqueConstraint(
             "document_id",
@@ -466,13 +452,6 @@ def upgrade() -> None:
         "document_version",
         ["document_id", "publication_status", "valid_from"],
         unique=False,
-    )
-    op.create_index(
-        "ix_document_version_to_review",
-        "document_version",
-        ["submitted_at"],
-        unique=False,
-        postgresql_where=sa.text("publication_status = 'pending_review'"),
     )
     op.create_table(
         "sync_job",
@@ -548,7 +527,6 @@ def upgrade() -> None:
             server_default=sa.text("'{}'::jsonb"),
             nullable=False,
         ),
-        sa.Column("embedding", pgvector.sqlalchemy.vector.VECTOR(dim=1024), nullable=False),
         sa.Column(
             "tsv",
             postgresql.TSVECTOR(),
@@ -600,15 +578,6 @@ def upgrade() -> None:
             "chunk_index",
             name="uq_document_chunk_version_model_index",
         ),
-    )
-    op.create_index(
-        "ix_document_chunk_embedding",
-        "document_chunk",
-        ["embedding"],
-        unique=False,
-        postgresql_using="hnsw",
-        postgresql_with={"m": 16, "ef_construction": 64},
-        postgresql_ops={"embedding": "vector_cosine_ops"},
     )
     op.create_index(
         op.f("ix_document_chunk_embedding_model_id"),
@@ -669,23 +638,11 @@ def downgrade() -> None:
     op.drop_index("ix_document_chunk_tsv", table_name="document_chunk", postgresql_using="gin")
     op.drop_index(op.f("ix_document_chunk_sync_job_id"), table_name="document_chunk")
     op.drop_index(op.f("ix_document_chunk_embedding_model_id"), table_name="document_chunk")
-    op.drop_index(
-        "ix_document_chunk_embedding",
-        table_name="document_chunk",
-        postgresql_using="hnsw",
-        postgresql_with={"m": 16, "ef_construction": 64},
-        postgresql_ops={"embedding": "vector_cosine_ops"},
-    )
     op.drop_table("document_chunk")
     op.drop_index(op.f("ix_sync_job_embedding_model_id"), table_name="sync_job")
     op.drop_index(op.f("ix_sync_job_document_version_id"), table_name="sync_job")
     op.drop_index(op.f("ix_sync_job_document_id"), table_name="sync_job")
     op.drop_table("sync_job")
-    op.drop_index(
-        "ix_document_version_to_review",
-        table_name="document_version",
-        postgresql_where=sa.text("publication_status = 'pending_review'"),
-    )
     op.drop_index("ix_document_version_lookup", table_name="document_version")
     op.drop_index(op.f("ix_document_version_indexed_model_id"), table_name="document_version")
     op.drop_table("document_version")

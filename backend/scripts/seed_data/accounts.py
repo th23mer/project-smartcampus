@@ -64,15 +64,7 @@ STAFF: dict[str, dict] = {
         "full_name": "Responsable IIT A (compte fictif)",
         "roles": ["iit_academic_lead"],
         "institution": "IIT",
-        "usage": "Rédige et soumet le catalogue IIT (rédacteur).",
-    },
-    "iit_b": {
-        "id": seed_uuid(2),
-        "email": "resp.iit.b@example.tn",
-        "full_name": "Responsable IIT B (compte fictif)",
-        "roles": ["iit_academic_lead"],
-        "institution": "IIT",
-        "usage": "Relit et publie ce que A a soumis (quatre yeux).",
+        "usage": "Rédige et publie le catalogue IIT (rédacteur et publieur).",
     },
     "isb": {
         "id": seed_uuid(3),
@@ -80,7 +72,7 @@ STAFF: dict[str, dict] = {
         "full_name": "Responsable ISB (compte fictif)",
         "roles": ["isb_academic_lead"],
         "institution": "ISB",
-        "usage": "Rédige et soumet le catalogue ISB ; la direction publie.",
+        "usage": "Rédige et publie le catalogue ISB.",
     },
     "interview": {
         "id": seed_uuid(4),
@@ -108,8 +100,9 @@ STAFF: dict[str, dict] = {
     },
 }
 
-#: Qui rédige/soumet et qui publie, par institution (D-H : un AUTRE responsable ou la direction).
-PUBLICATION_PAIRS: dict[str, tuple[str, str]] = {
-    "IIT": ("iit_a", "iit_b"),
-    "ISB": ("isb", "direction"),
+#: Qui rédige et publie, par institution (publication directe par une seule personne,
+#: décision du 2026-11-29).
+AUTHORS: dict[str, str] = {
+    "IIT": "iit_a",
+    "ISB": "isb",
 }

@@ -1,5 +1,6 @@
 # SmartCampus AI : services Docker Compose.
 # SA-16 (E2) : services `db` (développement) et `db-test` (tests automatisés).
+# 2026-11-29  : services `chroma` (base vectorielle, remplace pgvector) et `chroma-test`.
 # SA-9  (E1) : services `backend`, `frontend`, `mailpit` (démarrés par défaut) ;
 #              `worker` (profil worker), `seaweedfs` (profil seaweedfs), `mlflow` (profil mlflow).
 #
@@ -11,7 +12,7 @@
 name: smartcampus
 
 x-postgres-common: &postgres-common
-  image: pgvector/pgvector:pg16          # PostgreSQL 16 + pgvector (ADR-03, SA-4 D15)
+  image: postgres:16.15                  # PostgreSQL 16 (ADR-03) ; les vecteurs sont dans Chroma
   restart: unless-stopped
   environment: &postgres-env
     # Superutilisateur d'administration : sert UNIQUEMENT aux scripts d'init et à la maintenance.
@@ -80,6 +81,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      chroma:
+        condition: service_started
     # Liste EXPLICITE des variables : le mot de passe superutilisateur (POSTGRES_PASSWORD) n'entre
     # jamais dans le conteneur de l'appli. Ajouter ici toute nouvelle variable du backend
     # (ex. clé d'API du LLM, E4) en plus de .env.example.
@@ -97,6 +100,9 @@ services:
       TEST_DATABASE_URL: postgresql+asyncpg://smartcampus_app:${SMARTCAMPUS_APP_PASSWORD}@db-test:5432/${POSTGRES_TEST_DB:-smartcampus_test}
       TEST_MIGRATION_DATABASE_URL: postgresql+psycopg://smartcampus_owner:${SMARTCAMPUS_OWNER_PASSWORD}@db-test:5432/${POSTGRES_TEST_DB:-smartcampus_test}
       TEST_RAG_READER_DATABASE_URL: postgresql+asyncpg://smartcampus_rag_reader:${SMARTCAMPUS_RAG_READER_PASSWORD}@db-test:5432/${POSTGRES_TEST_DB:-smartcampus_test}
+      # Base vectorielle (vecteurs seulement ; le texte et le filtre « citable » restent en base).
+      CHROMA_URL: http://chroma:8000
+      CHROMA_TEST_URL: http://chroma-test:8000
       # E-mails sortants (jobs `email`, E3/E5) : capturés par Mailpit en dev, rien ne part.
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
@@ -165,6 +171,31 @@ services:
       - /app/node_modules
       - /app/.next
 
+  # Base vectorielle Chroma (décision du 2026-11-29, remplace pgvector). Elle ne garde que les
+  # vecteurs, identifiés par l'id PostgreSQL du passage ; voir backend/app/rag/vector_store.py.
+  chroma:
+    image: chromadb/chroma:1.5.9
+    container_name: smartcampus-chroma
+    restart: unless-stopped
+    environment:
+      ANONYMIZED_TELEMETRY: "FALSE"
+    ports:
+      - "127.0.0.1:${CHROMA_HOST_PORT:-8001}:8000"
+    volumes:
+      - chroma_data:/data
+
+  # Chroma jetable des tests : données en mémoire, vidées à chaque redémarrage.
+  chroma-test:
+    image: chromadb/chroma:1.5.9
+    container_name: smartcampus-chroma-test
+    restart: unless-stopped
+    environment:
+      ANONYMIZED_TELEMETRY: "FALSE"
+    ports:
+      - "127.0.0.1:${CHROMA_TEST_HOST_PORT:-8002}:8000"
+    tmpfs:
+      - /data
+
   # Boîte aux lettres de dev : capture tous les e-mails (SMTP 1025), interface web 8025.
   mailpit:
     image: axllent/mailpit:v1.32.0
@@ -213,5 +244,6 @@ services:
 
 volumes:
   db_data:
+  chroma_data:
   seaweedfs_data:
   mlflow_data:

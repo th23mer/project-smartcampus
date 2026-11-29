@@ -14,7 +14,7 @@ Convention de nommage (SA-12 §0) et usage attendu dans les modèles :
 | clé étrangère | `fk_<table>_<colonne>` | aucun, ou nom complet |
 | unicité | `uq_<table>_<colonnes>` | aucun, ou nom complet |
 | index | `ix_<table>_<colonnes>` | aucun, ou nom complet |
-| CHECK | `ck_<table>_<règle>` | la règle seule : `name="four_eyes"` |
+| CHECK | `ck_<table>_<règle>` | la règle seule : `name="validity"` |
 | exclusion | `ex_<table>_<règle>` | la règle seule : `name="one_published"` |
 
 Pour CHECK et EXCLUDE, le gabarit utilise `%(constraint_name)s` : donner seulement la

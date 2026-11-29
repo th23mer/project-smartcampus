@@ -95,16 +95,11 @@ def new_programme_body(w: World, code: str | None = None, **kw: Any) -> dict[str
 
 
 async def published_via_api(api: httpx.AsyncClient, w: World, path: str, row_id: str) -> dict:
-    """Soumission par le responsable A puis publication par le responsable B (4 yeux)."""
+    """Publication directe par le responsable A, auteur du brouillon (2026-11-29)."""
     get = await api.get(f"/staff/catalogue/{path}/{row_id}", headers=w.h_lead_a())
-    sub = await api.post(
-        f"/staff/catalogue/{path}/{row_id}/submit",
-        headers={**w.h_lead_a(), "If-Match": get.headers["ETag"]},
-    )
-    assert sub.status_code == 200, sub.text
     pub = await api.post(
         f"/staff/catalogue/{path}/{row_id}/publish",
-        headers={**w.h_lead_b(), "If-Match": sub.headers["ETag"]},
+        headers={**w.h_lead_a(), "If-Match": get.headers["ETag"]},
     )
     assert pub.status_code == 200, pub.text
     return pub.json()
@@ -133,13 +128,11 @@ async def test_liste_publique_filtree_par_institution(api: httpx.AsyncClient, wo
 async def test_brouillon_invisible_en_public(api: httpx.AsyncClient, world: World):
     w = world
     draft = await add_programme(w, f"DRAFT-{w.tag}", "Licence cachée", status="draft")
-    pending = await add_programme(
-        w, f"PEND-{w.tag}", "Licence en relecture", status="pending_review"
-    )
+    archived = await add_programme(w, f"ARCH-{w.tag}", "Licence archivée", status="archived")
     await w.commit()
-    for row in (draft, pending):
+    for row in (draft, archived):
         assert (await api.get(f"/catalogue/programmes/{row.id}")).status_code == 404
-    resp = await api.get("/catalogue/programmes", params={"q": "cachée relecture"})
+    resp = await api.get("/catalogue/programmes", params={"q": "cachée"})
     assert resp.json()["meta"]["total_items"] == 0
 
 
@@ -471,7 +464,8 @@ async def test_patch_if_match_et_brouillon_seulement(api: httpx.AsyncClient, wor
 # ============ Staff : cycle de publication ============
 
 
-async def test_cycle_publication_quatre_yeux(api: httpx.AsyncClient, world: World):
+async def test_cycle_publication_directe(api: httpx.AsyncClient, world: World):
+    """Publication directe (2026-11-29) : l'auteur publie lui-même son brouillon."""
     w = world
     await w.commit()
     created = await api.post(
@@ -479,30 +473,25 @@ async def test_cycle_publication_quatre_yeux(api: httpx.AsyncClient, world: Worl
     )
     pid = created.json()["id"]
     base = f"/staff/catalogue/programmes/{pid}"
+    etag = created.headers["ETag"]
 
-    resp = await api.post(f"{base}/submit", headers=w.h_lead_a())
+    resp = await api.post(f"{base}/publish", headers=w.h_lead_a())
     assert resp.status_code == 428
-    resp = await api.post(
-        f"{base}/submit", headers={**w.h_lead_a(), "If-Match": created.headers["ETag"]}
-    )
-    assert resp.status_code == 200 and resp.json()["publication_status"] == "pending_review"
-    etag = resp.headers["ETag"]
-
-    # Auteur qui publie : 403 FOUR_EYES_REQUIRED ; admin : 403 ; autre institution : 404.
-    resp = await api.post(f"{base}/publish", headers={**w.h_lead_a(), "If-Match": etag})
-    assert resp.status_code == 403 and err(resp) == "FOUR_EYES_REQUIRED"
+    # Admin : 403 ; autre institution : 404 ; plus de route /submit.
     resp = await api.post(f"{base}/publish", headers={**w.h_admin(), "If-Match": etag})
     assert resp.status_code == 403 and err(resp) == "FORBIDDEN"
     resp = await api.post(f"{base}/publish", headers={**w.h_isb(), "If-Match": etag})
     assert resp.status_code == 404
+    resp = await api.post(f"{base}/submit", headers={**w.h_lead_a(), "If-Match": etag})
+    assert resp.status_code in (404, 405)
     # Toujours invisible côté public.
     assert (await api.get(f"/catalogue/programmes/{pid}")).status_code == 404
 
-    resp = await api.post(f"{base}/publish", headers={**w.h_lead_b(), "If-Match": etag})
+    resp = await api.post(f"{base}/publish", headers={**w.h_lead_a(), "If-Match": etag})
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["publication_status"] == "published"
-    assert body["published_by"] == str(w.lead_b) and body["submitted_by"] == str(w.lead_a)
+    assert body["published_by"] == str(w.lead_a) and body["created_by"] == str(w.lead_a)
     assert (await api.get(f"/catalogue/programmes/{pid}")).status_code == 200
 
     # Re-publier : transition invalide ; archiver (direction) : invisible ensuite.
@@ -517,7 +506,7 @@ async def test_cycle_publication_quatre_yeux(api: httpx.AsyncClient, world: Worl
     assert (await api.get(f"/catalogue/programmes/{pid}")).status_code == 404
 
 
-async def test_rejet_avec_motif_et_soumission_incomplete(api: httpx.AsyncClient, world: World):
+async def test_publication_incomplete_refusee(api: httpx.AsyncClient, world: World):
     w = world
     await w.commit()
     body = new_programme_body(w)
@@ -525,7 +514,7 @@ async def test_rejet_avec_motif_et_soumission_incomplete(api: httpx.AsyncClient,
     created = await api.post("/staff/catalogue/programmes", json=body, headers=w.h_lead_a())
     pid, etag = created.json()["id"], created.headers["ETag"]
     base = f"/staff/catalogue/programmes/{pid}"
-    resp = await api.post(f"{base}/submit", headers={**w.h_lead_a(), "If-Match": etag})
+    resp = await api.post(f"{base}/publish", headers={**w.h_lead_a(), "If-Match": etag})
     assert resp.status_code == 422
     assert resp.json()["error"]["details"][0]["field"] == "valid_from"
 
@@ -533,15 +522,10 @@ async def test_rejet_avec_motif_et_soumission_incomplete(api: httpx.AsyncClient,
         base, json={"valid_from": "2026-09-01"}, headers={**w.h_lead_a(), "If-Match": etag}
     )
     resp = await api.post(
-        f"{base}/submit", headers={**w.h_lead_a(), "If-Match": resp.headers["ETag"]}
+        f"{base}/publish", headers={**w.h_lead_a(), "If-Match": resp.headers["ETag"]}
     )
-    assert resp.status_code == 200
-    resp = await api.post(f"{base}/reject", json={}, headers=w.h_lead_b())
-    assert resp.status_code == 422  # motif obligatoire
-    resp = await api.post(f"{base}/reject", json={"reason": "Nom à revoir."}, headers=w.h_lead_b())
-    assert resp.status_code == 200
-    assert resp.json()["publication_status"] == "draft"
-    assert resp.json()["submitted_by"] is None
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["publication_status"] == "published"
 
 
 # ============ Staff : spécialités, matières ============
@@ -645,19 +629,15 @@ async def test_passerelle_fk_composite_et_nouvelle_version(api: httpx.AsyncClien
     assert v2["publication_status"] == "draft" and v2["valid_from"] == "2027-09-01"
     assert v2["source_speciality_id"] == str(w.speciality)
     get = await api.get(f"/staff/catalogue/bridges/{v2['id']}", headers=w.h_lead_a())
-    sub = await api.post(
-        f"/staff/catalogue/bridges/{v2['id']}/submit",
-        headers={**w.h_lead_a(), "If-Match": get.headers["ETag"]},
-    )
     resp = await api.post(
         f"/staff/catalogue/bridges/{v2['id']}/publish",
-        headers={**w.h_lead_b(), "If-Match": sub.headers["ETag"]},
+        headers={**w.h_lead_a(), "If-Match": get.headers["ETag"]},
     )
     assert resp.status_code == 409 and err(resp) == "VALIDITY_OVERLAP"
     resp = await api.post(
         f"/staff/catalogue/bridges/{v2['id']}/publish",
         json={"replace_current": True},
-        headers={**w.h_lead_b(), "If-Match": sub.headers["ETag"]},
+        headers={**w.h_lead_a(), "If-Match": get.headers["ETag"]},
     )
     assert resp.status_code == 200, resp.text
     old = await api.get(f"/staff/catalogue/bridges/{v1['id']}", headers=w.h_lead_a())
@@ -693,19 +673,16 @@ async def test_publication_journalisee(api: httpx.AsyncClient, world: World, db_
             .order_by(StatusHistory.changed_at, StatusHistory.to_status.desc())
         )
     ).all()
-    assert {(h.to_status, h.requires_human) for h in history} == {
-        ("pending_review", False),
-        ("published", True),
-    }
+    assert {(h.to_status, h.requires_human) for h in history} == {("published", True)}
     actions = (
         await db_session.scalars(
             select(CatalogueAuditLog.action).where(CatalogueAuditLog.row_id == uuid.UUID(pid))
         )
     ).all()
-    assert set(actions) == {"insert", "submit", "publish"}
+    assert set(actions) == {"insert", "publish"}
     actors = (
         await db_session.scalars(
             select(CatalogueAuditLog.actor_id).where(CatalogueAuditLog.row_id == uuid.UUID(pid))
         )
     ).all()
-    assert set(actors) == {w.lead_a, w.lead_b}
+    assert set(actors) == {w.lead_a}  # une seule personne rédige et publie

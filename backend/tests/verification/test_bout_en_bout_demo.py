@@ -3,8 +3,8 @@
 Le seed de démonstration est chargé dans `db-test` une fois par session (fixture `demo_seed`,
 même script que `make seed`, partagée avec tests/test_seed.py), puis :
 
-1. un responsable IIT (compte démo A) crée une grille de frais 2027-2028 pour LIC-INFO, la
-   soumet ; ni lui ni l'admin ne peuvent la publier ; le second responsable IIT (B) la publie ;
+1. un responsable IIT (compte démo A) crée une grille de frais 2027-2028 pour LIC-INFO et la
+   publie lui-même (publication directe, 2026-11-29) ; l'admin ne peut pas la publier ;
 2. le visiteur la voit via l'API publique et l'agent via l'outil `get_fees` (carte source) ;
    la trace de publication est complète (status_history, catalogue_audit_log) ;
 3. `check_eligibility` sur les 3 candidats fictifs donne les verdicts attendus du PDF SA-18
@@ -46,7 +46,7 @@ def _seed_uuid(n: int) -> str:
 
 
 IIT = _seed_uuid(1001)
-LEAD_A, LEAD_B, ADMIN = _seed_uuid(1), _seed_uuid(2), _seed_uuid(6)
+LEAD_A, ADMIN = _seed_uuid(1), _seed_uuid(6)
 C1, C2, C3 = _seed_uuid(101), _seed_uuid(102), _seed_uuid(103)
 
 
@@ -58,7 +58,6 @@ def h(user: str, roles: str, institution: str | None = None) -> dict[str, str]:
 
 
 H_A = h(LEAD_A, "iit_academic_lead", IIT)
-H_B = h(LEAD_B, "iit_academic_lead", IIT)
 H_ADMIN = h(ADMIN, "platform_admin")
 
 
@@ -74,13 +73,13 @@ async def programme_id(session: AsyncSession, code: str) -> uuid.UUID:
     return pid
 
 
-# --- 1 et 2 : grille 2027-2028, quatre yeux, lecture publique et outil -----------------------
+# --- 1 et 2 : grille 2027-2028, publication directe, lecture publique et outil ---------------
 
 
 async def test_grille_2027_2028_de_la_redaction_a_l_agent(seeded, api, db_session: AsyncSession):
     lic = await programme_id(db_session, "LIC-INFO")
 
-    # Avant : 2027-2028 n'est pas officielle (seed : grille en relecture seulement).
+    # Avant : 2027-2028 n'est pas officielle (seed : grille en brouillon seulement).
     before = await get_fees(db_session, GetFeesInput(programme_code="LIC-INFO", as_of=D))  # type: ignore[arg-type]
     assert before.ok is False and before.code == "ACADEMIC_YEAR_REQUIRED"
     assert before.details == {"available_academic_years": ["2026-2027"]}
@@ -114,35 +113,25 @@ async def test_grille_2027_2028_de_la_redaction_a_l_agent(seeded, api, db_sessio
     r = await api.post("/staff/catalogue/payment-plans", json=plan, headers=H_A)
     assert r.status_code == 201, r.text
 
-    # Soumission par A.
     etag = (await api.get(f"/staff/catalogue/fee-schedules/{rid}", headers=H_A)).headers["ETag"]
-    r = await api.post(
-        f"/staff/catalogue/fee-schedules/{rid}/submit", headers=H_A | {"If-Match": etag}
-    )
-    assert r.status_code == 200, r.text
-    etag = r.headers["ETag"]
 
-    # A ne publie pas ce qu'il a soumis ; l'admin ne publie jamais (D-B, D-H).
-    r = await api.post(
-        f"/staff/catalogue/fee-schedules/{rid}/publish", headers=H_A | {"If-Match": etag}
-    )
-    assert (r.status_code, r.json()["error"]["code"]) == (403, "FOUR_EYES_REQUIRED")
+    # L'admin ne publie jamais (D-H).
     r = await api.post(
         f"/staff/catalogue/fee-schedules/{rid}/publish", headers=H_ADMIN | {"If-Match": etag}
     )
     assert (r.status_code, r.json()["error"]["code"]) == (403, "FORBIDDEN")
-    # Tant qu'elle est en relecture, rien n'est visible publiquement.
+    # Tant qu'elle est en brouillon, rien n'est visible publiquement.
     r = await api.get(
         f"/catalogue/programmes/{lic}/fees", params={"academic_year": YEAR, "date": D}
     )
     assert rid not in r.text
 
-    # B publie.
+    # A publie lui-même son brouillon (publication directe, 2026-11-29).
     r = await api.post(
-        f"/staff/catalogue/fee-schedules/{rid}/publish", headers=H_B | {"If-Match": etag}
+        f"/staff/catalogue/fee-schedules/{rid}/publish", headers=H_A | {"If-Match": etag}
     )
     assert r.status_code == 200, r.text
-    assert (r.json()["submitted_by"], r.json()["published_by"]) == (LEAD_A, LEAD_B)
+    assert (r.json()["created_by"], r.json()["published_by"]) == (LEAD_A, LEAD_A)
 
     # Le visiteur la voit (API publique, sans authentification).
     r = await api.get(
@@ -179,10 +168,7 @@ async def test_grille_2027_2028_de_la_redaction_a_l_agent(seeded, api, db_sessio
             {"id": rid},
         )
     ).all()
-    assert [tuple(row) for row in hist] == [
-        ("draft", "pending_review", LEAD_A, False),
-        ("pending_review", "published", LEAD_B, True),
-    ]
+    assert [tuple(row) for row in hist] == [("draft", "published", LEAD_A, True)]
     actions = (
         await db_session.execute(
             text(
@@ -192,8 +178,8 @@ async def test_grille_2027_2028_de_la_redaction_a_l_agent(seeded, api, db_sessio
             {"id": rid},
         )
     ).all()
-    assert ("publish", LEAD_B) in {tuple(a) for a in actions}
-    assert ("submit", LEAD_A) in {tuple(a) for a in actions}
+    assert ("publish", LEAD_A) in {tuple(a) for a in actions}
+    assert "submit" not in {a[0] for a in actions}
 
 
 # --- 3 : check_eligibility sur les 3 candidats fictifs --------------------------------------
@@ -230,7 +216,7 @@ C3_UNIVERSITY = {
 }
 
 #: (candidat, formation, surcharges du profil, verdict attendu) : tableau de la section 4 du PDF
-#: SA-18 ; LIC-GC (relecture) et LIC-MECA (brouillon) n'ont pas de condition 2027-2028 officielle.
+#: SA-18 ; LIC-GC et LIC-MECA (brouillons) n'ont pas de condition 2027-2028 officielle.
 ELIGIBILITY = [
     ("C1", "LIC-INFO", {}, "met"),
     ("C1", "PREPA-MP", {}, "met"),

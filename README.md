@@ -19,11 +19,11 @@ Projet du cours d'IA générative, 3e année génie informatique, IIT Sfax, 2026
 ## 2. Démarrage rapide
 
 ```bash
-git clone https://github.com/th23mer/smartcampus-ai.git
-cd smartcampus-ai
+git clone https://github.com/th23mer/project-smartcampus.git
+cd project-smartcampus
 
 make env       # crée .env à partir de .env.example (mots de passe factices de dev)
-make up        # construit et démarre db, db-test, backend, frontend, mailpit (attend qu'ils soient sains)
+make up        # construit et démarre db, db-test, chroma, chroma-test, backend, frontend, mailpit
 make migrate   # crée les tables (migrations Alembic)
 make seed      # charge les données de démonstration (100 % fictives)
 ```
@@ -37,6 +37,7 @@ Puis ouvrir :
 | API : documentation ReDoc | http://localhost:8000/redoc |
 | API : santé | http://localhost:8000/api/v1/health/ready |
 | Boîte mail de test (Mailpit) | http://localhost:8025 |
+| Base vectorielle Chroma (API) | http://localhost:8001/api/v2/heartbeat |
 
 Arrêter : `make stop` (conserve tout) ou `make down` (supprime les conteneurs, **garde** la base).
 
@@ -106,7 +107,6 @@ Comptes staff de démonstration créés par `make seed` (aucun mot de passe rée
 | Rôle | `X-Dev-User-Id` |
 |---|---|
 | Responsable académique IIT (A) | `5eed0000-0000-4000-8000-000000000001` |
-| Responsable académique IIT (B) | `5eed0000-0000-4000-8000-000000000002` |
 | Responsable académique ISB | `5eed0000-0000-4000-8000-000000000003` |
 | Responsable entretiens | `5eed0000-0000-4000-8000-000000000004` |
 | Direction | `5eed0000-0000-4000-8000-000000000005` |
@@ -123,9 +123,10 @@ curl http://localhost:8000/api/v1/staff/catalogue/programmes \
 
 ### Cycle de publication d'une donnée officielle
 
-`brouillon` → `soumettre` → `en relecture` → `publier` → `publiée` → `archiver`
+`brouillon` → `publier` → `publiée` → `archiver`
 
-- **Double validation** : celui qui soumet ne peut pas publier. Utilisez le responsable IIT (A) pour soumettre et le responsable IIT (B) ou la direction pour publier (sinon `403 FOUR_EYES_REQUIRED`). L'administrateur ne publie jamais.
+- **Une seule personne** : le responsable crée le brouillon puis le publie lui-même (`POST …/{id}/publish` avec `If-Match`). La direction peut aussi publier. L'administrateur ne publie jamais (`403 FORBIDDEN`).
+- Avant publication, le serveur vérifie les champs obligatoires (`valid_from`, période cohérente) et les règles métier (ex. somme des tranches = total des frais) : sinon `422 VALIDATION_ERROR`.
 - Une donnée publiée est figée : pour la corriger, créer une **nouvelle version**.
 - **Supprimer** n'est possible que pour un brouillon ; une donnée publiée s'archive.
 - Les modifications utilisent l'en-tête `If-Match` (version reçue dans l'`ETag`) pour éviter d'écraser le travail d'un autre.
@@ -200,6 +201,7 @@ Services optionnels : `docker compose --profile seaweedfs up -d` (stockage S3), 
 | `backend/` | API FastAPI : `app/api` (routes), `app/services` (métier), `app/models` (tables), `app/tools` (outils de l'agent), `alembic/` (migrations), `scripts/seed.py`, `tests/` |
 | `frontend/` | Next.js + Tailwind + shadcn/ui : espaces visiteur, candidat, staff ; client API dans `src/lib/api` |
 | `infra/` | initialisation de PostgreSQL (rôles et droits) |
+| `backend/app/rag/` | accès à la base vectorielle Chroma (`vector_store.py`) ; RAG complet par E4 |
 
 ## 8. Dépannage
 
@@ -211,7 +213,7 @@ Services optionnels : `docker compose --profile seaweedfs up -d` (stockage S3), 
 | Erreur « relation does not exist » | lancer `make migrate` |
 | Catalogue vide | lancer `make seed` |
 | Erreur 401 `UNAUTHENTICATED` sur `/staff/...` | ajouter les en-têtes `X-Dev-*` (§ 4) |
-| Erreur 403 `FOUR_EYES_REQUIRED` | publier avec un autre compte que celui qui a soumis |
 | Après un changement de dépendances | `make build` puis `make up` |
+| Base créée avant le passage à Chroma (erreur de migration, colonne `embedding`) | `make reset-db`, puis `make up && make migrate && make seed` |
 
 Les données de ce dépôt sont **synthétiques** : aucune donnée personnelle réelle.

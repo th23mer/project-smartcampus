@@ -1,16 +1,14 @@
 """Catalogue académique synthétique « réaliste moyen » (SA-18, décision étape B du 17/11).
 
 IIT : 4 Licences (+ 1 brouillon), 2 Prépas intégrées, cycle Ingénieur (5 spécialités publiées
-+ 1 en relecture) ; ISB : 3 programmes. Cursus avec matières, semestres, crédits et prérequis ;
++ 1 brouillon) ; ISB : 3 programmes. Cursus avec matières, semestres, crédits et prérequis ;
 conditions d'admission par rentrée (2026-2027 et 2027-2028) avec notes minimales par matière du
-bac (clés françaises, C1) ; frais 2026-2027 publiés, 2027-2028 en relecture (pending_review) ;
+bac (clés françaises, C1) ; frais 2026-2027 publiés, 2027-2028 en brouillon ;
 passerelles pour le Path Explorer.
 
 Cas de démonstration du filtrage « publié et valide à la date D » :
-- brouillons : formation LIC-IA, grille 2027-2028 de la spécialité GINFO, conditions 2027-2028
-  de LIC-MECA ;
-- en relecture : spécialité ING/IADS, frais 2027-2028, conditions 2027-2028 de LIC-GC,
-  passerelle LIC-COMM → MP-MGT ;
+- brouillons : formation LIC-IA, frais 2027-2028, conditions 2027-2028 de LIC-MECA et LIC-GC,
+  spécialité ING/IADS, passerelle LIC-COMM → MP-MGT (prêts à être publiés par leur auteur) ;
 - expirés (publiés mais `valid_to` passé) : frais 2025-2026 (LIC-INFO, ING), conditions
   2025-2026 de LIC-INFO, ancienne maquette v2022 du cursus LIC-INFO/GL ;
 - archivés : frais 2024-2025 de LIC-INFO, ancienne passerelle LIC-INFO → ING (sans spécialité).
@@ -365,14 +363,14 @@ SPECIALITIES: list[dict] = [
         "valid_from": "2021-09-01",
     },
     {
-        # En relecture : soumise par le responsable IIT A, à publier par B (démo quatre yeux).
+        # Brouillon : proposée par le responsable IIT A, qu'il publiera lui-même.
         "programme": "ING",
         "code": "IADS",
         "name_fr": "Intelligence artificielle et science des données",
         "name_ar": "الذكاء الاصطناعي وعلوم البيانات",
         "description_fr": "Nouvelle spécialité proposée pour la rentrée 2027-2028.",
         "career_outcomes_fr": "Ingénieur IA, data engineer, ingénieur MLOps.",
-        "status": "pending_review",
+        "status": "draft",
         "valid_from": "2027-09-01",
     },
 ]
@@ -1961,7 +1959,7 @@ _ADMISSION_TEMPLATES: list[dict] = [
 
 
 def _admission_conditions() -> list[dict]:
-    """Développe les gabarits sur deux rentrées + cas de démo (brouillon, relecture, expiré)."""
+    """Développe les gabarits sur deux rentrées + cas de démo (brouillon, expiré)."""
     out: list[dict] = []
     for tpl in _ADMISSION_TEMPLATES:
         prog = tpl["programme"]
@@ -1976,7 +1974,7 @@ def _admission_conditions() -> list[dict]:
             }
         )
         # Rentrée 2027-2028 : campagne ouverte depuis le 01/10/2026.
-        status_2027 = {"LIC-GC": "pending_review", "LIC-MECA": "draft"}.get(prog, "published")
+        status_2027 = {"LIC-GC": "draft", "LIC-MECA": "draft"}.get(prog, "published")
         nxt = {
             **tpl,
             "academic_year": "2027-2028",
@@ -2075,9 +2073,8 @@ def _fee_schedules() -> list[dict]:
                 valid_from="2026-03-01",
             )
         )
-        # 2027-2028 : soumise, en attente de la relecture à quatre yeux (invisible pour l'agent),
-        # sauf la grille GINFO restée en brouillon.
-        status = "draft" if spec == "GINFO" else "pending_review"
+        # 2027-2028 : brouillon, pas encore publié (invisible pour l'agent).
+        status = "draft"
         out.append(
             _fee(
                 prog,
@@ -2241,13 +2238,13 @@ BRIDGES: list[dict] = [
         "summary": "Licence en sciences de gestion validée ; dossier et entretien.",
     },
     {
-        # En relecture : soumise par le responsable ISB, à publier par la direction.
+        # Brouillon : proposée par le responsable ISB, pas encore publiée.
         "source": ("LIC-COMM", None),
         "years": 3,
         "target": ("MP-MGT", None),
         "level": 1,
         "access_mode": "on_application",
-        "status": "pending_review",
+        "status": "draft",
         "valid_from": "2026-12-01",
         "summary": "Licence en commerce international validée ; dossier et entretien.",
     },

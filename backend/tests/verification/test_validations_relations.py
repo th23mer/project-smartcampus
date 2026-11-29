@@ -281,11 +281,11 @@ async def test_code_en_double_conflit(api, world: World):
 async def test_chevauchement_puis_remplacement(api, world: World):
     w = world
     old = await w.fee("2027-2028", "published", valid_from="2027-03-01")
-    new = await w.fee("2027-2028", "pending_review", valid_from="2027-06-01")
+    new = await w.fee("2027-2028", "draft", valid_from="2027-06-01")
     await w.commit()
     url = f"/staff/catalogue/fee-schedules/{new.id}"
-    etag = (await api.get(url, headers=w.h_lead_b())).headers["ETag"]
-    r = await api.post(f"{url}/publish", headers=w.h_lead_b() | {"If-Match": etag})
+    etag = (await api.get(url, headers=w.h_lead_a())).headers["ETag"]
+    r = await api.post(f"{url}/publish", headers=w.h_lead_a() | {"If-Match": etag})
     assert r.status_code == 409
     err = assert_error_envelope(r)
     assert err["code"] == "VALIDITY_OVERLAP"
@@ -294,11 +294,11 @@ async def test_chevauchement_puis_remplacement(api, world: World):
     r = await api.post(
         f"{url}/publish",
         json={"replace_current": True},
-        headers=w.h_lead_b() | {"If-Match": etag},
+        headers=w.h_lead_a() | {"If-Match": etag},
     )
     assert r.status_code == 200, r.text
     old_now = (
-        await api.get(f"/staff/catalogue/fee-schedules/{old.id}", headers=w.h_lead_b())
+        await api.get(f"/staff/catalogue/fee-schedules/{old.id}", headers=w.h_lead_a())
     ).json()
     assert old_now["valid_to"] == "2027-06-01"
 
@@ -309,21 +309,22 @@ async def test_transition_invalide(api, world: World):
     await w.commit()
     url = f"/staff/catalogue/fee-schedules/{row.id}"
     etag = (await api.get(url, headers=w.h_lead_a())).headers["ETag"]
-    r = await api.post(f"{url}/submit", headers=w.h_lead_a() | {"If-Match": etag})
+    r = await api.post(f"{url}/publish", headers=w.h_lead_a() | {"If-Match": etag})
     assert r.status_code == 409
     err = assert_error_envelope(r)
     assert err["code"] == "INVALID_STATUS_TRANSITION"
     assert err["details"]["current_status"] == "published"
+    # Plus de route /submit ni /reject (publication directe, 2026-11-29).
+    r = await api.post(f"{url}/submit", headers=w.h_lead_a() | {"If-Match": etag})
+    assert r.status_code in (404, 405)
     # Version publiée figée : PATCH refusé avec un indice.
     r = await api.patch(url, json={"notes_fr": "x"}, headers=w.h_lead_a() | {"If-Match": etag})
     assert r.status_code == 409
     assert assert_error_envelope(r)["details"]["reason"] == "only_draft_editable"
-    # Rejet sans motif : 422 ; archivage d'un brouillon : 409.
-    r = await api.post(f"{url}/reject", json={}, headers=w.h_lead_b())
-    assert r.status_code == 422
+    # Archivage d'un brouillon : 409.
     draft = await w.fee("2028-2029", "draft", valid_from="2028-03-01")
     await w.commit()
-    r = await api.post(f"/staff/catalogue/fee-schedules/{draft.id}/archive", headers=w.h_lead_b())
+    r = await api.post(f"/staff/catalogue/fee-schedules/{draft.id}/archive", headers=w.h_lead_a())
     assert r.status_code == 409
 
 
@@ -331,10 +332,9 @@ async def test_transition_invalide(api, world: World):
     "target",
     [
         ("PATCH", "", {"notes_fr": "x"}, "draft"),
-        ("POST", "/submit", None, "draft"),
-        ("POST", "/publish", None, "pending_review"),
+        ("POST", "/publish", None, "draft"),
     ],
-    ids=["patch", "submit", "publish"],
+    ids=["patch", "publish"],
 )
 async def test_if_match_obligatoire_et_perime(api, world: World, target):
     method, suffix, body, status = target
@@ -342,7 +342,7 @@ async def test_if_match_obligatoire_et_perime(api, world: World, target):
     row = await w.fee("2027-2028", status, valid_from="2027-03-01")
     await w.commit()
     url = f"/staff/catalogue/fee-schedules/{row.id}"
-    h = w.h_lead_b()
+    h = w.h_lead_a()
     kw: dict[str, Any] = {"json": body} if body is not None else {}
 
     r = await api.request(method, url + suffix, headers=h, **kw)
@@ -376,7 +376,7 @@ async def test_if_match_obligatoire_patch_sa20(api, world: World, entity: str):
 async def test_academic_year_required_api_et_outil(api, world: World, db_session):
     w = world
     await w.fee("2026-2027", "published")
-    await w.fee("2027-2028", "pending_review", valid_from="2027-03-01")
+    await w.fee("2027-2028", "draft", valid_from="2027-03-01")
     await w.condition("2026-2027", "published")
     await w.commit()
     for path in ("fees", "admission-conditions"):
@@ -384,7 +384,7 @@ async def test_academic_year_required_api_et_outil(api, world: World, db_session
         assert r.status_code == 422, r.text
         err = assert_error_envelope(r)
         assert err["code"] == "ACADEMIC_YEAR_REQUIRED"
-        # Seulement les années publiées et valides (2027-2028 est en relecture).
+        # Seulement les années publiées et valides (2027-2028 est en brouillon).
         assert err["details"] == {"available_academic_years": ["2026-2027"]}
         assert "fee_schedules" not in r.text and "conditions" not in r.json()
     r = await api.post(

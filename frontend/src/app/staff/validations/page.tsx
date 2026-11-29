@@ -12,7 +12,6 @@ export default function Page() {
         { title: "Recommandations d’orientation", description: "Confirmer ou ajuster, avec motif.", owner: "F3" },
         { title: "Tableaux d’équivalence", description: "Accepter, modifier ou refuser ligne par ligne.", owner: "F4" },
         { title: "Pièces justificatives", description: "Accepter ou refuser les pièces déposées.", owner: "SA-13" },
-        { title: "Publications à relire", description: "Données officielles soumises par un collègue.", owner: "D-B" },
       ]}
     />
   );

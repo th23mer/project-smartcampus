@@ -14,33 +14,43 @@ from tests.models.conftest import Seed, expect_error, ok
 pytestmark = pytest.mark.db
 
 
-def test_publication_par_le_meme_staff_refusee(db: psycopg.Connection, seed: Seed) -> None:
-    """Quatre yeux : published_by = submitted_by → ck_fee_schedule_four_eyes."""
-    expect_error(
+def test_publication_par_l_auteur_acceptee(db: psycopg.Connection, seed: Seed) -> None:
+    """Publication directe (2026-11-29) : l'auteur publie lui-même son brouillon."""
+    ok(
         db,
         "INSERT INTO fee_schedule (programme_id, academic_year, registration_fee,"
-        " annual_tuition_fee, publication_status, valid_from, created_by, submitted_by,"
-        " submitted_at, published_by, published_at)"
-        " VALUES (%s, '2027-2028', 1, 1, 'published', '2026-11-01', %s, %s, now(), %s, now())",
-        (seed.programme, seed.r, seed.r, seed.r),
-        exc=errors.CheckViolation,
-        constraint="ck_fee_schedule_four_eyes",
+        " annual_tuition_fee, publication_status, valid_from, created_by, published_by,"
+        " published_at)"
+        " VALUES (%s, '2027-2028', 1, 1, 'published', '2026-11-01', %s, %s, now())",
+        (seed.programme, seed.r, seed.r),
     )
 
 
-def test_soumission_sans_soumetteur_refusee(db: psycopg.Connection, seed: Seed) -> None:
+def test_publication_sans_debut_de_validite_refusee(db: psycopg.Connection, seed: Seed) -> None:
+    fee = seed.fee("2027-2028", valid_from=None)
+    expect_error(
+        db,
+        "UPDATE fee_schedule SET publication_status = 'published', published_by = %s,"
+        " published_at = now() WHERE id = %s",
+        (seed.r, fee),
+        exc=errors.CheckViolation,
+        constraint="ck_fee_schedule_published",
+    )
+
+
+def test_statut_pending_review_n_existe_plus(db: psycopg.Connection, seed: Seed) -> None:
     fee = seed.fee("2027-2028")
     expect_error(
         db,
         "UPDATE fee_schedule SET publication_status = 'pending_review' WHERE id = %s",
         (fee,),
         exc=errors.CheckViolation,
-        constraint="ck_fee_schedule_submitted",
+        constraint="ck_fee_schedule_publication_status",
     )
 
 
 def test_publication_sans_publieur_refusee(db: psycopg.Connection, seed: Seed) -> None:
-    fee = seed.fee("2027-2028", "pending_review")
+    fee = seed.fee("2027-2028")
     expect_error(
         db,
         "UPDATE fee_schedule SET publication_status = 'published' WHERE id = %s",
@@ -81,21 +91,21 @@ def test_grille_specialite_et_grille_formation_coexistent(
         seed.fee("2027-2028", "published", valid_from="2026-06-01")
 
 
-def test_publication_par_un_second_staff_et_audit(db: psycopg.Connection, seed: Seed) -> None:
+def test_publication_directe_et_audit(db: psycopg.Connection, seed: Seed) -> None:
     """Publication acceptée ; l'audit garde l'action `publish`, l'auteur et les colonnes."""
-    fee = seed.fee("2027-2028", "pending_review")
-    db.execute("SELECT set_config('app.current_user_id', %s, true)", (str(seed.u),))
+    fee = seed.fee("2027-2028")
+    db.execute("SELECT set_config('app.current_user_id', %s, true)", (str(seed.r),))
     db.execute(
         "UPDATE fee_schedule SET publication_status = 'published', published_by = %s,"
         " published_at = now() WHERE id = %s",
-        (seed.u, fee),
+        (seed.r, fee),
     )
     row = db.execute(
         "SELECT action, actor_id, changed_fields FROM catalogue_audit_log"
         " WHERE row_id = %s AND action = 'publish'",
         (fee,),
     ).fetchone()
-    assert row == ("publish", seed.u, ["publication_status", "published_at", "published_by"])
+    assert row == ("publish", seed.r, ["publication_status", "published_at", "published_by"])
     actions = {
         r[0]
         for r in db.execute(
@@ -103,22 +113,6 @@ def test_publication_par_un_second_staff_et_audit(db: psycopg.Connection, seed: 
         ).fetchall()
     }
     assert actions == {"insert", "publish"}
-
-
-def test_rejet_journalise_reject(db: psycopg.Connection, seed: Seed) -> None:
-    fee = seed.fee("2027-2028", "pending_review")
-    db.execute(
-        "UPDATE fee_schedule SET publication_status = 'draft', submitted_by = NULL,"
-        " submitted_at = NULL WHERE id = %s",
-        (fee,),
-    )
-    actions = [
-        r[0]
-        for r in db.execute(
-            "SELECT action FROM catalogue_audit_log WHERE row_id = %s", (fee,)
-        ).fetchall()
-    ]
-    assert "reject" in actions
 
 
 def test_mise_a_jour_sans_changement_non_journalisee(db: psycopg.Connection, seed: Seed) -> None:
@@ -150,16 +144,16 @@ def test_conditions_par_annee_universitaire(db: psycopg.Connection, seed: Seed) 
     sql = (
         "INSERT INTO admission_condition (programme_id, entry_level, applicant_category,"
         " required_diploma, academic_year, summary_fr, publication_status, valid_from,"
-        " created_by, submitted_by, submitted_at, published_by, published_at)"
+        " created_by, published_by, published_at)"
         " VALUES (%s, 1, 'new_bachelor', 'baccalaureate', %s, 'Résumé', 'published',"
-        " '2026-03-01', %s, %s, now(), %s, now())"
+        " '2026-03-01', %s, %s, now())"
     )
-    ok(db, sql, (seed.programme, "2027-2028", seed.r, seed.r, seed.u))
-    ok(db, sql, (seed.programme, "2028-2029", seed.r, seed.r, seed.u))
+    ok(db, sql, (seed.programme, "2027-2028", seed.r, seed.r))
+    ok(db, sql, (seed.programme, "2028-2029", seed.r, seed.r))
     expect_error(
         db,
         sql,
-        (seed.programme, "2027-2028", seed.r, seed.r, seed.u),
+        (seed.programme, "2027-2028", seed.r, seed.r),
         exc=errors.ExclusionViolation,
         constraint="ex_admission_condition_one_published",
     )
@@ -170,7 +164,6 @@ def test_lignes_non_publiees_absentes_du_filtre_officiel(
 ) -> None:
     seed.fee("2025-2026", "archived", valid_to="2026-09-01")
     seed.fee("2026-2027")  # brouillon
-    seed.fee("2027-2028", "pending_review")
     published = seed.fee("2028-2029", "published")
     rows = db.execute(
         "SELECT id FROM fee_schedule WHERE programme_id = %s"

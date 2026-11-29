@@ -5,18 +5,17 @@ Une entité stable (SA-12 catégorie A) publiée ne se modifie pas par PATCH et 
 dupliquée (code unique). Une **révision** stocke à part les champs proposés
 (`catalogue_revision.changes`) :
 
-    draft ──submit──▶ pending_review ──publish──▶ published   (changements appliqués sur place)
-      │                     │
-      └──────reject─────────┴──────────▶ rejected             (révision abandonnée)
+    draft ──publish──▶ published   (changements appliqués sur place)
+      │
+      └──reject──▶ rejected          (révision abandonnée)
 
 - la ligne publiée reste visible **telle quelle** jusqu'à la publication de la révision ;
-- rôles et 4 yeux identiques à la publication (D-B, D-H) : un responsable de l'établissement
-  propose et soumet ; un AUTRE responsable du même établissement, ou la direction, publie ou
-  rejette ; l'admin jamais ; l'auteur peut abandonner son brouillon ;
-- au plus une révision ouverte (draft ou pending_review) par entité (index unique partiel) ;
-- traces : `status_history` sur l'entité (`metadata.kind = "revision"`, transitions
-  published → pending_review → published) et `catalogue_audit_log` (mise à jour de l'entité,
-  auteur = publieur) via le trigger `audit_catalogue()`.
+- une seule personne suffit (décision du 2026-11-29) : un responsable de l'établissement
+  propose puis publie lui-même ; la direction peut aussi publier ou abandonner ; l'admin
+  jamais ;
+- au plus une révision ouverte (draft) par entité (index unique partiel) ;
+- trace : `catalogue_audit_log` (mise à jour de l'entité, auteur = publieur) via le trigger
+  `audit_catalogue()` ; l'entité reste `published`, donc aucune transition de statut écrite.
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ REVISABLE: dict[str, tuple[PublishableSpec, type[BaseModel], tuple[str, ...]]] =
 }
 #: Champs jamais révisables : la période de validité d'une entité publiée (archiver à la place).
 NOT_REVISABLE = frozenset({"valid_from", "valid_to"})
-OPEN_STATUSES = ("draft", "pending_review")
+OPEN_STATUSES = ("draft",)
 
 
 def _now() -> datetime:
@@ -104,7 +103,7 @@ def validate_changes(entity_type: str, changes: dict[str, Any]) -> dict[str, Any
 
 
 def render(rev: CatalogueRevision, entity: Any) -> dict[str, Any]:
-    """Révision + valeurs publiées actuelles des champs proposés (aide à la relecture)."""
+    """Révision + valeurs publiées actuelles des champs proposés (comparaison avant publication)."""
     data = {c.key: getattr(rev, c.key) for c in CatalogueRevision.__table__.columns}
     data["current"] = {k: to_jsonable_python(getattr(entity, k, None)) for k in rev.changes}
     return data
@@ -137,7 +136,7 @@ async def _revision(
 
 
 def _transition_error(rev: CatalogueRevision, target: str) -> AppError:
-    allowed = {"draft": ["pending_review", "rejected"], "pending_review": ["published", "rejected"]}
+    allowed = {"draft": ["published", "rejected"]}
     return AppError(
         ErrorCode.INVALID_STATUS_TRANSITION,
         details={
@@ -146,10 +145,6 @@ def _transition_error(rev: CatalogueRevision, target: str) -> AppError:
             "allowed": allowed.get(rev.status, []),
         },
     )
-
-
-def _history_meta(rev: CatalogueRevision, **extra: Any) -> dict[str, Any]:
-    return {"kind": "revision", "revision_id": str(rev.id), "fields": sorted(rev.changes), **extra}
 
 
 # --- Lecture -----------------------------------------------------------------------------------
@@ -245,43 +240,6 @@ async def propose(
     return render(rev, entity), rev
 
 
-async def submit(
-    session: AsyncSession,
-    user: CurrentUser,
-    entity_type: str,
-    entity_id: uuid.UUID,
-    revision_id: uuid.UUID,
-    if_match: str | None,
-) -> tuple[dict[str, Any], CatalogueRevision]:
-    """`draft → pending_review` ; l'entité publiée reste inchangée et visible."""
-    spec = REVISABLE[entity_type][0]
-    async with staff_transaction(session, user):
-        entity = await _entity(session, entity_type, entity_id)
-        rev = await _revision(session, entity_type, entity_id, revision_id)
-        await authorize(
-            session, user, Action.SUBMIT, await _institution(session, entity_type, entity)
-        )
-        pub.check_if_match(rev, if_match, required=True)
-        if rev.status != "draft":
-            raise _transition_error(rev, "pending_review")
-        rev.status = "pending_review"
-        rev.submitted_by = user.id
-        rev.submitted_at = _now()
-        await pub.record_status(
-            session,
-            spec,
-            entity,
-            "published",
-            "pending_review",
-            user,
-            reason=rev.reason_fr,
-            metadata=_history_meta(rev),
-        )
-        await flush_or_translate(session)
-    await session.refresh(rev)
-    return render(rev, entity), rev
-
-
 async def publish(
     session: AsyncSession,
     user: CurrentUser,
@@ -290,8 +248,8 @@ async def publish(
     revision_id: uuid.UUID,
     if_match: str | None,
 ) -> tuple[dict[str, Any], CatalogueRevision]:
-    """`pending_review → published` par une AUTRE personne : changements appliqués sur place."""
-    spec, schema, non_nullable = REVISABLE[entity_type]
+    """`draft → published` directement (l'auteur peut publier) : changements appliqués sur place."""
+    _spec, schema, non_nullable = REVISABLE[entity_type]
     async with staff_transaction(session, user):
         entity = await _entity(session, entity_type, entity_id)
         rev = await _revision(session, entity_type, entity_id, revision_id)
@@ -299,10 +257,8 @@ async def publish(
             session, user, Action.PUBLISH, await _institution(session, entity_type, entity)
         )
         pub.check_if_match(rev, if_match, required=True)
-        if rev.status != "pending_review":
+        if rev.status != "draft":
             raise _transition_error(rev, "published")
-        if rev.submitted_by == user.id:
-            raise AppError(ErrorCode.FOUR_EYES_REQUIRED, details={"submitted_by": str(user.id)})
         if entity.publication_status != "published":
             raise AppError(
                 ErrorCode.INVALID_STATUS_TRANSITION,
@@ -318,16 +274,6 @@ async def publish(
         rev.status = "published"
         rev.published_by = user.id
         rev.published_at = _now()
-        await pub.record_status(
-            session,
-            spec,
-            entity,
-            "pending_review",
-            "published",
-            user,
-            requires_human=True,
-            metadata=_history_meta(rev),
-        )
         await flush_or_translate(session)
     await session.refresh(rev)
     await session.refresh(entity)
@@ -342,44 +288,20 @@ async def reject(
     revision_id: uuid.UUID,
     reason: str,
 ) -> tuple[dict[str, Any], CatalogueRevision]:
-    """Abandon de la révision : l'entité reste publiée telle quelle.
-
-    - `pending_review` : relecteur (autre responsable ou direction), différent du soumetteur ;
-    - `draft` : l'auteur (responsable du périmètre) abandonne son brouillon.
-    """
-    spec = REVISABLE[entity_type][0]
+    """`draft → rejected` : abandon de la révision par un responsable du périmètre ou la
+    direction ; l'entité reste publiée telle quelle."""
     async with staff_transaction(session, user):
         entity = await _entity(session, entity_type, entity_id)
         rev = await _revision(session, entity_type, entity_id, revision_id)
         inst = await _institution(session, entity_type, entity)
-        if rev.status == "pending_review":
-            await authorize(session, user, Action.REJECT, inst)
-            if rev.submitted_by == user.id:
-                raise AppError(
-                    ErrorCode.FOUR_EYES_REQUIRED,
-                    message="Le rejet doit être fait par un relecteur, pas par l'auteur.",
-                    details={"submitted_by": str(user.id)},
-                )
-        elif rev.status == "draft":
-            await authorize(session, user, Action.EDIT, inst)
-        else:
+        # Mêmes droits que la publication : responsable du périmètre ou direction.
+        await authorize(session, user, Action.PUBLISH, inst)
+        if rev.status != "draft":
             raise _transition_error(rev, "rejected")
-        previous = rev.status
         rev.status = "rejected"
         rev.rejected_by = user.id
         rev.rejected_at = _now()
         rev.rejection_reason = reason
-        if previous == "pending_review":
-            await pub.record_status(
-                session,
-                spec,
-                entity,
-                "pending_review",
-                "published",
-                user,
-                reason=reason,
-                metadata=_history_meta(rev, outcome="rejected"),
-            )
         await flush_or_translate(session)
     await session.refresh(rev)
     return render(rev, entity), rev
@@ -393,6 +315,5 @@ __all__ = [
     "propose",
     "publish",
     "reject",
-    "submit",
     "validate_changes",
 ]

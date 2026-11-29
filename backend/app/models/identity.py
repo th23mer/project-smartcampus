@@ -1,7 +1,7 @@
 """Identité, rôles et consentements (SA-13 §4.A).
 
 `user_account` est la cible de toutes les colonnes « auteur » du schéma (created_by,
-submitted_by, published_by, decided_by…). Les visiteurs n'ont pas de compte (voir
+published_by, decided_by…). Les visiteurs n'ont pas de compte (voir
 `conversation.VisitorSession`).
 """
 

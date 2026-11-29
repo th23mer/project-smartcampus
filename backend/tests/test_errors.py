@@ -67,7 +67,7 @@ def test_app_error(client):
 def test_catalogue_complete():
     # Chaque code a un statut HTTP et un message français.
     assert set(ERROR_CATALOGUE) == set(ErrorCode)
-    assert len(ErrorCode) == 42
+    assert len(ErrorCode) == 41  # FOUR_EYES_REQUIRED retiré (publication directe, 2026-11-29)
     e = AppError(
         ErrorCode.ACADEMIC_YEAR_REQUIRED, details={"available_academic_years": ["2026-2027"]}
     )

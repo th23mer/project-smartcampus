@@ -4,7 +4,7 @@
   par semestre, avec crédits, heures et prérequis ;
 - `/staff/catalogue/curricula[...]` : brouillons, matières du cursus (enfants modifiables
   seulement en brouillon, If-Match sur le cursus), suppression d'un brouillon (avec ses
-  matières et prérequis, en cascade), submit / publish / reject / archive,
+  matières et prérequis, en cascade), publish / archive,
   nouvelle version copiée depuis une version publiée.
 """
 

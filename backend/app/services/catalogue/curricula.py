@@ -4,7 +4,7 @@
   spécialités officielles), regroupé par semestre ; totaux de crédits calculés par le code ;
   heures totales = colonne générée (jamais calculées par un LLM).
 - Staff : brouillon de cursus, matières du cursus (modifiables seulement si le cursus est
-  `draft`, SA-12 catégorie C), contrôles avant soumission, nouvelle version copiée depuis une
+  `draft`, SA-12 catégorie C), contrôles avant publication, nouvelle version copiée depuis une
   version publiée (matières et prérequis compris). Transitions : `publication.py` (SA-21).
 """
 
@@ -90,8 +90,8 @@ async def _copy_children(session: AsyncSession, src: Curriculum, copy: Curriculu
         )
 
 
-async def _submit_checks(session: AsyncSession, row: Curriculum) -> None:
-    """Avant relecture : au moins une matière ; total ECTS cohérent s'il est déclaré."""
+async def _publish_checks(session: AsyncSession, row: Curriculum) -> None:
+    """Avant publication : au moins une matière ; total ECTS cohérent s'il est déclaré."""
     count, credits = (
         await session.execute(
             select(
@@ -115,7 +115,7 @@ async def _submit_checks(session: AsyncSession, row: Curriculum) -> None:
     if problems:
         raise AppError(
             ErrorCode.VALIDATION_ERROR,
-            message="Impossible de soumettre le cursus : matières absentes ou crédits incohérents.",
+            message="Impossible de publier le cursus : matières absentes ou crédits incohérents.",
             details=problems,
         )
 
@@ -130,7 +130,7 @@ CURRICULUM_SPEC = PublishableSpec(
     ),
     label_fr="cursus",
     copy_children=_copy_children,
-    submit_checks=_submit_checks,
+    publish_checks=_publish_checks,
 )
 
 

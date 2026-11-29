@@ -1,8 +1,8 @@
 """Routes des formations, spécialités, matières, établissements et passerelles (SA-20).
 
 - `/catalogue/...` (public) : publié et valide seulement, recherche, filtres, tri, pagination ;
-- `/staff/catalogue/...` : brouillons, ETag / If-Match, transitions de publication à double
-  validation (noyau SA-21 `publication.py`), suppression des brouillons et des matières
+- `/staff/catalogue/...` : brouillons, ETag / If-Match, publication directe par une seule
+  personne (noyau SA-21 `publication.py`), suppression des brouillons et des matières
   inutilisées (`deletion.py`, décision du 21/11).
 
 `publication_routes(...)` est réutilisée par `catalogue_curricula.py`.
@@ -57,7 +57,7 @@ from app.services.catalogue.publication import Action, PublishableSpec, compute_
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
-#: Rôles (matrice SA-5 §4) : lecture staff, rédaction (auteur), relecture (publication).
+#: Rôles (matrice SA-5 §4) : lecture staff, rédaction (auteur), publication (auteur ou direction).
 READERS = (Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD, Role.DIRECTION, Role.PLATFORM_ADMIN)
 AUTHORS = (Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD)
 REVIEWERS = (Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD, Role.DIRECTION)
@@ -89,7 +89,7 @@ Multi = Annotated[list[str] | None, Query()]
 
 STAFF_ERRORS: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "UNAUTHENTICATED"},
-    403: {"model": ErrorResponse, "description": "FORBIDDEN, FOUR_EYES_REQUIRED"},
+    403: {"model": ErrorResponse, "description": "FORBIDDEN"},
     404: {"model": ErrorResponse, "description": "NOT_FOUND (inexistant ou hors périmètre)"},
     409: {
         "model": ErrorResponse,
@@ -250,10 +250,10 @@ def publication_routes(
     serialize: Callable[[AsyncSession, Any], Any] | None = None,
     new_version_body: type[BaseModel] | None = None,
 ) -> None:
-    """Ajoute submit / publish / reject / archive (et new-version) pour une entité publiable.
+    """Ajoute publish / archive (et new-version) pour une entité publiable.
 
-    Contrôles : rôle (route) puis périmètre, If-Match, état, 4 yeux, chevauchement
-    (`publication.run_transition`, SA-21).
+    Contrôles : rôle (route) puis périmètre, If-Match, état, champs obligatoires, chevauchement
+    (`publication.run_transition`, SA-21). L'auteur publie lui-même son brouillon.
     """
 
     async def _render(session: AsyncSession, response: Response, row: Any) -> Any:
@@ -261,27 +261,9 @@ def publication_routes(
         return await serialize(session, row) if serialize else row
 
     @router.post(
-        f"/{path}/{{row_id}}/submit",
-        response_model=out,
-        summary=f"Soumettre ({spec.label_fr}) à la relecture",
-    )
-    async def submit(
-        row_id: uuid.UUID,
-        session: SessionDep,
-        user: AuthorDep,
-        response: Response,
-        if_match: IfMatch = None,
-        _idem: IdempotencyKey = None,
-    ) -> Any:
-        row = await pub.run_transition(
-            session, spec, row_id, user, Action.SUBMIT, if_match=if_match, if_match_required=True
-        )
-        return await _render(session, response, row)
-
-    @router.post(
         f"/{path}/{{row_id}}/publish",
         response_model=out,
-        summary=f"Publier ({spec.label_fr}) : seconde personne (4 yeux)",
+        summary=f"Publier ({spec.label_fr}) : brouillon → publié (auteur ou direction)",
     )
     async def publish(
         row_id: uuid.UUID,
@@ -301,25 +283,6 @@ def publication_routes(
             if_match=if_match,
             if_match_required=True,
             replace_current=bool(body and body.replace_current),
-        )
-        return await _render(session, response, row)
-
-    @router.post(
-        f"/{path}/{{row_id}}/reject",
-        response_model=out,
-        summary=f"Renvoyer ({spec.label_fr}) en brouillon (motif)",
-    )
-    async def reject(
-        row_id: uuid.UUID,
-        body: ReasonRequest,
-        session: SessionDep,
-        user: ReviewerDep,
-        response: Response,
-        if_match: IfMatch = None,
-        _idem: IdempotencyKey = None,
-    ) -> Any:
-        row = await pub.run_transition(
-            session, spec, row_id, user, Action.REJECT, if_match=if_match, reason=body.reason
         )
         return await _render(session, response, row)
 
@@ -386,9 +349,8 @@ def delete_route(
         summary = f"Supprimer ({spec.label_fr}) un brouillon jamais publié"
         description = (
             "Seul un brouillon (`draft`) se supprime : une ligne publiée s'archive "
-            "(`POST …/archive`), une ligne en relecture doit d'abord être renvoyée en "
-            "brouillon (409 `INVALID_STATUS_TRANSITION`, `details.hint`). Une ligne encore "
-            "utilisée par d'autres données → 409 `CONFLICT` (`details.reason = "
+            "(`POST …/archive`) (409 `INVALID_STATUS_TRANSITION`, `details.hint`). "
+            "Une ligne encore utilisée par d'autres données → 409 `CONFLICT` (`details.reason = "
             "still_referenced`, `details.referenced_by`)."
         )
     else:
@@ -466,8 +428,8 @@ def read_routes(
 
 
 def revision_routes(router: APIRouter, path: str, entity_type: str, label: str) -> None:
-    """Révisions d'une entité stable publiée (SA-20 D1, validée 17/11) : proposer, soumettre,
-    publier (4 yeux), rejeter. L'ETag renvoyé est celui de la révision."""
+    """Révisions d'une entité stable publiée (SA-20 D1, validée 17/11) : proposer, publier ou
+    abandonner (l'auteur lui-même ou la direction). L'ETag renvoyé est celui de la révision."""
     base = f"/{path}/{{entity_id}}/revisions"
 
     @router.get(base, response_model=list[RevisionOut], summary=f"Révisions ({label})")
@@ -507,29 +469,9 @@ def revision_routes(router: APIRouter, path: str, entity_type: str, label: str) 
         return data
 
     @router.post(
-        f"{base}/{{revision_id}}/submit",
-        response_model=RevisionOut,
-        summary="Soumettre la révision à la relecture (If-Match)",
-    )
-    async def submit(
-        entity_id: uuid.UUID,
-        revision_id: uuid.UUID,
-        session: SessionDep,
-        user: AuthorDep,
-        response: Response,
-        if_match: IfMatch = None,
-        _idem: IdempotencyKey = None,
-    ) -> Any:
-        data, rev = await rev_svc.submit(
-            session, user, entity_type, entity_id, revision_id, if_match
-        )
-        with_etag(response, rev)
-        return data
-
-    @router.post(
         f"{base}/{{revision_id}}/publish",
         response_model=RevisionOut,
-        summary="Publier la révision : seconde personne (4 yeux), If-Match",
+        summary="Publier la révision (auteur ou direction), If-Match",
     )
     async def publish(
         entity_id: uuid.UUID,
@@ -549,7 +491,7 @@ def revision_routes(router: APIRouter, path: str, entity_type: str, label: str) 
     @router.post(
         f"{base}/{{revision_id}}/reject",
         response_model=RevisionOut,
-        summary="Rejeter (abandonner) la révision, motif obligatoire",
+        summary="Abandonner la révision (brouillon), motif obligatoire",
     )
     async def reject(
         entity_id: uuid.UUID,

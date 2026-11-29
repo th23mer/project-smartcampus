@@ -33,14 +33,15 @@ check-env:
 build: check-env ## Construit les images backend et frontend
 	$(DC) build
 
-up: check-env ## Démarre db, db-test, backend, frontend, mailpit et attend qu'ils soient sains
+up: check-env ## Démarre db, db-test, chroma, chroma-test, backend, frontend, mailpit et attend qu'ils soient sains
 	$(DC) up -d --build --renew-anon-volumes --wait
 	@set -a; . ./.env; set +a; \
 	echo ""; \
 	echo "API       : http://localhost:$${BACKEND_HOST_PORT:-8000}/api/v1/health/ready  (Swagger : /docs)"; \
 	echo "Frontend  : http://localhost:$${FRONTEND_HOST_PORT:-3000}"; \
 	echo "Mailpit   : http://localhost:$${MAILPIT_UI_HOST_PORT:-8025}"; \
-	echo "PostgreSQL: localhost:$${DB_HOST_PORT:-5432} (dev), localhost:$${DB_TEST_HOST_PORT:-5433} (test)"
+	echo "PostgreSQL: localhost:$${DB_HOST_PORT:-5432} (dev), localhost:$${DB_TEST_HOST_PORT:-5433} (test)"; \
+	echo "Chroma    : http://localhost:$${CHROMA_HOST_PORT:-8001} (dev), http://localhost:$${CHROMA_TEST_HOST_PORT:-8002} (test)"
 
 stop: ## Arrête les conteneurs sans les supprimer (données conservées)
 	$(DC) --profile worker --profile seaweedfs --profile mlflow stop
@@ -78,8 +79,8 @@ TEST_UNSET := -u CORS_ORIGINS -u LOG_JSON -u LOG_LEVEL
 # déjà l'environnement figé par uv.lock (reconstruire l'image après un changement de dépendances).
 TEST_ENV := -u PYTHONDONTWRITEBYTECODE PYTHONPYCACHEPREFIX=/tmp/pycache
 
-test-backend: check-env ## Tests pytest du backend (base de test db-test)
-	$(DC) up -d --wait db-test
+test-backend: check-env ## Tests pytest du backend (db-test et chroma-test)
+	$(DC) up -d --wait db-test chroma-test
 	$(DC) run --rm --no-deps --no-TTY backend env $(TEST_UNSET) $(TEST_ENV) uv run --frozen --no-sync pytest
 
 test-frontend: check-env ## Tests vitest du frontend

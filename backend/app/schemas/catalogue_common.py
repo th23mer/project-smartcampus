@@ -1,8 +1,8 @@
 """Schémas partagés du catalogue (SA-21, utilisés aussi par SA-20).
 
-- statut et bloc de publication à double validation (SA-12 §0, D-B) ;
+- statut et bloc de publication (SA-12 §0, publication directe du 2026-11-29) ;
 - période de validité `[valid_from, valid_to)` (valid_to **exclu**, SA-12 D3) ;
-- corps des actions `/reject`, `/archive`, `/publish`, `/new-version` (SA-5 §5.14) ;
+- corps des actions `/archive`, `/publish`, `/new-version` et du rejet d'une révision (SA-5 §5.14) ;
 - carte source officielle (SA-5 §5.13 : `source`) ;
 - montants `{"amount": "6500.000", "currency": "TND"}` en chaîne décimale (SA-5 §1.1) ;
 - année universitaire `AAAA-AAAA` (deux années consécutives).
@@ -20,8 +20,8 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 
 from app.models import enums
 
-#: Statuts du cycle de publication (draft → pending_review → published → archived).
-PublicationStatus = Literal["draft", "pending_review", "published", "archived"]
+#: Statuts du cycle de publication (draft → published → archived).
+PublicationStatus = Literal["draft", "published", "archived"]
 PUBLICATION_STATUSES: tuple[str, ...] = enums.PUBLICATION_STATUS
 
 ACADEMIC_YEAR_RE = re.compile(r"^(\d{4})-(\d{4})$")
@@ -110,8 +110,6 @@ class PublicationInfo(BaseModel):
     valid_from: date | None
     valid_to: date | None
     created_by: uuid.UUID
-    submitted_by: uuid.UUID | None
-    submitted_at: datetime | None
     published_by: uuid.UUID | None
     published_at: datetime | None
     created_at: datetime
@@ -138,7 +136,7 @@ class PublishRequest(BaseModel):
 
 
 class ReasonRequest(BaseModel):
-    """Motif obligatoire (`/reject`)."""
+    """Motif obligatoire (abandon d'une révision, `/revisions/{id}/reject`)."""
 
     model_config = ConfigDict(extra="forbid")
 

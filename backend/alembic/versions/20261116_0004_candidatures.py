@@ -13,7 +13,6 @@ Créée le : 2026-11-16 (SA-17)
 
 from collections.abc import Sequence
 
-import pgvector.sqlalchemy.vector  # noqa: F401  (type VECTOR rendu par l'autogénération)
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import Text, Uuid  # noqa: F401  (types rendus par l'autogénération)
@@ -1098,7 +1097,6 @@ def upgrade() -> None:
         sa.Column("question_text", sa.Text(), nullable=False),
         sa.Column("language", sa.Text(), nullable=True),
         sa.Column("grounding", sa.Text(), nullable=False),
-        sa.Column("embedding", pgvector.sqlalchemy.vector.VECTOR(dim=1024), nullable=True),
         sa.Column("asked_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column(
             "created_at",
@@ -1132,14 +1130,6 @@ def upgrade() -> None:
             ondelete="SET NULL",
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_knowledge_gap_question")),
-    )
-    op.create_index(
-        "ix_knowledge_gap_question_embedding",
-        "knowledge_gap_question",
-        ["embedding"],
-        unique=False,
-        postgresql_using="hnsw",
-        postgresql_ops={"embedding": "vector_cosine_ops"},
     )
     op.create_index(
         op.f("ix_knowledge_gap_question_knowledge_gap_id"),
@@ -2219,12 +2209,6 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_knowledge_gap_question_message_id"), table_name="knowledge_gap_question")
     op.drop_index(
         op.f("ix_knowledge_gap_question_knowledge_gap_id"), table_name="knowledge_gap_question"
-    )
-    op.drop_index(
-        "ix_knowledge_gap_question_embedding",
-        table_name="knowledge_gap_question",
-        postgresql_using="hnsw",
-        postgresql_ops={"embedding": "vector_cosine_ops"},
     )
     op.drop_table("knowledge_gap_question")
     op.drop_index(op.f("ix_agent_action_log_visitor_session_id"), table_name="agent_action_log")

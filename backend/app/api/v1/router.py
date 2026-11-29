@@ -13,6 +13,7 @@ from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
     catalogue_fees,
     catalogue_programmes,
     conversations,
+    equivalences,
     health,
     visitor_sessions,
 )
@@ -33,3 +34,4 @@ api_router.include_router(catalogue_programmes.router)  # SA-20
 api_router.include_router(catalogue_curricula.router)  # SA-20
 api_router.include_router(catalogue_fees.router)  # SA-21
 api_router.include_router(catalogue_admission.router)  # SA-21
+api_router.include_router(equivalences.router)  # SA-70

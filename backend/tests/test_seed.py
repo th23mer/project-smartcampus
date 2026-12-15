@@ -12,13 +12,17 @@ Une seule session pytest à la fois sur db-test (verrou flock, voir le brief de 
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 
 import psycopg
 import pytest
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
+from app.rag.fakes import FakeEmbedder
 from tests.conftest import db_test_env, run_python, table_counts
 
 pytestmark = pytest.mark.db
@@ -79,7 +83,7 @@ def test_volumes_attendus(seeded: dict) -> None:
     assert c["user_account"] == 8  # 5 staff + 3 candidats
     assert c["role"] == 6
     assert c["candidate_profile"] == 3
-    assert c["embedding_model"] == 1
+    assert c["embedding_model"] == 2  # faux embedder (actif en dev) + BAAI/bge-m3 (inactif)
     assert c["curriculum_subject"] > 150
     assert c["catalogue_audit_log"] > 0
     # Aucune table hors périmètre n'est remplie (conversations, dossiers, jobs…).
@@ -249,8 +253,41 @@ def test_comptes_et_roles_fixes(db: psycopg.Connection) -> None:
 
 
 def test_modele_embedding_actif(db: psycopg.Connection) -> None:
-    rows = db.execute("SELECT dimension, distance FROM embedding_model WHERE is_active").fetchall()
-    assert rows == [(1024, "cosine")]
+    """`RAG_COMPONENTS=fake` (défaut) : le faux embedder est actif, bge-m3 enregistré inactif."""
+    rows = db.execute(
+        "SELECT name, revision, dimension, distance, is_active FROM embedding_model ORDER BY name"
+    ).fetchall()
+    fake = FakeEmbedder()
+    assert rows == [
+        ("BAAI/bge-m3", "provisoire-sa18", 1024, "cosine", False),
+        (fake.model_name, fake.model_revision, fake.dimension, "cosine", True),
+    ]
+
+
+def test_activation_faux_embedder_base_deja_semee(seeded: dict) -> None:
+    """Base semée avant le 2026-12-15 (bge-m3 actif) : le script active le faux embedder,
+    sans rien supprimer, et ne change plus rien au second passage (transaction annulée)."""
+    sys.path.insert(0, str(BACKEND_DIR / "scripts"))
+    from activate_fake_embedder import activate_fake_embedder
+
+    engine = create_engine(seeded["url"].replace("postgresql://", "postgresql+psycopg://", 1))
+    try:
+        with Session(engine) as session:
+            session.execute(text("UPDATE embedding_model SET is_active = false"))
+            session.execute(
+                text("UPDATE embedding_model SET is_active = true WHERE name = 'BAAI/bge-m3'")
+            )
+            first = activate_fake_embedder(session)
+            second = activate_fake_embedder(session)
+            rows = session.execute(
+                text("SELECT name, is_active FROM embedding_model ORDER BY name")
+            ).all()
+            session.rollback()
+    finally:
+        engine.dispose()
+    assert "désactivé : BAAI/bge-m3@provisoire-sa18" in first
+    assert "déjà le modèle actif" in second
+    assert [tuple(r) for r in rows] == [("BAAI/bge-m3", False), ("fake-hash-embedder", True)]
 
 
 # --- Données utiles aux démos ---------------------------------------------------------------------

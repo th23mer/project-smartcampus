@@ -108,8 +108,10 @@ def money(value: Decimal) -> Decimal:
 class Seeder:
     """Création idempotente des objets, publication directe, compteurs."""
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, rag_components: str = "fake") -> None:
         self.s = session
+        #: `RAG_COMPONENTS` : décide du modèle d'embedding actif (voir `seed_embedding_model`).
+        self.rag_components = rag_components
         self.created: Counter[str] = Counter()
         self.existing: Counter[str] = Counter()
         self.staff: dict[str, uuid.UUID] = {}
@@ -591,19 +593,33 @@ class Seeder:
                     )
 
     def seed_embedding_model(self) -> None:
-        spec = dict(embedding.EMBEDDING_MODEL)
-        lookup = {"name": spec.pop("name"), "revision": spec.pop("revision")}
-        other_active = self.s.scalars(
-            select(EmbeddingModel.id).where(
-                EmbeddingModel.is_active,
-                (EmbeddingModel.name != lookup["name"])
-                | (EmbeddingModel.revision != lookup["revision"]),
-            )
-        ).first()
-        if other_active is not None:
-            # Un modèle actif existe déjà (choisi par E4) : on ne le remplace pas.
-            spec["is_active"] = False
-        self.get_or_create(EmbeddingModel, lookup, spec)
+        """Modèles d'embedding : un seul actif, choisi selon `RAG_COMPONENTS`.
+
+        `fake` (dev, avant SA-44/45) : le faux embedder est actif, `BAAI/bge-m3` est enregistré
+        inactif. Un modèle actif déjà présent en base (autre que celui visé) n'est jamais
+        remplacé : pour une base déjà semée, voir `scripts/activate_fake_embedder.py`.
+        """
+        target = embedding.active_model_name(self.rag_components)
+        specs = [embedding.EMBEDDING_MODEL]
+        if self.rag_components == "fake":
+            specs.append(embedding.FAKE_EMBEDDING_MODEL)
+        for base in specs:
+            spec = dict(base)
+            lookup = {"name": spec.pop("name"), "revision": spec.pop("revision")}
+            if (lookup["name"], lookup["revision"]) != target:
+                spec["is_active"] = False
+            else:
+                other_active = self.s.scalars(
+                    select(EmbeddingModel.id).where(
+                        EmbeddingModel.is_active,
+                        (EmbeddingModel.name != lookup["name"])
+                        | (EmbeddingModel.revision != lookup["revision"]),
+                    )
+                ).first()
+                if other_active is not None:
+                    # Un modèle actif existe déjà : on ne le remplace pas.
+                    spec["is_active"] = False
+            self.get_or_create(EmbeddingModel, lookup, spec)
 
     def run(self) -> None:
         self.seed_accounts()
@@ -709,7 +725,7 @@ def main(argv: list[str] | None = None) -> int:
     engine = create_engine(to_sync_url(url))
     try:
         with Session(engine) as session, session.begin():
-            seeder = Seeder(session)
+            seeder = Seeder(session, settings.rag_components)
             seeder.run()
         with Session(engine) as session:
             counts = table_counts(session)

@@ -262,6 +262,52 @@ async def test_envoi_refuse(
     assert list(storage.root.rglob("*.pdf")) == []
 
 
+@pytest.mark.parametrize("kind", ["truncated", "unknown_part", "duplicate_part"])
+async def test_multipart_mal_forme_422(
+    api: httpx.AsyncClient, ready: World, storage: LocalFileStorage, kind: str
+):
+    """Analyse par python-multipart : corps tronqué, partie inconnue ou en double → 422."""
+    w = ready
+    h = w.h_lead_a()
+    file_part = ("g.pdf", pdf(), "application/pdf")
+    if kind == "truncated":
+        body = b'--b\r\nContent-Disposition: form-data; name="file"; filename="g.pdf"\r\n'
+        r = await api.post(
+            BASE, content=body, headers=h | {"Content-Type": "multipart/form-data; boundary=b"}
+        )
+    elif kind == "unknown_part":
+        r = await api.post(
+            BASE,
+            files={"file": file_part},
+            data={"metadata": json.dumps(meta(w)), "autre": "x"},
+            headers=h,
+        )
+    else:
+        r = await api.post(
+            BASE,
+            files=[("file", file_part), ("file", file_part)],
+            data={"metadata": json.dumps(meta(w))},
+            headers=h,
+        )
+    assert r.status_code == 422, r.text
+    err = r.json()["error"]
+    assert err["code"] == "VALIDATION_ERROR"
+    if kind != "truncated":
+        assert err["details"][0]["issue"] == kind
+    assert list(storage.root.rglob("*.pdf")) == []
+
+
+async def test_fichier_trop_grand_lecture_bornee(
+    api: httpx.AsyncClient, ready: World, monkeypatch: pytest.MonkeyPatch
+):
+    """Corps sous la limite mais fichier au-delà de `MAX_FILE_BYTES` : 413 (lecture bornée)."""
+    w = ready
+    monkeypatch.setattr(documents_api, "MAX_FILE_BYTES", 512)
+    r = await upload(api, w.h_lead_a(), meta(w), pdf("x" * 2048))
+    assert r.status_code == 413, r.text
+    assert r.json()["error"]["details"]["max_bytes"] == 512
+
+
 async def test_meme_contenu_refuse(api: httpx.AsyncClient, ready: World):
     w = ready
     r = await upload(api, w.h_lead_a(), meta(w), pdf("same"))

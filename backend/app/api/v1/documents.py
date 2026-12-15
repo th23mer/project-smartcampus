@@ -20,26 +20,43 @@ S = son institution et les documents communs ; hors périmètre → 404. Le resp
 entretiens n'a pas accès à ces routes (écart avec SA-5 « Entr. (L) », voir le livrable).
 
 Envoi des fichiers : `multipart/form-data` avec la partie `file` (PDF ou DOCX) et la partie
-`metadata` (JSON). **La taille est contrôlée avant toute lecture en mémoire** : en-tête
-`Content-Length` refusé au-delà de la limite (413), puis lecture du flux par morceaux
-interrompue dès que la limite est dépassée. Le reste (type sur le contenu, empreinte,
-doublon, stockage) est fait par `services/documents/core.py`.
+`metadata` (JSON), analysé par **python-multipart** (`UploadFile` / `Form` de FastAPI).
+**La taille est contrôlée avant toute lecture en mémoire** (`BoundedUploadRoute`) : en-tête
+`Content-Length` refusé au-delà de la limite (413), puis flux du corps compté et interrompu
+dès que la limite est dépassée ; le fichier est ensuite relu par une lecture bornée. Le reste
+(type sur le contenu, empreinte, doublon, stockage) est fait par `services/documents/core.py`.
 """
 
 from __future__ import annotations
 
-import email.policy
 import json
 import uuid
-from dataclasses import dataclass
-from email.message import Message
-from email.parser import BytesHeaderParser
+from collections.abc import Callable, Coroutine
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Body, Depends, Header, Query, Request, Response, status
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+    File,
+    Form,
+    Header,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    params,
+    status,
+)
+from fastapi.exceptions import RequestValidationError
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import FormData
+from starlette.exceptions import HTTPException
+from starlette.formparsers import MultiPartException
+from starlette.types import Message
 
 from app.core.db import get_session
 from app.core.errors import AppError, ErrorCode
@@ -100,50 +117,17 @@ def _err(*codes: str) -> dict:
     return {"model": ErrorResponse, "description": " / ".join(codes)}
 
 
-router = APIRouter(
-    prefix="/staff/documents",
-    tags=["Documents officiels : gestion (staff)"],
-    responses={401: _err("UNAUTHENTICATED"), 403: _err("FORBIDDEN"), 404: _err("NOT_FOUND")},
-)
-
 UPLOAD_ERRORS: dict[int | str, dict] = {
     409: _err("CONFLICT (contenu identique déjà déposé)", "DOCUMENT_LOCKED"),
     413: _err("PAYLOAD_TOO_LARGE"),
     415: _err("UNSUPPORTED_MEDIA_TYPE"),
 }
 
-
-def _multipart_body(metadata_schema: str, required_metadata: bool) -> dict[str, Any]:
-    """Documentation OpenAPI du corps multipart (lu à la main pour borner sa taille)."""
-    required = ["file", "metadata"] if required_metadata else ["file"]
-    return {
-        "requestBody": {
-            "required": True,
-            "content": {
-                "multipart/form-data": {
-                    "schema": {
-                        "type": "object",
-                        "required": required,
-                        "properties": {
-                            "file": {
-                                "type": "string",
-                                "format": "binary",
-                                "description": "Fichier PDF ou DOCX (50 Mo max).",
-                            },
-                            "metadata": {
-                                "type": "string",
-                                "description": f"JSON conforme au schéma `{metadata_schema}`.",
-                            },
-                        },
-                    },
-                    "encoding": {"metadata": {"contentType": "application/json"}},
-                }
-            },
-        }
-    }
+#: Parties acceptées dans un envoi multipart (chacune une fois).
+UPLOAD_PARTS = ("file", "metadata")
 
 
-# --- Lecture bornée du corps multipart ----------------------------------------------------------
+# --- Envoi multipart borné (python-multipart via FastAPI) ---------------------------------------
 
 
 def _too_large(limit: int, size: int | None = None) -> AppError:
@@ -165,91 +149,121 @@ def _invalid_multipart(issue: str, field: str = "body") -> AppError:
     )
 
 
-@dataclass(frozen=True)
-class FormPart:
-    """Une partie d'un envoi multipart : nom d'origine (fichier) et contenu brut."""
-
-    filename: str | None
-    data: bytes
+class _BodyTooLargeError(Exception):
+    """Levée par le flux borné : le corps reçu dépasse la limite."""
 
 
-def parse_multipart(body: bytes, content_type: str) -> dict[str, FormPart]:
-    """Découpe un corps `multipart/form-data` (RFC 7578) **déjà borné en taille**.
+class BoundedUploadRoute(APIRoute):
+    """Route dont le corps `multipart/form-data` est borné **avant** son analyse.
 
-    Bibliothèque standard seulement (aucune dépendance ajoutée) : découpage exact par la
-    frontière, en-têtes de chaque partie lus par `email` (paramètres `name`, `filename`).
-    Seules les parties `file` et `metadata` sont acceptées, chacune une fois.
+    FastAPI analyse le formulaire (python-multipart) avant d'appeler la fonction de la route ;
+    pour les routes d'envoi (paramètres `File` / `Form`), ce gestionnaire passe d'abord :
+
+    1. `Content-Length` annoncé au-delà de la limite → 413, sans rien lire ;
+    2. flux du corps compté : dès que la limite est dépassée (envoi « chunked » sans
+       `Content-Length`), la lecture s'arrête → 413. Le fichier reçu est mis en tampon par
+       Starlette (sur disque au-delà de 1 Mo), jamais au-delà de cette limite ;
+    3. type de contenu autre que `multipart/form-data` → 415, après le contrôle des droits
+       (401 / 403 d'abord) ;
+    4. corps multipart mal formé → 422 `VALIDATION_ERROR` (au lieu du 400 générique).
+
+    Les autres routes du routeur (JSON) ne sont pas concernées.
     """
-    header = Message()
-    header["content-type"] = content_type
-    boundary = header.get_param("boundary")
-    if not isinstance(boundary, str) or not boundary:
-        raise _invalid_multipart("boundary_missing")
-    delimiter = b"\r\n--" + boundary.encode("latin-1")
-    chunks = (b"\r\n" + body).split(delimiter)
-    if len(chunks) < 2 or not chunks[-1].startswith(b"--"):
-        raise _invalid_multipart("multipart_truncated")
-    parts: dict[str, FormPart] = {}
-    for chunk in chunks[1:-1]:
-        head, sep, content = chunk.partition(b"\r\n\r\n")
-        if not sep:
-            raise _invalid_multipart("part_headers_missing")
-        headers = BytesHeaderParser(policy=email.policy.HTTP).parsebytes(
-            head.lstrip(b" \t").removeprefix(b"\r\n") + b"\r\n\r\n"
-        )
-        name = headers.get_param("name", header="content-disposition")
-        if name not in ("file", "metadata"):
-            raise _invalid_multipart("unknown_part", field=str(name))
-        if name in parts:
-            raise _invalid_multipart("duplicate_part", field=str(name))
-        parts[str(name)] = FormPart(filename=headers.get_filename(), data=content)
-    return parts
+
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handler = super().get_route_handler()
+        if not any(isinstance(p.field_info, params.Form) for p in self.dependant.body_params):
+            return handler
+
+        async def bounded_handler(request: Request) -> Response:
+            limit = max_request_bytes()
+            declared = request.headers.get("content-length")
+            if declared is not None and declared.isdigit() and int(declared) > limit:
+                raise _too_large(limit, int(declared))
+
+            received = 0
+            receive = request.receive
+
+            async def bounded_receive() -> Message:
+                nonlocal received
+                message = await receive()
+                if message["type"] == "http.request":
+                    received += len(message.get("body", b""))
+                    if received > limit:
+                        raise _BodyTooLargeError
+                return message
+
+            bounded = Request(request.scope, bounded_receive)
+            multipart = request.headers.get("content-type", "").startswith("multipart/form-data")
+            try:
+                return await handler(bounded)
+            except RequestValidationError:
+                if multipart:
+                    raise
+                # Les droits sont contrôlés avant (401 / 403) ; un appel autorisé reçoit 415.
+                raise AppError(
+                    ErrorCode.UNSUPPORTED_MEDIA_TYPE,
+                    message="Envoyez le fichier en multipart/form-data "
+                    "(parties `file` et `metadata`).",
+                    details={"accepted": ["multipart/form-data"]},
+                ) from None
+            except HTTPException as exc:
+                # FastAPI et Starlette transforment toute erreur d'analyse du corps en 400
+                # (`raise … from` pour la nôtre, contexte implicite pour python-multipart).
+                cause = exc.__cause__ or exc.__context__
+                if isinstance(cause, _BodyTooLargeError):
+                    raise _too_large(limit) from None
+                if isinstance(cause, MultiPartException):
+                    if "maximum size" in cause.message:
+                        raise _too_large(MAX_METADATA_BYTES) from None
+                    raise _invalid_multipart("multipart_invalid") from None
+                raise
+
+        return bounded_handler
 
 
-async def read_upload(request: Request) -> tuple[bytes, str | None, str | None]:
-    """Lit `file` et `metadata` d'un envoi multipart **sans dépasser la limite en mémoire**.
+def check_form_parts(form: FormData) -> None:
+    """Seules les parties `file` et `metadata` sont acceptées, chacune une fois (422)."""
+    for name in form:
+        if name not in UPLOAD_PARTS:
+            raise _invalid_multipart("unknown_part", field=name)
+        if len(form.getlist(name)) > 1:
+            raise _invalid_multipart("duplicate_part", field=name)
 
-    1. `Content-Length` annoncé au-delà de la limite → 413 sans rien lire ;
-    2. lecture du flux par morceaux, interrompue (413) dès que la limite est dépassée
-       (envoi « chunked » sans `Content-Length`) ;
-    3. découpage du corps borné (`parse_multipart`).
 
-    Renvoie (contenu du fichier, nom d'origine, texte JSON de `metadata` ou None).
+async def read_upload(
+    request: Request, file: UploadFile, metadata: str | None
+) -> tuple[bytes, str | None, str | None]:
+    """Contenu du fichier (lecture bornée), nom d'origine et texte JSON de `metadata`.
+
+    Le corps est déjà borné par `BoundedUploadRoute` ; le fichier est relu avec au plus
+    `MAX_FILE_BYTES + 1` octets : un fichier trop grand est refusé (413) sans être chargé
+    en entier. Le formulaire relu ici est celui déjà analysé par FastAPI (mis en cache).
     """
-    limit = max_request_bytes()
-    content_type = request.headers.get("content-type", "")
-    if not content_type.startswith("multipart/form-data"):
-        raise AppError(
-            ErrorCode.UNSUPPORTED_MEDIA_TYPE,
-            message="Envoyez le fichier en multipart/form-data (parties `file` et `metadata`).",
-            details={"accepted": ["multipart/form-data"]},
-        )
-    declared = request.headers.get("content-length")
-    if declared is not None and declared.isdigit() and int(declared) > limit:
-        raise _too_large(limit, int(declared))
+    check_form_parts(await request.form())
+    if metadata is not None:
+        size = len(metadata.encode("utf-8"))
+        if size > MAX_METADATA_BYTES:
+            raise _too_large(MAX_METADATA_BYTES, size)
+    data = await file.read(MAX_FILE_BYTES + 1)
+    if len(data) > MAX_FILE_BYTES:
+        raise _too_large(MAX_FILE_BYTES)
+    return data, file.filename, metadata
 
-    body = bytearray()
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > limit:
-            raise _too_large(limit)
-    parts = parse_multipart(bytes(body), content_type)
-    del body
 
-    file_part = parts.get("file")
-    if file_part is None:
-        raise AppError(
-            ErrorCode.VALIDATION_ERROR,
-            message="La partie `file` est obligatoire.",
-            details=[{"field": "file", "issue": "missing", "location": "body"}],
-        )
-    meta_part = parts.get("metadata")
-    metadata = None
-    if meta_part is not None:
-        if len(meta_part.data) > MAX_METADATA_BYTES:
-            raise _too_large(MAX_METADATA_BYTES, len(meta_part.data))
-        metadata = meta_part.data.decode("utf-8", errors="replace")
-    return file_part.data, file_part.filename, metadata
+FileDep = Annotated[UploadFile, File(description="Fichier PDF ou DOCX (50 Mo max).")]
+MetadataDep = Annotated[str, Form(description="JSON conforme au schéma `DocumentCreate`.")]
+OptionalMetadataDep = Annotated[
+    str | None, Form(description="JSON conforme au schéma `VersionCreate` (facultatif).")
+]
+
+
+router = APIRouter(
+    prefix="/staff/documents",
+    route_class=BoundedUploadRoute,
+    tags=["Documents officiels : gestion (staff)"],
+    responses={401: _err("UNAUTHENTICATED"), 403: _err("FORBIDDEN"), 404: _err("NOT_FOUND")},
+)
 
 
 def parse_metadata[M: BaseModel](raw: str | None, model: type[M], *, required: bool) -> M:
@@ -329,10 +343,11 @@ async def list_documents(
     response_model=UploadResult,
     summary="Ajouter un document (fichier + informations, version 1 en brouillon)",
     responses=UPLOAD_ERRORS,
-    openapi_extra=_multipart_body("DocumentCreate", required_metadata=True),
 )
 async def create_document(
     request: Request,
+    file: FileDep,
+    metadata: MetadataDep,
     session: SessionDep,
     storage: StorageDep,
     user: AuthorDep,
@@ -342,7 +357,7 @@ async def create_document(
     """La version 1 naît en `draft` et part tout de suite à l'indexation (D-C) ; elle n'est
     citée par l'agent qu'une fois publiée. `institution_id` absent : l'institution du
     responsable ; `institution_id: null` explicite : document commun IIT/ISB."""
-    data, filename, raw = await read_upload(request)
+    data, filename, raw = await read_upload(request, file, metadata)
     meta = parse_metadata(raw, DocumentCreate, required=True)
     result = await core.create_document(session, storage, user, meta, data, filename)
     response.headers["Location"] = f"{request.url.path}/{result.document.id}"
@@ -432,18 +447,19 @@ async def list_versions(
     response_model=UploadResult,
     summary="Ajouter une nouvelle version (brouillon) avec son fichier",
     responses=UPLOAD_ERRORS,
-    openapi_extra=_multipart_body("VersionCreate", required_metadata=False),
 )
 async def add_version(
     document_id: uuid.UUID,
     request: Request,
+    file: FileDep,
     session: SessionDep,
     storage: StorageDep,
     user: AuthorDep,
     response: Response,
     _key: IdempotencyKey = None,
+    metadata: OptionalMetadataDep = None,
 ) -> UploadResult:
-    data, filename, raw = await read_upload(request)
+    data, filename, raw = await read_upload(request, file, metadata)
     meta = parse_metadata(raw, VersionCreate, required=False)
     result = await core.add_version(session, storage, user, document_id, meta, data, filename)
     response.headers["Location"] = f"{request.url.path}/{result.version.id}"

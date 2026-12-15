@@ -27,7 +27,9 @@ Règles déterministes (aucune IA) :
    supprimé du stockage.
 
 Droits (SA-5 §5.11, SA-14 D-H) : déposer = responsable IIT/ISB dans son périmètre ou admin
-plateforme ; lire = staff (responsable : son institution et les documents communs).
+plateforme ; lire = staff (responsable : son institution et les documents communs). Un
+responsable peut aussi créer un document commun (`institution_id: null` explicite) et y
+déposer des versions (décision 3 du 2026-12-15, SA-41).
 """
 
 from __future__ import annotations
@@ -164,13 +166,23 @@ def storage_key_for(document_id: uuid.UUID, version_id: uuid.UUID, extension: st
 
 
 async def _upload_institution(
-    session: AsyncSession, user: CurrentUser, requested: uuid.UUID | None
+    session: AsyncSession,
+    user: CurrentUser,
+    requested: uuid.UUID | None,
+    *,
+    common: bool = False,
 ) -> uuid.UUID | None:
-    """Institution d'un nouveau document selon le rôle (403 si hors périmètre)."""
+    """Institution d'un nouveau document selon le rôle (403 si hors périmètre).
+
+    `common` : `institution_id` envoyé explicitement à `null` = document commun IIT/ISB.
+    Un responsable peut créer un document commun (décision 3 du 2026-12-15, SA-41).
+    """
     if not user.roles & UPLOAD_ROLES:
         raise AppError(ErrorCode.FORBIDDEN)
     if user.has_any_role(Role.PLATFORM_ADMIN):
         return requested  # None = document commun IIT/ISB
+    if requested is None and common:
+        return None  # document commun créé par un responsable (décision 3)
     scope = await lead_institution_ids(session, user)
     if requested is None and len(scope) == 1:
         return next(iter(scope))
@@ -198,7 +210,10 @@ async def _can_upload_to(session: AsyncSession, user: CurrentUser, document: Doc
         return True
     if not user.roles & LEAD_ROLES:
         return False
-    return document.institution_id in await lead_institution_ids(session, user)
+    # Document commun : dans le périmètre de chaque responsable IIT/ISB (décision 3).
+    return document.institution_id is None or document.institution_id in (
+        await lead_institution_ids(session, user)
+    )
 
 
 # --- Formations associées -----------------------------------------------------------------------
@@ -474,7 +489,12 @@ async def create_document(
     stored_keys: list[str] = []
     try:
         async with staff_transaction(session, user):
-            institution_id = await _upload_institution(session, user, meta.institution_id)
+            institution_id = await _upload_institution(
+                session,
+                user,
+                meta.institution_id,
+                common="institution_id" in meta.model_fields_set and meta.institution_id is None,
+            )
             programme_ids = await _check_programmes(session, meta.programme_ids, institution_id)
             document = Document(
                 id=uuid.uuid4(),

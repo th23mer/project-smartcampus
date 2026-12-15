@@ -38,7 +38,10 @@ def _create_routes() -> list[tuple[str, list[str]]]:
         op = methods.get("post")
         if not op or not path.startswith("/api/v1/staff/") or "requestBody" not in op:
             continue
-        ref = op["requestBody"]["content"]["application/json"]["schema"].get("$ref", "")
+        json_body = op["requestBody"]["content"].get("application/json")
+        if json_body is None:  # envoi de fichier multipart (SA-41) : testé à part
+            continue
+        ref = json_body["schema"].get("$ref", "")
         required = schemas.get(ref.split("/")[-1], {}).get("required")
         if required and not path.endswith(("/reject", "/new-version")):
             out.append((path.removeprefix("/api/v1"), required))

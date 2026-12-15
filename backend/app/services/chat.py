@@ -1,9 +1,8 @@
 """Point de branchement de la réponse de l'agent (frontière E3 / E4).
 
 E3 (SA-26) enregistre le message de l'utilisateur, compte le quota et prépare la mémoire de
-travail ; **E4** (SA-36, SA-37) produit la réponse avec le LLM. Le contrat entre les deux est
-`ChatResponder` : E4 branche son implémentation avec `set_chat_responder(...)`, comme
-`set_auth_backend` pour l'authentification.
+travail ; **E4** (SA-36, SA-37) produit la réponse avec le LLM selon les réglages de
+l'application. `set_chat_responder(...)` permet de substituer un autre `ChatResponder`.
 
 Tant qu'aucun LLM n'est branché, `UnavailableResponder` applique le **secours déterministe**
 de SA-5 §3.5 (D-E) : `503 LLM_UNAVAILABLE`, le message de l'utilisateur est conservé, et
@@ -18,9 +17,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol
 
+from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import BACKEND_DIR, REPO_DIR
+from app.agents.conversation_context import build_conversation_context
+from app.agents.llm import chat_completion_target, generate_reply
+from app.core.config import BACKEND_DIR, REPO_DIR, Settings, get_settings
 from app.core.errors import AppError, ErrorCode
 from app.models import Conversation, Message
 from app.services.conversations import ChatCaller
@@ -56,8 +58,7 @@ class ChatResponder(Protocol):
         user_message: Message,
         context: list[dict[str, str]],
     ) -> AssistantReply:
-        """Produit la réponse. `context` = mémoire de travail (N derniers messages, inclus
-        celui de l'utilisateur). Lève `AppError(LLM_UNAVAILABLE / LLM_TIMEOUT)` en cas d'échec."""
+        """Produit la réponse à `user_message` à partir de l'historique qui le précède."""
         ...
 
 
@@ -97,10 +98,25 @@ def fallback_actions(caller: ChatCaller) -> list[dict[str, Any]]:
     ]
 
 
-class UnavailableResponder:
-    """Aucun LLM branché : secours déterministe (SA-5 §3.5)."""
+def _unavailable_error(caller: ChatCaller, user_message: Message) -> AppError:
+    retry_after_s = 30
+    return AppError(
+        ErrorCode.LLM_UNAVAILABLE,
+        details={
+            "retry_after_s": retry_after_s,
+            "user_message_id": str(user_message.id),
+            "fallback": {
+                "text": fallback_text(),
+                "links": [],
+                "suggested_actions": fallback_actions(caller),
+            },
+        },
+        headers={"Retry-After": str(retry_after_s)},
+    )
 
-    RETRY_AFTER_S = 30
+
+class UnavailableResponder:
+    """Secours déterministe pour une configuration LLM absente ou invalide (SA-5 §3.5)."""
 
     async def reply(
         self,
@@ -110,29 +126,52 @@ class UnavailableResponder:
         user_message: Message,
         context: list[dict[str, str]],
     ) -> AssistantReply:
-        raise AppError(
-            ErrorCode.LLM_UNAVAILABLE,
-            details={
-                "retry_after_s": self.RETRY_AFTER_S,
-                "user_message_id": str(user_message.id),
-                "fallback": {
-                    "text": fallback_text(),
-                    "links": [],
-                    "suggested_actions": fallback_actions(caller),
-                },
-            },
-            headers={"Retry-After": str(self.RETRY_AFTER_S)},
+        raise _unavailable_error(caller, user_message)
+
+
+class LLMResponder:
+    """Génère une réponse à partir de l'historique et du message courant déjà enregistré."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    async def reply(
+        self,
+        session: AsyncSession,
+        caller: ChatCaller,
+        conversation: Conversation,
+        user_message: Message,
+        context: list[dict[str, str]],
+    ) -> AssistantReply:
+        assert user_message.content is not None
+        turns = build_conversation_context(
+            context,
+            user_message.content,
+            max_history_messages=self.settings.memory_context_messages,
         )
+        try:
+            async with AsyncClient() as client:
+                text = await generate_reply(self.settings, turns, client)
+        except AppError as exc:
+            if exc.code == ErrorCode.LLM_UNAVAILABLE:
+                raise _unavailable_error(caller, user_message) from None
+            raise
+        return AssistantReply(text=text, model_name=self.settings.llm_model)
 
 
 _responder: ChatResponder | None = None
 
 
 def set_chat_responder(responder: ChatResponder | None) -> None:
-    """E4 branche l'agent ici. `None` = retour au secours déterministe."""
+    """Force un répondeur. `None` rétablit la sélection selon les réglages."""
     global _responder
     _responder = responder
 
 
-def get_chat_responder() -> ChatResponder:
-    return _responder or UnavailableResponder()
+def get_chat_responder(settings: Settings | None = None) -> ChatResponder:
+    if _responder is not None:
+        return _responder
+    settings = settings if settings is not None else get_settings()
+    if chat_completion_target(settings) is not None:
+        return LLMResponder(settings)
+    return UnavailableResponder()

@@ -6,7 +6,7 @@ texte brut (synthèses seulement, D-F) → 403.
 
 `POST /conversations/{id}/messages` enregistre le message (idempotent par
 `client_message_id`), compte le quota visiteur dans la même transaction, puis demande la
-réponse à l'agent branché par E4 (`app/services/chat.py`). Sans LLM branché : 503
+réponse au répondeur configuré (`app/services/chat.py`). Si le LLM est indisponible : 503
 `LLM_UNAVAILABLE` avec le secours déterministe dans `error.details.fallback` ; le message de
 l'utilisateur reste enregistré. Le flux SSE (`Accept: text/event-stream`) arrivera avec E4.
 """
@@ -169,9 +169,11 @@ async def post_message(
                 quota=stored.quota,
             )
 
-    context = await svc.memory_context(session, conv.id, settings.memory_context_messages)
+    context = await svc.memory_context(
+        session, conv.id, settings.memory_context_messages, before_seq=stored.message.seq
+    )
     await session.commit()
-    reply = await get_chat_responder().reply(session, caller, conv, stored.message, context)
+    reply = await get_chat_responder(settings).reply(session, caller, conv, stored.message, context)
 
     conv = await svc.get_owned(session, caller, conversation_id, lock=True)
     assistant = await svc.append_message(

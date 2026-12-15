@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1.router import api_router
+from app.api.v1.router import COMMON_ERROR_RESPONSES, api_router
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine
 from app.core.errors import register_error_handlers
@@ -91,6 +91,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.include_router(api_router, prefix=settings.api_prefix)
+    if settings.llm_probe_enabled and settings.app_env in {"dev", "test"}:
+        from app.api.v1.llm_probe import router as llm_probe_router
+
+        app.include_router(
+            llm_probe_router, prefix=settings.api_prefix, responses=COMMON_ERROR_RESPONSES
+        )
     return app
 
 

@@ -4,11 +4,16 @@ Routes staff (SA-5 §5.11, matrice §4 : responsables IIT / ISB dans leur périm
 
 - `GET /staff/sync-jobs` : historique paginé (`page`, `page_size`), filtrable par document,
   version, statut et opération, du plus récent au plus ancien ;
-- `GET /staff/sync-jobs/{job_id}` : un changement.
+- `GET /staff/sync-jobs/{job_id}` : un changement ;
+- `POST /staff/sync-jobs/{job_id}/retry` (SA-50) : relancer un job en échec (202) ;
+- `POST /staff/sync-jobs/documents/{document_id}/retry` (SA-50) : relancer les derniers échecs
+  d'un document (202).
 
 Un responsable ne voit que les documents de son institution ; hors périmètre → 404
 (SA-5 §1.3, règle S). La direction n'a pas accès à ces routes techniques (matrice SA-5).
-Les lignes sont écrites par `app/services/documents/changes.py`, jamais par ces routes.
+Les lignes sont écrites par `app/services/documents/changes.py` et, pour les relances, par
+`app/services/documents/recovery.py` (même périmètre que la lecture : responsable dans son
+institution, admin partout).
 """
 
 from __future__ import annotations
@@ -17,7 +22,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,13 +33,26 @@ from app.core.security import CurrentUser, Role, require_roles
 from app.models.jobs import Job, SyncJob
 from app.schemas.common import ErrorResponse
 from app.services.catalogue.publication import lead_institution_ids
+from app.services.catalogue.tx import staff_transaction
 from app.services.documents import changes as svc
+from app.services.documents import recovery
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 #: Matrice SA-5 §4 : `GET /sync-jobs` → IIT (S), ISB (S), Adm.
 READERS = (Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD, Role.PLATFORM_ADMIN)
 ReaderDep = Annotated[CurrentUser, Depends(require_roles(*READERS))]
+#: Relance (SA-50) : mêmes rôles et même périmètre que la lecture de l'historique.
+RetryDep = ReaderDep
+
+IdempotencyKey = Annotated[
+    str | None,
+    Header(
+        alias="Idempotency-Key",
+        description="UUID client (SA-5 §1.6) : une requête rejouée avec la même clé renvoie la "
+        "réponse d'origine (middleware d'idempotence commun).",
+    ),
+]
 
 
 def _err(*codes: str) -> dict:
@@ -136,3 +154,90 @@ async def get_sync_job(job_id: uuid.UUID, session: SessionDep, user: ReaderDep) 
     if row is None:
         raise AppError(ErrorCode.NOT_FOUND)
     return SyncJobOut.build(*row)
+
+
+# --- Relances (SA-50) ---------------------------------------------------------------------------
+
+RETRY_ERRORS: dict[int | str, dict] = {
+    409: _err("INVALID_STATUS_TRANSITION"),
+    503: _err("SERVICE_UNAVAILABLE"),
+}
+
+
+@router.post(
+    "/{job_id}/retry",
+    status_code=202,
+    response_model=SyncJobOut,
+    responses=RETRY_ERRORS,
+    summary="Relancer un traitement en échec",
+    description="Crée un nouveau job (déclencheur `manual_retry`, même version et même "
+    "opération) à partir d'un job `failed` ou `cancelled`. L'ancien job reste dans "
+    "l'historique. Aucun doublon : relancer deux fois le même job → 409 `already_retried` ; "
+    "si un job identique est déjà en file, c'est lui qui est renvoyé.",
+)
+async def retry_sync_job(
+    job_id: uuid.UUID,
+    session: SessionDep,
+    user: RetryDep,
+    _idem: IdempotencyKey = None,
+) -> SyncJobOut:
+    async with staff_transaction(session, user):
+        result = await recovery.retry_sync_job(
+            session,
+            job_id=job_id,
+            institution_ids=await _scope(session, user),
+            requested_by=user.id,
+        )
+        await session.refresh(result.job)
+        out = SyncJobOut.build(result.job, result.sync)
+    return out
+
+
+class SkippedRetryOut(BaseModel):
+    """Échec non relancé et sa raison (`version_archived`, `already_done`…)."""
+
+    job_id: uuid.UUID
+    reason: str
+
+
+class DocumentRetryOut(BaseModel):
+    """Bilan d'une relance groupée des échecs d'un document."""
+
+    document_id: uuid.UUID
+    retried: list[SyncJobOut]
+    skipped: list[SkippedRetryOut]
+
+
+@router.post(
+    "/documents/{document_id}/retry",
+    status_code=202,
+    response_model=DocumentRetryOut,
+    responses={503: _err("SERVICE_UNAVAILABLE")},
+    summary="Relancer les traitements en échec d'un document",
+    description="Pour chaque (version, opération) du document, relance le dernier job s'il "
+    "est en échec et pas encore relancé. Les relances impossibles sont listées dans "
+    "`skipped` avec leur raison.",
+)
+async def retry_document_failures(
+    document_id: uuid.UUID,
+    session: SessionDep,
+    user: RetryDep,
+    _idem: IdempotencyKey = None,
+) -> DocumentRetryOut:
+    async with staff_transaction(session, user):
+        report = await recovery.retry_document_failures(
+            session,
+            document_id=document_id,
+            institution_ids=await _scope(session, user),
+            requested_by=user.id,
+        )
+        retried = []
+        for r in report.retried:
+            await session.refresh(r.job)
+            retried.append(SyncJobOut.build(r.job, r.sync))
+        out = DocumentRetryOut(
+            document_id=document_id,
+            retried=retried,
+            skipped=[SkippedRetryOut(job_id=j, reason=why) for j, why in report.skipped],
+        )
+    return out

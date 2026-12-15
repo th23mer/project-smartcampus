@@ -2,7 +2,8 @@
 # SA-16 (E2) : services `db` (développement) et `db-test` (tests automatisés).
 # 2026-11-29  : services `chroma` (base vectorielle, remplace pgvector) et `chroma-test`.
 # SA-9  (E1) : services `backend`, `frontend`, `mailpit` (démarrés par défaut) ;
-#              `worker` (profil worker), `minio` (profil minio), `mlflow` (profil mlflow).
+#              `worker` (profil worker), `mlflow` (profil mlflow).
+# SA-42 (2026-12-15) : `minio` (stockage des fichiers, démarré par défaut) et `minio-test`.
 #
 # Toutes les valeurs viennent du fichier `.env` (copie locale de `.env.example`, jamais commitée).
 # Ports hôtes : variables *_HOST_PORT avec valeurs standard par défaut (surcharger dans .env).
@@ -83,6 +84,8 @@ services:
         condition: service_healthy
       chroma:
         condition: service_started
+      minio:
+        condition: service_healthy
     # Liste EXPLICITE des variables : le mot de passe superutilisateur (POSTGRES_PASSWORD) n'entre
     # jamais dans le conteneur de l'appli. Ajouter ici toute nouvelle variable du backend
     # (ex. clé d'API du LLM, E4) en plus de .env.example.
@@ -103,6 +106,12 @@ services:
       # Base vectorielle (vecteurs seulement ; le texte et le filtre « citable » restent en base).
       CHROMA_URL: http://chroma:8000
       CHROMA_TEST_URL: http://chroma-test:8000
+      # Stockage des fichiers (SA-42) : MinIO par défaut ; identifiants lus dans .env uniquement.
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-minio}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_TEST_ENDPOINT: minio-test:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-smartcampus}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
       # E-mails sortants (jobs `email`, E3/E5) : capturés par Mailpit en dev, rien ne part.
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
@@ -208,30 +217,51 @@ services:
       - "127.0.0.1:${MAILPIT_UI_HOST_PORT:-8025}:8025"
       - "127.0.0.1:${MAILPIT_SMTP_HOST_PORT:-1025}:1025"
 
-  # ------------------------------------------------------------------------------------------
-  # Services optionnels (désactivés par défaut) : docker compose --profile minio up -d
-  # ------------------------------------------------------------------------------------------
-  # Stockage objet S3 MinIO (ADR-05 : disque local par défaut, S3 seulement si utile).
+  # Stockage objet S3 MinIO : stockage PAR DÉFAUT des fichiers importés (décision 2026-12-15,
+  # SA-42 ; ADR-05 : interface FileStorage, disque local réservé aux tests et au secours).
   # 2026-12-15 : MinIO remplace SeaweedFS. Les images officielles (minio/minio, quay.io/minio,
   # bitnami/minio) ne sont plus publiées gratuitement depuis octobre 2025 : on prend l'image
   # gratuite et maintenue de Chainguard, figée par son digest (le tag gratuit est seulement
   # `latest`). Mettre à jour : docker buildx imagetools inspect cgr.dev/chainguard/minio:latest
   # Même API S3 côté code (FileStorage, SA-42). Console web : http://localhost:9001.
   minio:
-    image: cgr.dev/chainguard/minio:latest@sha256:f6ecf956e424c4c2e1fc441a1066a49bf6fc941712572799185bc9670a595990
+    image: &minio-image cgr.dev/chainguard/minio:latest@sha256:f6ecf956e424c4c2e1fc441a1066a49bf6fc941712572799185bc9670a595990
     container_name: smartcampus-minio
-    profiles: ["minio"]
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
-    environment:
+    environment: &minio-env
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-smartcampus}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD manquant dans .env}
+    # Prêt = l'API S3 répond (client `mc` inclus dans l'image, pas de curl).
+    healthcheck: &minio-health
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     ports:
       - "127.0.0.1:${MINIO_S3_HOST_PORT:-9000}:9000"           # API S3
       - "127.0.0.1:${MINIO_CONSOLE_HOST_PORT:-9001}:9001"      # console web
     volumes:
-      - minio_data:/data
+      # Volume neuf : l'ancien `minio_data` contient des fichiers SeaweedFS (uid 1000) que
+      # l'utilisateur non-root de l'image (65532) ne peut pas écrire. Il est conservé, inutilisé.
+      - minio_objects:/data
 
+  # MinIO jetable des tests (SA-42) : données en mémoire, vidées à chaque redémarrage.
+  minio-test:
+    image: *minio-image
+    container_name: smartcampus-minio-test
+    restart: unless-stopped
+    command: ["server", "/data"]
+    environment: *minio-env
+    healthcheck: *minio-health
+    ports:
+      - "127.0.0.1:${MINIO_TEST_HOST_PORT:-9002}:9000"         # API S3 (tests)
+    tmpfs:
+      - /data
+
+  # ------------------------------------------------------------------------------------------
+  # Services optionnels (désactivés par défaut) : docker compose --profile mlflow up -d
+  # ------------------------------------------------------------------------------------------
   # Suivi des expériences (comparaison LLM, LoRA, STT, évals RAG ; SA-4 conventions).
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.18.0
@@ -251,5 +281,6 @@ services:
 volumes:
   db_data:
   chroma_data:
-  minio_data:
+  minio_data:      # ancien volume SeaweedFS, plus utilisé (conservé : aucune donnée supprimée)
+  minio_objects:
   mlflow_data:

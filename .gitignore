@@ -20,3 +20,6 @@ node_modules/
 htmlcov/
 coverage/
 *.log
+
+# Stockage local de secours des fichiers (SA-42)
+backend/var/

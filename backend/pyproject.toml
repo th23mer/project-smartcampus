@@ -10,6 +10,7 @@ dependencies = [
     "asyncpg==0.32.0",
     "chromadb-client==1.5.9",
     "fastapi==0.163.1",
+    "minio==7.2.20",
     "psycopg[binary]==3.3.9",
     "pydantic==2.14.3",
     "pydantic-settings==2.16.3",
@@ -45,6 +46,7 @@ filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
 markers = [
     "db: test qui exige une base PostgreSQL joignable (TEST_DATABASE_URL)",
     "chroma: test qui exige le serveur Chroma de test (CHROMA_TEST_URL)",
+    "minio: test qui exige le serveur MinIO de test (MINIO_TEST_ENDPOINT)",
 ]
 
 [tool.ruff]

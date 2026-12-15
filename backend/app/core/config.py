@@ -89,6 +89,23 @@ class Settings(BaseSettings):
     chroma_collection_prefix: str = "smartcampus"
     chroma_timeout_s: float = Field(default=5.0, gt=0)
 
+    # --- Stockage des fichiers (SA-42 ; décision du 2026-12-15 : MinIO par défaut) ---
+    #: `minio` (défaut, service Docker `minio`) ou `local` (tests et secours, ADR-05).
+    storage_backend: Literal["minio", "local"] = "minio"
+    #: Dossier racine du stockage local (relatif : par rapport à `backend/`).
+    storage_local_dir: str = "var/storage"
+    #: Serveur MinIO (hôte:port, sans schéma) ; dans les conteneurs : `minio:9000`.
+    minio_endpoint: str = "localhost:9000"
+    #: Serveur MinIO jetable des tests (service `minio-test`).
+    minio_test_endpoint: str = "localhost:9002"
+    minio_bucket: str = "smartcampus-documents"
+    minio_secure: bool = False
+    #: Délai de connexion au serveur MinIO (secondes).
+    minio_timeout_s: float = Field(default=3.0, gt=0)
+    #: Identifiants MinIO : uniquement par l'environnement ou `.env` (jamais dans le code).
+    minio_root_user: str | None = None
+    minio_root_password: SecretStr | None = None
+
     # --- Authentification (SA-28, E3) : SA-5 §1.2, décision D3 ---
     #: Secret de signature HS256 des jetons d'accès (≥ 32 caractères, uniquement par l'env).
     #: Absent : connexion et inscription répondent 503, tout jeton Bearer est refusé.
@@ -124,6 +141,12 @@ class Settings(BaseSettings):
     @classmethod
     def _empty_jwt_secret(cls, value: object) -> object:
         """Variable vide (compose sans JWT_SECRET) = absente."""
+        return None if value == "" else value
+
+    @field_validator("minio_root_user", "minio_root_password", mode="before")
+    @classmethod
+    def _empty_minio_credentials(cls, value: object) -> object:
+        """Variable vide (compose sans identifiant MinIO) = absente."""
         return None if value == "" else value
 
     @field_validator("jwt_secret")

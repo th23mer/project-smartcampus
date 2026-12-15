@@ -33,7 +33,7 @@ check-env:
 build: check-env ## Construit les images backend et frontend
 	$(DC) build
 
-up: check-env ## Démarre db, db-test, chroma, chroma-test, backend, frontend, mailpit et attend qu'ils soient sains
+up: check-env ## Démarre db, db-test, chroma, chroma-test, minio, minio-test, backend, frontend, mailpit et attend qu'ils soient sains
 	$(DC) up -d --build --renew-anon-volumes --wait
 	@set -a; . ./.env; set +a; \
 	echo ""; \
@@ -41,7 +41,8 @@ up: check-env ## Démarre db, db-test, chroma, chroma-test, backend, frontend, m
 	echo "Frontend  : http://localhost:$${FRONTEND_HOST_PORT:-3000}"; \
 	echo "Mailpit   : http://localhost:$${MAILPIT_UI_HOST_PORT:-8025}"; \
 	echo "PostgreSQL: localhost:$${DB_HOST_PORT:-5432} (dev), localhost:$${DB_TEST_HOST_PORT:-5433} (test)"; \
-	echo "Chroma    : http://localhost:$${CHROMA_HOST_PORT:-8001} (dev), http://localhost:$${CHROMA_TEST_HOST_PORT:-8002} (test)"
+	echo "Chroma    : http://localhost:$${CHROMA_HOST_PORT:-8001} (dev), http://localhost:$${CHROMA_TEST_HOST_PORT:-8002} (test)"; \
+	echo "MinIO     : http://localhost:$${MINIO_CONSOLE_HOST_PORT:-9001} (console), S3 localhost:$${MINIO_S3_HOST_PORT:-9000} (dev), localhost:$${MINIO_TEST_HOST_PORT:-9002} (test)"
 
 stop: ## Arrête les conteneurs sans les supprimer (données conservées)
 	$(DC) --profile worker --profile minio --profile mlflow stop
@@ -79,8 +80,8 @@ TEST_UNSET := -u CORS_ORIGINS -u LOG_JSON -u LOG_LEVEL
 # déjà l'environnement figé par uv.lock (reconstruire l'image après un changement de dépendances).
 TEST_ENV := -u PYTHONDONTWRITEBYTECODE PYTHONPYCACHEPREFIX=/tmp/pycache
 
-test-backend: check-env ## Tests pytest du backend (db-test et chroma-test)
-	$(DC) up -d --wait db-test chroma-test
+test-backend: check-env ## Tests pytest du backend (db-test, chroma-test et minio-test)
+	$(DC) up -d --wait db-test chroma-test minio-test
 	$(DC) run --rm --no-deps --no-TTY backend env $(TEST_UNSET) $(TEST_ENV) uv run --frozen --no-sync pytest
 
 test-frontend: check-env ## Tests vitest du frontend

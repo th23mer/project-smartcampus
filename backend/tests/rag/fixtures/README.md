@@ -1,0 +1,17 @@
+# Documents de test synthétiques (SA-46)
+
+Petits fichiers **fictifs**, écrits pour les tests : aucun document officiel réel, aucune donnée
+personnelle. Format texte/Markdown lu par `FakeTextExtractor` (`app/rag/fakes.py`) ; le
+caractère saut de page (`\f`) sépare les pages. Chaque fichier parle des « frais
+d'inscription » pour qu'une même question les touche tous : seul le filtre « publié et
+autorisé » doit faire la différence. Un mot-repère en majuscules identifie chaque cas.
+
+| Fichier | Cas testé | Citable ? |
+|---|---|---|
+| `guide_licence_v1.md` | version 1, remplacée par la version 2 (validité terminée) | non |
+| `guide_licence_v2.md` | version 2 publiée, valide aujourd'hui (2 pages) | **oui** |
+| `reglement_brouillon.md` | version en brouillon (`draft`) | non |
+| `brochure_archivee.md` | version archivée (`archived`) | non |
+| `faq_document_retire.md` | version publiée d'un document retiré (`archived_at`) | non |
+| `guide_futur.md` | version publiée, valable seulement à partir d'une date future | non |
+| `guide_isb.md` | version publiée d'une autre institution (filtre par institution) | oui |

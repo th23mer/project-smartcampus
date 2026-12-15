@@ -119,3 +119,28 @@ async def test_anonyme_et_inconnu(api: httpx.AsyncClient, world: World):
     assert r.status_code == 404
     r = await api.get("/staff/sync-jobs", params={"page_size": 500}, headers=world.h_admin())
     assert r.status_code == 422
+
+
+async def test_documents_communs_visibles_des_responsables(
+    api: httpx.AsyncClient, world: World, db_session: AsyncSession
+):
+    """Document commun (`institution_id` NULL) : historique visible des responsables IIT et ISB,
+    comme la lecture des documents (décision 3 du brief B)."""
+    await ensure_active_model(db_session)
+    docs = Docs(world=world, session=db_session)
+    common = await docs.document()
+    common.institution_id = None
+    job = await record_change(
+        db_session,
+        document_version=await docs.version(common),
+        change=DocumentChange.VERSION_ADDED,
+        requested_by=None,
+    )
+    common_id, job_id = common.id, job.id
+    await db_session.commit()
+    for h in (world.h_lead_a(), world.h_isb(), world.h_admin()):
+        r = await api.get("/staff/sync-jobs", params={"document_id": str(common_id)}, headers=h)
+        assert r.json()["meta"]["total_items"] == 1, r.text
+        r = await api.get(f"/staff/sync-jobs/{job_id}", headers=h)
+        assert r.status_code == 200, r.text
+        assert r.json()["document_id"] == str(common_id)

@@ -16,7 +16,8 @@ Règles :
    dans la même transaction et un changement `VERSION_ARCHIVED` (job `delete`) retire ses
    passages de l'index. Si la nouvelle version ne prend effet que plus tard (`valid_from`
    futur), l'ancienne reste publiée jusqu'à cette date (`valid_to` raccourci) : pas de trou
-   dans l'information officielle ; la tâche d'expiration (SA-50) l'archivera à l'échéance.
+   dans l'information officielle ; la passe d'expiration (SA-50, `recovery.expire_versions`)
+   l'archive à l'échéance et met en file le job `delete` (`trigger = expired`).
 2. **Retirer** (`withdraw_document`) : `document.archived_at` posé, toutes les versions
    encore `draft` / `published` passent en `archived`, un job `delete` par version encore
    indexée (`record_document_withdrawal`). Le document ne reçoit plus rien ensuite.
@@ -37,7 +38,8 @@ Droits (SA-5 §4, D-H, décisions 3 et 5 du brief B) :
 
 Document hors périmètre → 404 (il n'existe pas pour l'appelant) ; rôle sans le droit → 403.
 Chaque transition écrit `status_history` (`entity_type = document_version`, acteur staff,
-`requires_human = true` pour la publication).
+`requires_human = true` pour la publication ; acteur `system` sans utilisateur pour
+l'archivage à l'échéance).
 """
 
 from __future__ import annotations

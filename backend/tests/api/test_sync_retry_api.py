@@ -141,3 +141,32 @@ async def test_meme_cle_d_idempotence_rejoue_la_reponse(
     assert first.status_code == again.status_code == 202
     assert again.json()["id"] == first.json()["id"]
     assert again.headers.get("Idempotent-Replayed") == "true"
+
+
+async def test_relance_d_un_document_commun_par_un_responsable(
+    api: httpx.AsyncClient, world: World, db_session: AsyncSession
+):
+    """Document commun (`institution_id` NULL) : un responsable (IIT ou ISB) relance ses échecs,
+    comme il lit le document (décision 3 du brief B)."""
+    await ensure_active_model(db_session)
+    docs = Docs(world=world, session=db_session)
+    common = await docs.document()
+    common.institution_id = None
+    v1, v2 = await docs.version(common, 1), await docs.version(common, 2)
+    ids = {}
+    for key, v in (("j1", v1), ("j2", v2)):
+        job = await record_change(
+            db_session, document_version=v, change=DocumentChange.VERSION_ADDED, requested_by=None
+        )
+        ids[key] = job.id
+    await db_session.execute(
+        update(Job).where(Job.id.in_(ids.values())).values(status="failed", attempts=5)
+    )
+    common_id, v2_id = common.id, v2.id
+    await db_session.commit()
+
+    r = await api.post(f"/staff/sync-jobs/{ids['j1']}/retry", headers=world.h_isb())
+    assert r.status_code == 202, r.text
+    r = await api.post(f"/staff/sync-jobs/documents/{common_id}/retry", headers=world.h_lead_a())
+    assert r.status_code == 202, r.text
+    assert [i["document_version_id"] for i in r.json()["retried"]] == [str(v2_id)]

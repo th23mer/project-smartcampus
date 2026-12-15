@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.errors import AppError, ErrorCode
+from app.models.audit import StatusHistory
 from app.models.documents import Document, DocumentVersion
 from app.models.jobs import Job, SyncJob
 from app.services.documents.changes import (
@@ -290,16 +291,34 @@ async def test_expiration_met_en_file_un_retrait_par_version_echue(
     await db_session.flush()
 
     report = await expire_versions(db_session, today=TODAY)
-    assert old.id in report.queued
+    assert report.archived == [old.id] and report.queued == [old.id]
     assert {current.id, future.id, draft.id}.isdisjoint(report.queued)
     sync = (
         await db_session.scalars(select(SyncJob).where(SyncJob.document_version_id == old.id))
     ).one()
     assert (sync.operation, sync.trigger) == ("delete", "expired")
 
-    # Passe rejouée : aucun doublon de job.
+    # La version échue est archivée, avec une trace d'acteur « système » (aucun utilisateur).
+    assert old.publication_status == "archived"
+    assert (current.publication_status, future.publication_status) == ("published", "published")
+    trace = (
+        await db_session.scalars(
+            select(StatusHistory).where(
+                StatusHistory.entity_type == "document_version",
+                StatusHistory.entity_id == old.id,
+            )
+        )
+    ).one()
+    assert (trace.from_status, trace.to_status) == ("published", "archived")
+    assert (trace.actor_type, trace.actor_user_id, trace.requires_human) == (
+        "system",
+        None,
+        False,
+    )
+
+    # Passe rejouée : version déjà archivée, rien de plus (aucun doublon de job ni de trace).
     again = await expire_versions(db_session, today=TODAY)
-    assert old.id in again.queued
+    assert again.archived == [] and again.queued == []
     assert await sync_count(db_session, old.id) == 1
 
 
@@ -314,9 +333,12 @@ async def test_expiration_ignore_les_versions_retirees_et_les_echecs(
     await db_session.flush()
 
     report = await expire_versions(db_session, today=TODAY)
+    # Les deux sont archivées ; aucun nouveau retrait (déjà retiré, ou échec à relancer à la main).
+    assert set(report.archived) == {removed.id, broken.id}
     assert removed.id not in report.queued and broken.id not in report.queued
     assert broken.id in report.waiting_manual_retry
     assert await sync_count(db_session, broken.id) == 1  # pas de relance automatique
+    assert (removed.publication_status, broken.publication_status) == ("archived", "archived")
 
 
 # --- Concurrence réelle : deux relances simultanées ---------------------------------------------

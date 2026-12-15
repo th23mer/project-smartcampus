@@ -31,7 +31,7 @@ import uuid
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sqlalchemy import Select, func, select, text
+from sqlalchemy import ColumnElement, Select, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -282,13 +282,21 @@ async def record_document_withdrawal(
 
 @dataclass(frozen=True)
 class SyncJobFilters:
-    """Filtres de l'historique ; `institution_ids = None` = toutes les institutions (admin)."""
+    """Filtres de l'historique ; `institution_ids = None` = toutes les institutions (admin).
+
+    Un périmètre (responsable) couvre ses institutions **et** les documents communs
+    (`institution_id` NULL), comme la lecture des documents (décision 3 du brief B)."""
 
     institution_ids: set[uuid.UUID] | None
     document_id: uuid.UUID | None = None
     document_version_id: uuid.UUID | None = None
     statuses: tuple[str, ...] = ()
     operation: str | None = None
+
+
+def in_document_scope(institution_ids: set[uuid.UUID]) -> ColumnElement[bool]:
+    """Condition de périmètre d'un responsable : ses institutions + les documents communs."""
+    return or_(Document.institution_id.is_(None), Document.institution_id.in_(institution_ids))
 
 
 def _history_query(filters: SyncJobFilters) -> Select[tuple[Job, SyncJob]]:
@@ -298,7 +306,7 @@ def _history_query(filters: SyncJobFilters) -> Select[tuple[Job, SyncJob]]:
         .join(Document, Document.id == SyncJob.document_id)
     )
     if filters.institution_ids is not None:
-        stmt = stmt.where(Document.institution_id.in_(filters.institution_ids))
+        stmt = stmt.where(in_document_scope(filters.institution_ids))
     if filters.document_id is not None:
         stmt = stmt.where(SyncJob.document_id == filters.document_id)
     if filters.document_version_id is not None:

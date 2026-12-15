@@ -1,9 +1,10 @@
 """Passe d'expiration des versions de documents (SA-50, SA-14 §5.1 et §5.5).
 
 Une version publiée dont `valid_to` (borne exclue) est passée n'est déjà plus citable : la vue
-`v_searchable_chunk` filtre par date. Cette passe crée, pour chacune, le job `vector_sync`
-`delete` (`trigger = expired`) qui retirera ses passages de PostgreSQL et de Chroma. Elle est
-idempotente (aucun doublon de job) et ne relance pas un retrait en échec (relance manuelle).
+`v_searchable_chunk` filtre par date. Cette passe l'**archive** (`published → archived`, trace
+`status_history` d'acteur `system`) et crée le job `vector_sync` `delete` (`trigger = expired`)
+qui retirera ses passages de PostgreSQL et de Chroma. Elle est idempotente (aucun doublon de
+job) et ne relance pas un retrait en échec (relance manuelle).
 
 Lancement (à planifier une fois par jour, par cron ou par le worker de jobs) :
 
@@ -30,7 +31,8 @@ async def main() -> None:
     report = await run_once()
     await dispose_engine()
     print(
-        f"Date de référence : {report.today} ; retraits mis en file : {len(report.queued)} ; "
+        f"Date de référence : {report.today} ; versions archivées : {len(report.archived)} ; "
+        f"retraits mis en file : {len(report.queued)} ; "
         f"en attente de relance manuelle : {len(report.waiting_manual_retry)}"
     )
 

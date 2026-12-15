@@ -10,8 +10,9 @@ Trois services, en code déterministe (aucune IA, SA-14 §5.3 à §5.5) :
 2. **Relance groupée** (`retry_document_failures`) : les derniers échecs non relancés de chaque
    (version, opération) d'un document.
 3. **Expiration** (`expire_versions`) : une version publiée dont `valid_to` (exclue) est passée
-   est déjà invisible au RAG (filtre de date de `v_searchable_chunk`) ; cette passe crée le job
-   `delete` (`trigger = expired`) qui nettoie ses passages (SA-14 §5.1 et §5.5).
+   est déjà invisible au RAG (filtre de date de `v_searchable_chunk`) ; cette passe l'**archive**
+   (`published → archived`, ligne `status_history` d'acteur `system`) et crée le job `delete`
+   (`trigger = expired`) qui nettoie ses passages (SA-14 §5.1 et §5.5).
 
 **Jamais de doublon** :
 
@@ -24,7 +25,8 @@ Trois services, en code déterministe (aucune IA, SA-14 §5.3 à §5.5) :
   indexation donne exactement le même ensemble de passages.
 
 Le contrôle des droits (rôle, périmètre) est fait par l'appelant : ces services reçoivent le
-périmètre (`institution_ids`, `None` = toutes les institutions) déjà calculé.
+périmètre (`institution_ids`, `None` = toutes les institutions) déjà calculé ; un périmètre
+couvre aussi les documents communs (`institution_id` NULL, `changes.in_document_scope`).
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, ErrorCode
+from app.models.audit import StatusHistory
 from app.models.documents import Document, DocumentVersion
 from app.models.jobs import Job, SyncJob
 from app.services.catalogue.publication import today_tunis
@@ -50,6 +53,7 @@ from app.services.documents.changes import (
     build_dedup_key,
     get_active_embedding_model_id,
     get_sync_job,
+    in_document_scope,
     record_change,
     record_document_change,
 )
@@ -275,7 +279,7 @@ async def retry_document_failures(
     """
     query = select(Document).where(Document.id == document_id)
     if institution_ids is not None:
-        query = query.where(Document.institution_id.in_(institution_ids))
+        query = query.where(in_document_scope(institution_ids))
     document = await session.scalar(
         query.with_for_update().execution_options(populate_existing=True)
     )
@@ -304,6 +308,8 @@ class ExpirationReport:
     """Bilan d'une passe d'expiration."""
 
     today: date
+    #: Versions archivées par cette passe (`published → archived`, acteur `system`).
+    archived: list[uuid.UUID] = field(default_factory=list)
     #: Versions pour lesquelles un job `delete` (`expired`) est en file.
     queued: list[uuid.UUID] = field(default_factory=list)
     #: Versions dont le dernier `delete` a échoué : relance manuelle attendue, pas automatique.
@@ -311,15 +317,14 @@ class ExpirationReport:
 
 
 async def expired_version_ids(session: AsyncSession, today: date) -> list[uuid.UUID]:
-    """Versions publiées dont la validité est terminée (`valid_to <= today`, borne exclue)
-    et dont les passages n'ont pas encore été retirés."""
+    """Versions encore publiées dont la validité est terminée (`valid_to <= today`, borne
+    exclue) : elles sont à archiver."""
     rows = await session.scalars(
         select(DocumentVersion.id)
         .where(
             DocumentVersion.publication_status == "published",
             DocumentVersion.valid_to.is_not(None),
             DocumentVersion.valid_to <= today,
-            DocumentVersion.index_status != "removed",
         )
         .order_by(DocumentVersion.valid_to, DocumentVersion.id)
     )
@@ -340,20 +345,41 @@ async def _last_delete_status(session: AsyncSession, version_id: uuid.UUID) -> s
 
 
 async def expire_versions(session: AsyncSession, *, today: date | None = None) -> ExpirationReport:
-    """Passe planifiable : un job `delete` (`trigger = expired`) par version expirée.
+    """Passe planifiable : chaque version publiée expirée est archivée et ses passages retirés.
 
-    Idempotente : relancée, elle ne crée aucun doublon (`dedup_key` des jobs actifs) et ignore
-    les versions déjà retirées. Une version dont le dernier `delete` a échoué n'est pas relancée
-    automatiquement (SA-14 §5.4 : l'échec définitif attend une relance manuelle). Écrit dans la
-    transaction de l'appelant, sans commit.
+    Pour chaque version : `published → archived` avec une ligne `status_history` d'acteur
+    `system` (aucun utilisateur : `actor_user_id` NULL, `requires_human = false`), puis un job
+    `delete` (`trigger = expired`) si ses passages ne sont pas déjà retirés.
+
+    Idempotente : une version archivée n'est plus reprise, et `dedup_key` évite tout doublon de
+    job. Une version dont le dernier `delete` a échoué est archivée mais son retrait n'est pas
+    relancé automatiquement (SA-14 §5.4 : l'échec définitif attend une relance manuelle). Écrit
+    dans la transaction de l'appelant, sans commit.
     """
     report = ExpirationReport(today=today or today_tunis())
     for version_id in await expired_version_ids(session, report.today):
+        version = await session.get(DocumentVersion, version_id, populate_existing=True)
+        assert version is not None
+        version.publication_status = "archived"
+        session.add(
+            StatusHistory(
+                entity_type="document_version",
+                entity_id=version.id,
+                from_status="published",
+                to_status="archived",
+                actor_type="system",
+                actor_user_id=None,
+                requires_human=False,
+                reason="Échéance de validité atteinte.",
+                metadata_={"valid_to": str(version.valid_to), "today": str(report.today)},
+            )
+        )
+        report.archived.append(version_id)
+        if version.index_status == "removed":
+            continue
         if await _last_delete_status(session, version_id) in RETRYABLE_STATUSES:
             report.waiting_manual_retry.append(version_id)
             continue
-        version = await session.get(DocumentVersion, version_id)
-        assert version is not None
         await record_change(
             session,
             document_version=version,

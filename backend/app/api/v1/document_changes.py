@@ -9,11 +9,12 @@ Routes staff (SA-5 §5.11, matrice §4 : responsables IIT / ISB dans leur périm
 - `POST /staff/sync-jobs/documents/{document_id}/retry` (SA-50) : relancer les derniers échecs
   d'un document (202).
 
-Un responsable ne voit que les documents de son institution ; hors périmètre → 404
+Un responsable ne voit que les documents de son institution et les documents communs
+(`institution_id` NULL) ; hors périmètre → 404
 (SA-5 §1.3, règle S). La direction n'a pas accès à ces routes techniques (matrice SA-5).
 Les lignes sont écrites par `app/services/documents/changes.py` et, pour les relances, par
 `app/services/documents/recovery.py` (même périmètre que la lecture : responsable dans son
-institution, admin partout).
+institution et sur les documents communs, admin partout).
 """
 
 from __future__ import annotations
@@ -113,7 +114,8 @@ class SyncJobOut(BaseModel):
 
 
 async def _scope(session: AsyncSession, user: CurrentUser) -> set[uuid.UUID] | None:
-    """`None` = toutes les institutions (admin) ; sinon les institutions du responsable."""
+    """`None` = toutes les institutions (admin) ; sinon les institutions du responsable
+    (les documents communs sont toujours inclus, voir `changes.in_document_scope`)."""
     if user.has_any_role(Role.PLATFORM_ADMIN):
         return None
     return await lead_institution_ids(session, user)

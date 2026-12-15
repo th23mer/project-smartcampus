@@ -19,7 +19,14 @@ from sqlalchemy import func, select
 from app.core.errors import AppError
 from app.core.security import CurrentUser, Role
 from app.jobs.worker import PassReport
-from app.models import DocumentChunk, DocumentVersion, EmbeddingModel, Job, SyncJob
+from app.models import (
+    DocumentChunk,
+    DocumentVersion,
+    EmbeddingModel,
+    Job,
+    StatusHistory,
+    SyncJob,
+)
 from app.rag.indexing import (
     chunk_uuid,
     citable_version_ids,
@@ -252,11 +259,23 @@ async def test_version_echue_retiree_par_la_passe_d_expiration(worker_env: Worke
 
     assert (await expire_versions(env.session)).queued == []  # pas encore échue
     report = await expire_versions(env.session, today=end)
-    assert report.queued == [v1_id]
+    assert report.archived == [v1_id] and report.queued == [v1_id]
     await env.session.commit()
     await run(env)
     assert await env.index_status(v1_id) == "removed"
     assert await env.chunk_count(v1_id) == 0 and await env.vector_ids(v1_id) == set()
+    # La version est archivée par le système (trace sans utilisateur).
+    env.session.expire_all()
+    version = await env.session.get(DocumentVersion, v1_id)
+    assert version is not None and version.publication_status == "archived"
+    actors = (
+        await env.session.execute(
+            select(StatusHistory.actor_type, StatusHistory.actor_user_id).where(
+                StatusHistory.entity_id == v1_id, StatusHistory.to_status == "archived"
+            )
+        )
+    ).all()
+    assert [tuple(a) for a in actors] == [("system", None)]
     # Passe rejouée : rien de plus.
     again = await expire_versions(env.session, today=end + timedelta(days=1))
-    assert again.queued == [] and await jobs_of(env, v1_id) == 2
+    assert again.archived == [] and again.queued == [] and await jobs_of(env, v1_id) == 2

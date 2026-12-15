@@ -2,7 +2,7 @@
 # SA-16 (E2) : services `db` (développement) et `db-test` (tests automatisés).
 # 2026-11-29  : services `chroma` (base vectorielle, remplace pgvector) et `chroma-test`.
 # SA-9  (E1) : services `backend`, `frontend`, `mailpit` (démarrés par défaut) ;
-#              `worker` (profil worker), `mlflow` (profil mlflow).
+#              `mlflow` (profil mlflow). SA-49 : `worker` démarré par défaut.
 # SA-42 (2026-12-15) : `minio` (stockage des fichiers, démarré par défaut) et `minio-test`.
 #
 # Toutes les valeurs viennent du fichier `.env` (copie locale de `.env.example`, jamais commitée).
@@ -123,9 +123,10 @@ services:
       # Code monté pour le rechargement à chaud ; l'environnement Python est dans /opt/venv.
       - ./backend:/app
 
-  # File de jobs (ADR-06, table `job` + FOR UPDATE SKIP LOCKED). Le module n'existe pas encore :
-  # commande provisoire qui s'arrête aussitôt. Quand le worker sera livré, remplacer `command`
-  # par  ["uv", "run", "--frozen", "python", "-m", "app.jobs.worker"]  et retirer le profil.
+  # SA-49 : worker de la file de jobs (ADR-06, table `job` + FOR UPDATE SKIP LOCKED), démarré par
+  # défaut. Traite les jobs `vector_sync` (indexation / retrait des passages des documents) ;
+  # composants RAG choisis par RAG_COMPONENTS (`fake` par défaut tant que SA-44/45 manquent).
+  # Arrêt propre sur SIGTERM (le job en cours se termine). Une passe : `make worker-once`.
   worker:
     image: smartcampus-backend:dev
     build:
@@ -137,17 +138,21 @@ services:
         APP_UID: ${APP_UID:-1000}
         APP_GID: ${APP_GID:-1000}
     container_name: smartcampus-worker
-    profiles: ["worker"]
-    restart: "no"
+    restart: unless-stopped
     depends_on:
       db:
+        condition: service_healthy
+      chroma:
+        condition: service_started
+      minio:
         condition: service_healthy
     environment: *backend-env
     volumes:
       - ./backend:/app
     healthcheck:
       disable: true
-    command: ["sh", "-c", "echo \"[worker] pas encore livré (ADR-06) : remplacer la commande par uv run python -m app.jobs.worker\""]
+    stop_grace_period: 60s
+    command: ["uv", "run", "--frozen", "python", "-m", "app.jobs.worker"]
 
   frontend:
     build:

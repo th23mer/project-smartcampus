@@ -16,7 +16,7 @@ SEED_SCRIPT := backend/scripts/seed.py
 DB_VOLUME := smartcampus_db_data
 
 .PHONY: help env check-env build up down stop ps logs migrate migrate-status seed \
-        test test-backend test-frontend lint reset-db shell-backend psql worker
+        test test-backend test-frontend lint reset-db shell-backend psql worker worker-once
 
 help: ## Affiche cette aide
 	@echo "SmartCampus AI : environnement de dev (SA-9)"
@@ -33,7 +33,7 @@ check-env:
 build: check-env ## Construit les images backend et frontend
 	$(DC) build
 
-up: check-env ## Démarre db, db-test, chroma, chroma-test, minio, minio-test, backend, frontend, mailpit et attend qu'ils soient sains
+up: check-env ## Démarre db, db-test, chroma, chroma-test, minio, minio-test, backend, worker, frontend, mailpit et attend qu'ils soient sains
 	$(DC) up -d --build --renew-anon-volumes --wait
 	@set -a; . ./.env; set +a; \
 	echo ""; \
@@ -107,5 +107,9 @@ psql: ## Console psql sur la base de dev (rôle applicatif)
 	@set -a; . ./.env; set +a; \
 	$(DC) exec -e PGPASSWORD="$$SMARTCAMPUS_APP_PASSWORD" db psql -U smartcampus_app -d "$${POSTGRES_DB:-smartcampus}"
 
-worker: check-env ## Démarre le worker de jobs (profil worker ; provisoire tant qu'ADR-06 n'est pas codé)
-	$(DC) --profile worker up worker
+worker: check-env ## Démarre (ou redémarre) le worker de jobs (SA-49) et suit ses journaux
+	$(DC) up -d --build worker
+	$(DC) logs -f --tail=100 worker
+
+worker-once: check-env ## Une seule passe du worker (traite les jobs prêts puis s'arrête)
+	$(DC) run --rm --no-TTY worker uv run --frozen python -m app.jobs.worker --once

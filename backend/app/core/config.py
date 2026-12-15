@@ -106,6 +106,17 @@ class Settings(BaseSettings):
     minio_root_user: str | None = None
     minio_root_password: SecretStr | None = None
 
+    # --- Worker d'indexation (SA-49, SA-14 §5.3) ---
+    #: Composants extraction / découpage / embeddings du worker. `fake` (seul choix tant que
+    #: SA-44 / SA-45 ne sont pas livrés) : faux déterministes de `app/rag/fakes.py`.
+    rag_components: Literal["fake"] = "fake"
+    #: Attente entre deux passes quand la file est vide (secondes).
+    worker_poll_interval_s: float = Field(default=2.0, gt=0)
+    #: Bail d'un job pris par le worker (10 min, prolongé tant que le traitement avance).
+    worker_lease_s: int = Field(default=600, gt=0)
+    #: Base du délai de relance : run_after = now() + 2^attempts × base (30 s).
+    worker_retry_base_s: int = Field(default=30, gt=0)
+
     # --- Authentification (SA-28, E3) : SA-5 §1.2, décision D3 ---
     #: Secret de signature HS256 des jetons d'accès (≥ 32 caractères, uniquement par l'env).
     #: Absent : connexion et inscription répondent 503, tout jeton Bearer est refusé.

@@ -8,6 +8,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
     auth,
+    candidate_profile,
     catalogue_admission,
     catalogue_curricula,
     catalogue_fees,
@@ -16,6 +17,7 @@ from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
     document_changes,
     documents,
     health,
+    preregistrations,
     visitor_sessions,
 )
 from app.schemas.common import ErrorResponse
@@ -37,3 +39,5 @@ api_router.include_router(catalogue_fees.router)  # SA-21
 api_router.include_router(catalogue_admission.router)  # SA-21
 api_router.include_router(document_changes.router)  # SA-48
 api_router.include_router(documents.router)  # SA-41
+api_router.include_router(candidate_profile.router)  # SA-74
+api_router.include_router(preregistrations.router)  # SA-74

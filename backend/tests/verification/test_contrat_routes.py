@@ -45,12 +45,16 @@ def _operations() -> list[tuple[str, str, dict[str, Any]]]:
 
 OPERATIONS = _operations()
 STAFF = [(m, p, op) for m, p, op in OPERATIONS if p.startswith("/staff/")]
-#: Routes d'E3 qui exigent un jeton Bearer ou le cookie visiteur `sc_visitor` (SA-5 §1.2).
+#: Routes qui exigent un jeton Bearer ou le cookie visiteur `sc_visitor` (SA-5 §1.2) :
+#: E3, plus le profil candidat et les pré-inscriptions (SA-74).
 _OPEN_E3 = {("POST", "/auth/register"), ("POST", "/auth/login"), ("POST", "/visitor-sessions")}
 IDENTIFIED = [
     (m, p, op)
     for m, p, op in OPERATIONS
-    if p.startswith(("/auth/", "/visitor-sessions", "/conversations")) and (m, p) not in _OPEN_E3
+    if p.startswith(
+        ("/auth/", "/visitor-sessions", "/conversations", "/candidates/", "/preregistrations")
+    )
+    and (m, p) not in _OPEN_E3
 ]
 PUBLIC = [
     (m, p, op)

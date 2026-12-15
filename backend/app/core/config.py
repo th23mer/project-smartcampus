@@ -133,6 +133,9 @@ class Settings(BaseSettings):
     login_window_s: int = Field(default=900, gt=0)
     #: Version de la politique de confidentialité inscrite dans le journal des consentements.
     consent_policy_version: str = "2026-11"
+    #: Soumission d'une pré-inscription réservée aux comptes à e-mail vérifié (SA-5 :
+    #: 403 ACCOUNT_NOT_VERIFIED). Désactivé tant que la vérification d'e-mail n'existe pas.
+    preregistration_requires_verified_email: bool = False
 
     # --- Sessions visiteur et mémoire (SA-25, SA-26) : décision D-D ---
     visitor_idle_ttl_h: int = Field(default=24, gt=0)

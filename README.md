@@ -192,7 +192,7 @@ Le `request_id` (aussi dans l'en-tête `X-Request-ID`) permet de retrouver la re
 | `make reset-db` | **supprime** la base de dev (demande confirmation) |
 | `make build` | reconstruire les images (après un changement de dépendances) |
 
-Services optionnels : `docker compose --profile seaweedfs up -d` (stockage S3), `--profile mlflow` (suivi des expériences), `make worker`.
+Services optionnels : `docker compose --profile minio up -d` (stockage S3 MinIO, console http://localhost:9001), `--profile mlflow` (suivi des expériences), `make worker`.
 
 ## 7. Organisation du dépôt
 

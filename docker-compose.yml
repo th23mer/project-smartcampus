@@ -2,7 +2,7 @@
 # SA-16 (E2) : services `db` (développement) et `db-test` (tests automatisés).
 # 2026-11-29  : services `chroma` (base vectorielle, remplace pgvector) et `chroma-test`.
 # SA-9  (E1) : services `backend`, `frontend`, `mailpit` (démarrés par défaut) ;
-#              `worker` (profil worker), `seaweedfs` (profil seaweedfs), `mlflow` (profil mlflow).
+#              `worker` (profil worker), `minio` (profil minio), `mlflow` (profil mlflow).
 #
 # Toutes les valeurs viennent du fichier `.env` (copie locale de `.env.example`, jamais commitée).
 # Ports hôtes : variables *_HOST_PORT avec valeurs standard par défaut (surcharger dans .env).
@@ -209,22 +209,28 @@ services:
       - "127.0.0.1:${MAILPIT_SMTP_HOST_PORT:-1025}:1025"
 
   # ------------------------------------------------------------------------------------------
-  # Services optionnels (désactivés par défaut) : docker compose --profile seaweedfs up -d
+  # Services optionnels (désactivés par défaut) : docker compose --profile minio up -d
   # ------------------------------------------------------------------------------------------
-  # Stockage objet compatible S3 (ADR-05 : disque local par défaut, S3 seulement si utile).
-  # SeaweedFS remplace MinIO, prévu au départ : MinIO ne publie plus d'images Docker gratuites
-  # depuis octobre 2025 (minio/minio et quay.io inaccessibles le 16/11/2026). SeaweedFS est une
-  # passerelle S3 compatible (licence Apache-2.0) : même API S3 côté code (FileStorage).
-  seaweedfs:
-    image: chrislusf/seaweedfs:4.50
-    container_name: smartcampus-seaweedfs
-    profiles: ["seaweedfs"]
+  # Stockage objet S3 MinIO (ADR-05 : disque local par défaut, S3 seulement si utile).
+  # 2026-12-15 : MinIO remplace SeaweedFS. Les images officielles (minio/minio, quay.io/minio,
+  # bitnami/minio) ne sont plus publiées gratuitement depuis octobre 2025 : on prend l'image
+  # gratuite et maintenue de Chainguard, figée par son digest (le tag gratuit est seulement
+  # `latest`). Mettre à jour : docker buildx imagetools inspect cgr.dev/chainguard/minio:latest
+  # Même API S3 côté code (FileStorage, SA-42). Console web : http://localhost:9001.
+  minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:f6ecf956e424c4c2e1fc441a1066a49bf6fc941712572799185bc9670a595990
+    container_name: smartcampus-minio
+    profiles: ["minio"]
     restart: unless-stopped
-    command: ["server", "-dir=/data", "-s3", "-s3.port=9000", "-master.volumeSizeLimitMB=256", "-volume.max=0"]
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-smartcampus}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD manquant dans .env}
     ports:
-      - "127.0.0.1:${SEAWEEDFS_S3_HOST_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_S3_HOST_PORT:-9000}:9000"           # API S3
+      - "127.0.0.1:${MINIO_CONSOLE_HOST_PORT:-9001}:9001"      # console web
     volumes:
-      - seaweedfs_data:/data
+      - minio_data:/data
 
   # Suivi des expériences (comparaison LLM, LoRA, STT, évals RAG ; SA-4 conventions).
   mlflow:
@@ -245,5 +251,5 @@ services:
 volumes:
   db_data:
   chroma_data:
-  seaweedfs_data:
+  minio_data:
   mlflow_data:

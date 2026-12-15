@@ -44,10 +44,10 @@ up: check-env ## Démarre db, db-test, chroma, chroma-test, backend, frontend, m
 	echo "Chroma    : http://localhost:$${CHROMA_HOST_PORT:-8001} (dev), http://localhost:$${CHROMA_TEST_HOST_PORT:-8002} (test)"
 
 stop: ## Arrête les conteneurs sans les supprimer (données conservées)
-	$(DC) --profile worker --profile seaweedfs --profile mlflow stop
+	$(DC) --profile worker --profile minio --profile mlflow stop
 
 down: ## Arrête et supprime les conteneurs (le volume de la base de dev est CONSERVÉ)
-	$(DC) --profile worker --profile seaweedfs --profile mlflow down
+	$(DC) --profile worker --profile minio --profile mlflow down
 
 ps: ## État des services
 	$(DC) ps

@@ -16,6 +16,7 @@ from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
     conversations,
     document_changes,
     documents,
+    equivalences,
     health,
     orientation,
     preregistrations,
@@ -43,3 +44,4 @@ api_router.include_router(documents.router)  # SA-41
 api_router.include_router(candidate_profile.router)  # SA-74
 api_router.include_router(preregistrations.router)  # SA-74
 api_router.include_router(orientation.router)
+api_router.include_router(equivalences.router)

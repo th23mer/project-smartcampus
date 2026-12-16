@@ -1,0 +1,126 @@
+"""Dossiers privés du candidat et pré-analyse sur cursus publié."""
+
+from decimal import Decimal
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import get_session
+from app.core.errors import AppError, ErrorCode
+from app.core.security import CurrentUserDep
+from app.models.catalogue import Curriculum, CurriculumSubject, Subject
+from app.models.process import EquivalenceItem, EquivalenceRequest
+from app.services import candidate_profile
+from app.services.catalogue.curricula import get_programme_curricula
+from app.services.catalogue.programmes import get_official_programme, today_tunis
+
+router = APIRouter(prefix="/equivalences", tags=["Équivalences"])
+Session = Annotated[AsyncSession, Depends(get_session)]
+Label = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
+
+
+class Origin(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    origin_subject_label: Label
+    origin_hours: int | None = Field(None, ge=0, le=10000)
+    origin_credits: Decimal | None = Field(None, ge=0, max_digits=4, decimal_places=1)
+    origin_grade: Decimal | None = Field(None, ge=0, le=20, max_digits=4, decimal_places=2)
+
+
+class RequestData(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    target_curriculum_id: UUID
+    target_level: int = Field(ge=1, le=10)
+    origin_institution_name: Label
+    origin_programme_label: Label
+    items: list[Origin] = Field(min_length=1, max_length=150)
+
+
+async def targets(session, cur_id, level):
+    cur = await session.get(Curriculum, cur_id)
+    if not cur:
+        raise AppError(ErrorCode.NOT_FOUND)
+    day = today_tunis()
+    prog, _ = await get_official_programme(session, cur.programme_id, day)
+    public = await get_programme_curricula(session, cur.programme_id, on_date=day)
+    if prog.programme_type != "engineering" or not any(c["id"] == cur_id for c in public):
+        raise AppError(ErrorCode.NOT_FOUND)
+    rows = (
+        await session.execute(
+            select(CurriculumSubject, Subject)
+            .join(Subject, Subject.id == CurriculumSubject.subject_id)
+            .where(
+                CurriculumSubject.curriculum_id == cur_id,
+                CurriculumSubject.semester.in_([2 * level - 1, 2 * level]),
+                CurriculumSubject.is_elective.is_(False),
+            )
+            .order_by(CurriculumSubject.semester, Subject.code)
+        )
+    ).all()
+    if not rows:
+        raise AppError(
+            ErrorCode.VALIDATION_ERROR, message="Aucune matière obligatoire à ce niveau."
+        )
+    return rows
+
+
+async def owned(session, user, key):
+    candidate_profile.ensure_candidate(user)
+    profile = await candidate_profile.get_mine(session, user)
+    req = await session.scalar(
+        select(EquivalenceRequest).where(
+            EquivalenceRequest.id == key, EquivalenceRequest.candidate_profile_id == profile.id
+        )
+    )
+    if not req:
+        raise AppError(ErrorCode.NOT_FOUND)
+    items = (
+        await session.scalars(
+            select(EquivalenceItem)
+            .where(EquivalenceItem.equivalence_request_id == key)
+            .order_by(EquivalenceItem.id)
+        )
+    ).all()
+    return req, items
+
+
+@router.post("", status_code=201)
+async def create(
+    data: RequestData,
+    user: CurrentUserDep,
+    session: Session,
+    _idem: Annotated[UUID, Header(alias="Idempotency-Key")],
+):
+    candidate_profile.ensure_candidate(user)
+    profile = await candidate_profile.get_mine(session, user)
+    await targets(session, data.target_curriculum_id, data.target_level)
+    req = EquivalenceRequest(candidate_profile_id=profile.id, **data.model_dump(exclude={"items"}))
+    session.add(req)
+    await session.flush()
+    key = req.id
+    session.add_all(
+        [EquivalenceItem(equivalence_request_id=key, **i.model_dump()) for i in data.items]
+    )
+    await session.commit()
+    return {"id": key, "status": "draft"}
+
+
+@router.get("/{key}")
+async def read(key: UUID, user: CurrentUserDep, session: Session):
+    req, items = await owned(session, user, key)
+    return dict(
+        id=key,
+        status=req.status,
+        target_curriculum_id=req.target_curriculum_id,
+        target_level=req.target_level,
+        origin_institution_name=req.origin_institution_name,
+        origin_programme_label=req.origin_programme_label,
+        items=[
+            dict(id=i.id, **Origin.model_validate(i, from_attributes=True).model_dump())
+            for i in items
+        ],
+    )

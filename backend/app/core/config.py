@@ -174,6 +174,12 @@ class Settings(BaseSettings):
         """Variable vide (compose sans identifiant MinIO) = absente."""
         return None if value == "" else value
 
+    @field_validator("llm_base_url", "llm_model", "llm_api_key", mode="before")
+    @classmethod
+    def _empty_llm_settings(cls, value: object) -> object:
+        """Variable vide (compose sans LLM configuré) = absente : secours déterministe."""
+        return None if value == "" else value
+
     @field_validator("jwt_secret")
     @classmethod
     def _check_jwt_secret(cls, value: SecretStr | None) -> SecretStr | None:

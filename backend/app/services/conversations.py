@@ -194,9 +194,7 @@ async def memory_context(
     )
     if before_seq is not None:
         query = query.where(Message.seq < before_seq)
-    rows = list(
-        await session.execute(query.order_by(Message.seq.desc()).limit(max_messages))
-    )
+    rows = list(await session.execute(query.order_by(Message.seq.desc()).limit(max_messages)))
     rows.reverse()
     return [{"role": r.role, "content": r.content} for r in rows]
 

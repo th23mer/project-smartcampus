@@ -2,12 +2,22 @@
 
 from collections.abc import Mapping, Sequence
 
-SYSTEM_INSTRUCTION = (
-    "Tu es l'assistant d'orientation de SmartCampus AI. Pour les tarifs, les conditions "
-    "et les procédures d'admission, signale l'absence de source officielle vérifiée "
-    "lorsqu'aucune source de ce type n'est disponible. L'historique sert uniquement "
-    "à suivre la conversation et ne constitue pas une source officielle."
-)
+from app.core.config import BACKEND_DIR, REPO_DIR
+
+#: Consigne système versionnée dans `prompts/` (jamais en ligne dans le code).
+SYSTEM_PROMPT_FILE = "chat_system_fr.txt"
+_PROMPT_DIRS = (REPO_DIR / "prompts", BACKEND_DIR / "prompts")
+
+
+def _load_system_instruction() -> str:
+    for folder in _PROMPT_DIRS:
+        path = folder / SYSTEM_PROMPT_FILE
+        if path.is_file():
+            return path.read_text(encoding="utf-8").strip()
+    raise FileNotFoundError(f"Consigne système introuvable : {SYSTEM_PROMPT_FILE}")
+
+
+SYSTEM_INSTRUCTION = _load_system_instruction()
 
 
 def build_conversation_context(

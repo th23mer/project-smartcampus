@@ -13,10 +13,12 @@ from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
     catalogue_curricula,
     catalogue_fees,
     catalogue_programmes,
+    consents,
     conversations,
     document_changes,
     documents,
     health,
+    message_feedback,
     preregistrations,
     visitor_sessions,
 )
@@ -41,3 +43,5 @@ api_router.include_router(document_changes.router)  # SA-48
 api_router.include_router(documents.router)  # SA-41
 api_router.include_router(candidate_profile.router)  # SA-74
 api_router.include_router(preregistrations.router)  # SA-74
+api_router.include_router(message_feedback.router)  # ADR-07 §6 : retours 👍/👎
+api_router.include_router(consents.router)  # consentements (dont model_improvement)

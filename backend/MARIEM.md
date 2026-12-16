@@ -30,3 +30,20 @@ uv run python -m pytest -q -m "not db"
 ```
 
 La validation PostgreSQL et la recette Swagger authentifiée restent à faire sur l'environnement de test du groupe.
+
+## SA-70 retrouvé • parcours PDF
+
+La migration originale 0007_sa70_corrections suit 0006_refresh_token et ajoute candidate_attachment.equivalence_corrections (JSONB). Sur une base déjà en 0007, vérifier que la colonne existe. Ne pas réécrire la version Alembic. Les fichiers locaux de l'ancien clone ne sont pas transférés par Git.
+
+Sous /api/v1 avec un compte candidat et son profil
+
+1. POST /equivalence-requests avec les quatre champs du dossier manuel, sans items. Garder id.
+2. POST /equivalence-requests/{request_id}/attachments avec grade_transcript et un PDF texte. Exemple de ligne « Algorithmique 1 - 14,5/20 - 5 ECTS ». Pas d'OCR des scans.
+3. GET /equivalence-requests/{request_id}/attachments/{attachment_id}/extraction. Vérifier les lignes reconnues et les autres.
+4. PUT /equivalence-requests/{request_id}/attachments/{attachment_id}/corrections avec les matières complètes confirmées, même sans changement.
+
+```json
+{"subjects":[{"subject":"Algorithmique 1","grade_out_of_20":14.5,"credits":5,"hours":42}]}
+```
+
+5. GET /equivalences/{key} avec le même identifiant de dossier, puis les opérations comparison et report. Les matières saisies manuellement ont priorité si présentes. Sinon, les lignes sont dérivées du relevé corrigé sans dupliquer les données. Les descriptifs PDF ne sont pas associés automatiquement. Utiliser details par identifiant pour ajouter les contenus et compétences.

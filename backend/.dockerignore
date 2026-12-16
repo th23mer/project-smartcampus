@@ -13,3 +13,5 @@ htmlcov/
 !.env.example
 Dockerfile
 .dockerignore
+
+.private/

@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from fastapi import APIRouter, Depends, Header
 from fastapi.responses import PlainTextResponse
@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.equivalence_documents import AttachmentCorrections, _owned_attachment
 from app.core.db import get_session
 from app.core.errors import AppError, ErrorCode
 from app.core.security import CurrentUserDep
@@ -87,7 +88,27 @@ async def owned(session, user, key):
             .order_by(EquivalenceItem.id)
         )
     ).all()
+    # SA-70 historique : les corrections du relevé restent la source de vérité.
+    if not items and req.transcript_attachment_id:
+        attachment, _ = await _owned_attachment(session, key, req.transcript_attachment_id, user.id)
+        if attachment.attachment_type == "grade_transcript":
+            items = corrected_items(attachment)
     return req, items
+
+
+def corrected_items(attachment):
+    corrections = AttachmentCorrections.model_validate(attachment.equivalence_corrections or {})
+    return [
+        EquivalenceItem(
+            id=uuid5(attachment.id, f"{index}:{subject.subject}"),
+            equivalence_request_id=attachment.equivalence_request_id,
+            origin_subject_label=subject.subject,
+            origin_hours=subject.hours,
+            origin_credits=subject.credits,
+            origin_grade=subject.grade_out_of_20,
+        )
+        for index, subject in enumerate(corrections.subjects)
+    ]
 
 
 @router.post("", status_code=201)
@@ -122,7 +143,13 @@ async def read(key: UUID, user: CurrentUserDep, session: Session):
         origin_institution_name=req.origin_institution_name,
         origin_programme_label=req.origin_programme_label,
         items=[
-            dict(id=i.id, **Origin.model_validate(i, from_attributes=True).model_dump())
+            dict(
+                id=i.id,
+                origin_subject_label=i.origin_subject_label,
+                origin_grade=i.origin_grade,
+                origin_credits=i.origin_credits,
+                origin_hours=i.origin_hours,
+            )
             for i in items
         ],
     )
@@ -140,6 +167,11 @@ async def comparison(
 ):
     """Compléments par matière du dossier. Aucun changement de décision."""
     req, items = await owned(session, user, key)
+    if not items:
+        raise AppError(
+            ErrorCode.CONFLICT,
+            message="Confirmez les matières du relevé via PUT /corrections avant la comparaison.",
+        )
     rows = await targets(session, req.target_curriculum_id, req.target_level)
     details = details or {}
     if details.keys() - {i.id for i in items}:

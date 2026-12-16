@@ -235,6 +235,7 @@ class CandidateAttachment(UUIDPrimaryKey, Timestamps, Base):
     supersedes_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("candidate_attachment.id", ondelete="SET NULL")
     )
+    equivalence_corrections: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     deleted_at: Mapped[TZNull]
     uploaded_by: Mapped[uuid.UUID] = fk("user_account.id", nullable=False)
 

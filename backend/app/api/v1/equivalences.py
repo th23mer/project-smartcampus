@@ -17,6 +17,7 @@ from app.models.process import EquivalenceItem, EquivalenceRequest
 from app.services import candidate_profile
 from app.services.catalogue.curricula import get_programme_curricula
 from app.services.catalogue.programmes import get_official_programme, today_tunis
+from app.services.equivalence_matching import compare
 
 router = APIRouter(prefix="/equivalences", tags=["Équivalences"])
 Session = Annotated[AsyncSession, Depends(get_session)]
@@ -123,4 +124,54 @@ async def read(key: UUID, user: CurrentUserDep, session: Session):
             dict(id=i.id, **Origin.model_validate(i, from_attributes=True).model_dump())
             for i in items
         ],
+    )
+
+
+class Details(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str = Field(default="", max_length=1500)
+    skills: str = Field(default="", max_length=1500)
+
+
+@router.post("/{key}/comparison")
+async def comparison(
+    key: UUID, user: CurrentUserDep, session: Session, details: dict[UUID, Details] | None = None
+):
+    """Compléments facultatifs par identifiant de matière du dossier. Aucun changement de décision."""
+    req, items = await owned(session, user, key)
+    rows = await targets(session, req.target_curriculum_id, req.target_level)
+    details = details or {}
+    if details.keys() - {i.id for i in items}:
+        raise AppError(ErrorCode.VALIDATION_ERROR, message="Matière étrangère au dossier.")
+    origin = [
+        dict(
+            id=str(i.id),
+            name=i.origin_subject_label,
+            credits=i.origin_credits,
+            hours=i.origin_hours,
+            **details.get(i.id, Details()).model_dump(),
+        )
+        for i in items
+    ]
+    official = [
+        dict(
+            id=str(row.id),
+            name=s.name_fr,
+            content=s.description_fr,
+            skills=s.learning_outcomes_fr,
+            hours=row.hours_total,
+            credits=row.ects_credits,
+        )
+        for row, s in rows
+    ]
+    try:
+        result = compare(origin, official)
+    except ValueError as exc:
+        raise AppError(ErrorCode.VALIDATION_ERROR, message=str(exc)) from exc
+    labels = {item["id"]: item["name"] for item in origin}
+    for line, (_, subject) in zip(result["lines"], rows, strict=True):
+        line["subject_id"] = subject.id
+        line["origin_label"] = labels.get(line["origin"])
+    return dict(
+        request_id=key, curriculum_id=req.target_curriculum_id, level=req.target_level, **result
     )

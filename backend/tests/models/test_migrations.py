@@ -10,7 +10,7 @@ from tests.models.conftest import run_alembic
 
 pytestmark = pytest.mark.db
 
-HEAD = "0006_refresh_token"  # SA-28 : jetons de renouvellement (23/11)
+HEAD = "0007_agent_feedback"  # ADR-07 : route, suggested_actions, consentement model_improvement (16/12)
 VIEWS = {"v_searchable_chunk", "v_document_index_state", "v_pending_validation"}
 
 

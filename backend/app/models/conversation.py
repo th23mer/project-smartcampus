@@ -173,6 +173,11 @@ class Message(UUIDPrimaryKey, Timestamps, Base):
     tokens_in: Mapped[int | None] = mapped_column(Integer)
     tokens_out: Mapped[int | None] = mapped_column(Integer)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
+    #: ADR-07 : chemin suivi (part des tours sans LLM) et boutons proposés avec la réponse.
+    route: Mapped[StrNull]
+    suggested_actions: Mapped[list[Any]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages", lazy="raise")
 
@@ -188,6 +193,7 @@ class Message(UUIDPrimaryKey, Timestamps, Base):
         CheckConstraint("language_confidence BETWEEN 0 AND 1", name="language_confidence"),
         enum_check_null("grounding", enums.GROUNDING),
         enum_check_null("finish_reason", enums.FINISH_REASON),
+        enum_check_null("route", enums.MESSAGE_ROUTE),
         CheckConstraint("tokens_in >= 0", name="tokens_in"),
         CheckConstraint("tokens_out >= 0", name="tokens_out"),
         CheckConstraint("latency_ms >= 0", name="latency_ms"),

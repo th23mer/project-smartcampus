@@ -956,6 +956,7 @@ dependencies = [
     { name = "asyncpg" },
     { name = "chromadb-client" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "minio" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
@@ -969,7 +970,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
@@ -983,6 +983,7 @@ requires-dist = [
     { name = "asyncpg", specifier = "==0.32.0" },
     { name = "chromadb-client", specifier = "==1.5.9" },
     { name = "fastapi", specifier = "==0.163.1" },
+    { name = "httpx", specifier = "==0.28.1" },
     { name = "minio", specifier = "==7.2.20" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.9" },
     { name = "pydantic", specifier = "==2.14.3" },
@@ -996,7 +997,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx", specifier = "==0.28.1" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.5.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },

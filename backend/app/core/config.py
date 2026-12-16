@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field, SecretStr, computed_field, field_validator
+from pydantic import Field, HttpUrl, SecretStr, computed_field, field_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -44,7 +44,11 @@ class _YamlSource(PydanticBaseSettingsSource):
 
     def __call__(self) -> dict[str, Any]:
         data = load_yaml_config("app")
-        return {key: value for key, value in data.items() if key in self.settings_cls.model_fields}
+        return {
+            key: value
+            for key, value in data.items()
+            if key in self.settings_cls.model_fields and key != "llm_api_key"
+        }
 
 
 class Settings(BaseSettings):
@@ -66,6 +70,13 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     log_level: str = "INFO"
     log_json: bool = True
+
+    # --- LLM ---
+    llm_probe_enabled: bool = False
+    llm_base_url: HttpUrl | None = None
+    llm_model: str | None = None
+    llm_api_key: SecretStr | None = None
+    llm_timeout_s: float = Field(default=20, gt=0, allow_inf_nan=False)
 
     # --- Base de données (secrets : uniquement par l'environnement) ---
     #: URL async de l'application, ex. postgresql+asyncpg://user:***@hote:5432/base

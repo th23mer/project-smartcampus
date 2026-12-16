@@ -22,6 +22,7 @@ class EchoResponder:
         self.contexts: list[list[dict[str, str]]] = []
 
     async def reply(self, session, caller, conversation, user_message, context):
+        assert not session.in_transaction()
         self.contexts.append(context)
         return AssistantReply(text=f"Écho : {user_message.content}", reply_language="fr")
 
@@ -50,9 +51,13 @@ async def test_historique_et_contexte(api, echo):
         ("user", "Quelle formation ?"),
         ("assistant", "Écho : Quelle formation ?"),
     ]
-    # Le contexte transmis à l'agent contient l'historique, dans l'ordre, avec le message courant.
-    assert echo.contexts[-1][-1] == {"role": "user", "content": "Quelle formation ?"}
-    assert len(echo.contexts[-1]) == 3
+    assert echo.contexts == [
+        [],
+        [
+            {"role": "user", "content": "J'aime la programmation"},
+            {"role": "assistant", "content": "Écho : J'aime la programmation"},
+        ],
+    ]
     conversation = (await api.get(f"/conversations/{conv}")).json()
     assert conversation["message_count"] == 4 and conversation["owner_type"] == "visitor"
 
@@ -65,6 +70,10 @@ async def test_contexte_borne_aux_20_derniers(api, db_session, echo):
     assert len(context) == 20
     assert context[0] == {"role": "user", "content": "message 2"}
     assert context[-1] == {"role": "assistant", "content": "Écho : message 11"}
+    assert await memory_context(db_session, uuid.UUID(conv), 2, before_seq=5) == [
+        {"role": "user", "content": "message 1"},
+        {"role": "assistant", "content": "Écho : message 1"},
+    ]
 
 
 async def test_pagination_par_curseur(api, echo):
@@ -105,6 +114,25 @@ async def test_validation_du_texte(api):
     assert (await send(api, conv, "   ")).status_code == 422
     assert (await send(api, conv, "x" * 2001)).status_code == 422
     assert (await api.get("/visitor-sessions/current")).json()["quota"]["messages_used"] == 0
+
+
+async def test_reessai_sans_reponse_ecarte_les_messages_posterieurs(api, echo):
+    _, conv = await visitor_with_messages(api, ())
+    assert (await send(api, conv, "première question")).status_code == 200
+    cid = str(uuid.uuid4())
+    chat.set_chat_responder(chat.UnavailableResponder())
+    failed = await send(api, conv, "question à rejouer", client_message_id=cid)
+    assert failed.status_code == 503
+
+    chat.set_chat_responder(echo)
+    assert (await send(api, conv, "question suivante")).status_code == 200
+    retried = await send(api, conv, "question à rejouer", client_message_id=cid)
+    assert retried.status_code == 200, retried.text
+    assert retried.json()["quota"]["messages_used"] == 3
+    assert echo.contexts[-1] == [
+        {"role": "user", "content": "première question"},
+        {"role": "assistant", "content": "Écho : première question"},
+    ]
 
 
 async def test_sans_llm_secours_deterministe_et_message_conserve(api):

@@ -177,21 +177,25 @@ async def list_messages(
 
 
 async def memory_context(
-    session: AsyncSession, conversation_id: uuid.UUID, max_messages: int
+    session: AsyncSession,
+    conversation_id: uuid.UUID,
+    max_messages: int,
+    *,
+    before_seq: int | None = None,
 ) -> list[dict[str, str]]:
-    """Mémoire de travail transmise au LLM (E4, SA-37) : N derniers messages utilisateur et
-    assistant, en ordre chronologique. Les messages d'outil restent dans le journal."""
+    """Renvoie les N derniers messages utilisateur et assistant en ordre chronologique.
+
+    Si `before_seq` est fourni, seuls les messages strictement antérieurs sont retenus.
+    """
+    query = select(Message.role, Message.content).where(
+        Message.conversation_id == conversation_id,
+        Message.role.in_(("user", "assistant")),
+        Message.content.is_not(None),
+    )
+    if before_seq is not None:
+        query = query.where(Message.seq < before_seq)
     rows = list(
-        await session.execute(
-            select(Message.role, Message.content)
-            .where(
-                Message.conversation_id == conversation_id,
-                Message.role.in_(("user", "assistant")),
-                Message.content.is_not(None),
-            )
-            .order_by(Message.seq.desc())
-            .limit(max_messages)
-        )
+        await session.execute(query.order_by(Message.seq.desc()).limit(max_messages))
     )
     rows.reverse()
     return [{"role": r.role, "content": r.content} for r in rows]

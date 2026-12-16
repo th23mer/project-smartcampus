@@ -5,6 +5,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -137,7 +138,7 @@ class Details(BaseModel):
 async def comparison(
     key: UUID, user: CurrentUserDep, session: Session, details: dict[UUID, Details] | None = None
 ):
-    """Compléments facultatifs par identifiant de matière du dossier. Aucun changement de décision."""
+    """Compléments par matière du dossier. Aucun changement de décision."""
     req, items = await owned(session, user, key)
     rows = await targets(session, req.target_curriculum_id, req.target_level)
     details = details or {}
@@ -175,3 +176,31 @@ async def comparison(
     return dict(
         request_id=key, curriculum_id=req.target_curriculum_id, level=req.target_level, **result
     )
+
+
+@router.post("/{key}/report", response_class=PlainTextResponse)
+async def report(
+    key: UUID, user: CurrentUserDep, session: Session, details: dict[UUID, Details] | None = None
+):
+    """Rapport texte indicatif. Seul un responsable habilité peut décider."""
+    result = await comparison(key, user, session, details)
+    lines = [
+        f"Dossier {key} — pré-analyse indicative",
+        f"Cursus {result['curriculum_id']} • année {result['level']}",
+        f"Taux de correspondance {result['rate']} %",
+        "",
+    ]
+    for row in result["lines"]:
+        lines.append(
+            f"{row['name']} ← {row['origin_label'] or 'aucune correspondance'}"
+            f" | {row['verdict']} | {row['score']:.1%}"
+        )
+        lines.append(", ".join(f"{k} {v:.1%}" for k, v in row["criteria"].items()))
+    lines.extend(
+        [
+            "Matières manquantes : " + (", ".join(result["missing"]) or "aucune"),
+            "Vérifier les contenus, les crédits et les justificatifs avant toute décision.",
+            "Avis motivé du responsable : ____________________",
+        ]
+    )
+    return "\n".join(lines)

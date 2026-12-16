@@ -9,7 +9,7 @@ from app.tools.search_catalogue import SearchCatalogueInput
 async def discover(session, profile):
     queries = list(dict.fromkeys(s.strip()[:200] for s in profile.interests if s.strip()))[:8]
     if profile.goals:
-        queries.extend(w for w in profile.goals.split() if len(w) > 3 and w not in queries)
+        queries.extend(w[:200] for w in profile.goals.split() if len(w) > 3 and w not in queries)
     found = {}
     for term in queries[:10]:
         hits = await TOOLS["search_catalogue"](session, SearchCatalogueInput(query=term))

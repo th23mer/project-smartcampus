@@ -8,7 +8,9 @@ from math import isfinite
 def words(value):
     raw = unicodedata.normalize("NFKD", value.casefold())
     clean = "".join(c for c in raw if not unicodedata.combining(c))
-    return set(re.findall(r"[\w+#]+", clean)) - set(["le", "la", "les", "des", "de", "du", "et", "en", "a", "au"])
+    return set(re.findall(r"[\w+#]+", clean)) - set(
+        ["le", "la", "les", "des", "de", "du", "et", "en", "a", "au"]
+    )
 
 
 def pair(src, dst):

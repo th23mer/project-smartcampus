@@ -111,7 +111,7 @@ async def test_configured_chat_responder(monkeypatch, history, status):
     monkeypatch.setattr(
         chat, "AsyncClient", lambda: httpx.AsyncClient(transport=httpx.MockTransport(provider))
     )
-    responder = chat.get_chat_responder(settings)
+    responder = chat.LLMResponder(settings)  # répondeur historique (SA-36), hors graphe
     async with AsyncSession() as session:
         if status == 200:
             reply = await responder.reply(session, ChatCaller(), Conversation(), message, history)

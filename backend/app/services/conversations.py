@@ -29,6 +29,7 @@ from app.core.pagination import CursorMeta, CursorPage, CursorParams, Page, Page
 from app.core.security import CurrentUser
 from app.models import Conversation, Message, VisitorSession
 from app.schemas.conversations import (
+    ActionContent,
     ChatMessageCreate,
     ConversationCreate,
     ConversationOut,
@@ -85,6 +86,8 @@ def message_out(msg: Message) -> MessageOut:
         audio_expires_at=msg.audio_purge_at,
         citations=list(msg.sources or []),
         finish_reason=msg.finish_reason,
+        route=msg.route,
+        suggested_actions=list(msg.suggested_actions or []),
         created_at=msg.created_at,
     )
 
@@ -206,6 +209,36 @@ class StoredUserMessage:
     quota: Quota | None
     #: Vrai si le même `client_message_id` avait déjà été enregistré (réessai du front).
     replayed: bool
+    #: Bouton cliqué (tel qu'enregistré dans le dernier message assistant), sinon `None`.
+    action: dict[str, Any] | None = None
+
+
+async def last_suggested_action(
+    session: AsyncSession, conversation_id: uuid.UUID, action_id: str
+) -> dict[str, Any] | None:
+    """Action `action_id` du **dernier** message assistant de la conversation, sinon `None`."""
+    actions = await session.scalar(
+        select(Message.suggested_actions)
+        .where(Message.conversation_id == conversation_id, Message.role == "assistant")
+        .order_by(Message.seq.desc())
+        .limit(1)
+    )
+    for item in actions or []:
+        if isinstance(item, dict) and item.get("id") == action_id:
+            return item
+    return None
+
+
+def _forged_action(action_id: str) -> AppError:
+    return AppError(
+        ErrorCode.CONFLICT,
+        message="Ce bouton n'est plus proposé dans la conversation.",
+        details={
+            "field": "content.action_id",
+            "reason": "action_not_offered",
+            "action_id": action_id,
+        },
+    )
 
 
 async def store_user_message(
@@ -215,7 +248,13 @@ async def store_user_message(
     conversation_id: uuid.UUID,
     payload: ChatMessageCreate,
 ) -> StoredUserMessage:
-    """Enregistre le message de l'utilisateur et compte le quota, en une seule transaction."""
+    """Enregistre le message de l'utilisateur et compte le quota, en une seule transaction.
+
+    Clic sur un bouton (`content.type = "action"`) : l'action doit figurer dans le dernier
+    message assistant (sinon 409 `CONFLICT`) ; son libellé devient le texte du message.
+    """
+    if isinstance(payload.content, ActionContent):
+        return await _store_action_message(session, settings, caller, conversation_id, payload)
     text = payload.content.text
     if not text.strip():
         raise AppError(
@@ -264,6 +303,48 @@ async def store_user_message(
     )
     await session.commit()
     return StoredUserMessage(conv, msg, quota, replayed=False)
+
+
+async def _store_action_message(
+    session: AsyncSession,
+    settings: Settings,
+    caller: ChatCaller,
+    conversation_id: uuid.UUID,
+    payload: ChatMessageCreate,
+) -> StoredUserMessage:
+    assert isinstance(payload.content, ActionContent)
+    action_id = payload.content.action_id
+    conv = await get_owned(session, caller, conversation_id, lock=True)
+    now = now_utc()
+    action = await last_suggested_action(session, conv.id, action_id)
+    existing = await session.scalar(
+        select(Message).where(
+            Message.conversation_id == conv.id,
+            Message.client_message_id == payload.client_message_id,
+        )
+    )
+    if existing is not None:  # réessai : l'action a pu être remplacée par la réponse suivante
+        quota = visitors.quota_of(caller.visitor, settings, now) if caller.visitor else None
+        return StoredUserMessage(conv, existing, quota, replayed=True, action=action)
+    if action is None:
+        raise _forged_action(action_id)
+    if conv.status != "open":
+        raise AppError(ErrorCode.CONVERSATION_CLOSED)
+    quota = None
+    if caller.is_visitor:
+        assert caller.visitor is not None
+        quota = await visitors.consume_quota(session, settings, caller.visitor, now)
+    msg = await append_message(
+        session,
+        conv,
+        role="user",
+        content=str(action.get("label") or action.get("type") or action_id),
+        now=now,
+        client_message_id=payload.client_message_id,
+        detected_language=payload.language_hint,
+    )
+    await session.commit()
+    return StoredUserMessage(conv, msg, quota, replayed=False, action=action)
 
 
 async def append_message(

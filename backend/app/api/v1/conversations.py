@@ -141,7 +141,8 @@ async def list_messages(
         **NOT_FOUND,
         409: {
             "model": ErrorResponse,
-            "description": "Codes : CONVERSATION_CLOSED, IDEMPOTENCY_KEY_CONFLICT",
+            "description": "Codes : CONVERSATION_CLOSED, IDEMPOTENCY_KEY_CONFLICT, CONFLICT "
+            "(bouton absent du dernier message assistant)",
         },
         429: {"model": ErrorResponse, "description": "Codes : VISITOR_QUOTA_EXCEEDED"},
         503: {"model": ErrorResponse, "description": "Codes : LLM_UNAVAILABLE (+ secours)"},
@@ -173,7 +174,13 @@ async def post_message(
         session, conv.id, settings.memory_context_messages, before_seq=stored.message.seq
     )
     await session.commit()
-    reply = await get_chat_responder(settings).reply(session, caller, conv, stored.message, context)
+    responder = get_chat_responder(settings)
+    if stored.action is not None:  # clic sur un bouton (ADR-07) : action vérifiée et enregistrée
+        reply = await responder.reply(
+            session, caller, conv, stored.message, context, action=stored.action
+        )
+    else:
+        reply = await responder.reply(session, caller, conv, stored.message, context)
 
     conv = await svc.get_owned(session, caller, conversation_id, lock=True)
     assistant = await svc.append_message(
@@ -191,6 +198,8 @@ async def post_message(
         tokens_in=reply.tokens_in,
         tokens_out=reply.tokens_out,
         latency_ms=reply.latency_ms,
+        route=reply.route,
+        suggested_actions=reply.suggested_actions,
     )
     await session.commit()
     return ChatReply(

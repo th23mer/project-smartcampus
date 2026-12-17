@@ -34,7 +34,6 @@ StaffDep = Annotated[
         require_roles(
             Role.IIT_ACADEMIC_LEAD,
             Role.ISB_ACADEMIC_LEAD,
-            Role.INTERVIEW_LEAD,
             Role.DIRECTION,
             Role.PLATFORM_ADMIN,
         )

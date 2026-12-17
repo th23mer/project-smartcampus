@@ -159,6 +159,11 @@ class Settings(BaseSettings):
     #: Mémoire de travail transmise à l'agent : N derniers messages de la conversation.
     memory_context_messages: int = Field(default=20, gt=0)
     message_max_chars: int = Field(default=2000, gt=0)
+    # --- Agent unique + scénarios guidés (ADR-07) ---
+    #: Passages au plus dans la boucle agent ⇄ outils pour un même tour.
+    agent_max_steps: int = Field(default=5, gt=0)
+    #: Délai total de la boucle de l'agent pour un tour (SA-5 §3.4 : 45 s au total).
+    agent_timeout_s: float = Field(default=45, gt=0, allow_inf_nan=False)
     #: Durée de validité d'une offre de rattachement (SA-29).
     attach_offer_ttl_min: int = Field(default=30, gt=0)
 

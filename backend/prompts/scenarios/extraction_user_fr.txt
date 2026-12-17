@@ -1,0 +1,6 @@
+Question posée : {question}
+
+Valeurs possibles :
+{options}
+
+Réponse du candidat : {answer}

@@ -21,3 +21,7 @@ db_max_overflow: 10
 db_echo: false
 # Délai max (secondes) de la vérification de la base dans /health/ready.
 db_ready_timeout_s: 2.0
+
+# Agent unique + scénarios guidés (ADR-07) : limites de la boucle agent ⇄ outils.
+agent_max_steps: 5
+agent_timeout_s: 45

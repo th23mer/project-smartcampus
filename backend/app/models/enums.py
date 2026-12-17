@@ -98,7 +98,8 @@ CONVERSATION_ATTACHMENT_STATUS = (
 )
 CHANNEL = ("text", "audio", "mixed")
 MESSAGE_ROLE = ("user", "assistant", "tool")
-#: Chemin suivi pour produire une réponse (ADR-07) : sans LLM (action, scenario_code, intent) ou avec.
+#: Chemin suivi pour produire une réponse (ADR-07) : sans LLM (action, scenario_code, intent)
+#: ou avec (scenario_llm, agent) ; fallback = réponse fixe.
 MESSAGE_ROUTE = ("action", "scenario_code", "scenario_llm", "intent", "agent", "fallback")
 GROUNDING = ("grounded", "partial", "no_official_source", "not_applicable")
 FINISH_REASON = (

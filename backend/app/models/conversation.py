@@ -175,9 +175,7 @@ class Message(UUIDPrimaryKey, Timestamps, Base):
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     #: ADR-07 : chemin suivi (part des tours sans LLM) et boutons proposés avec la réponse.
     route: Mapped[StrNull]
-    suggested_actions: Mapped[list[Any]] = mapped_column(
-        JSONB, server_default=text("'[]'::jsonb")
-    )
+    suggested_actions: Mapped[list[Any]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages", lazy="raise")
 

@@ -11,14 +11,23 @@
  * Cas gérés : session expirée (410) ou conversation introuvable (404, p. ex. après une
  * connexion sans rattachement) → nouvelle session / conversation et un seul nouvel essai ;
  * LLM indisponible (503) → secours déterministe affiché, le message reste enregistré.
+ *
+ * Actions proposées (ADR-07) : un clic envoie `content: {type: "action", action_id, payload}`
+ * sur la même route, avec son propre `client_message_id` (même idempotence que le texte).
  */
 import { api } from "@/lib/api/client";
-import type { ChatMessage, Fallback, Quota, SendTextMessageRequest } from "@/lib/api/chat-types";
+import type {
+  ChatMessage,
+  Fallback,
+  Quota,
+  SendMessageRequest,
+  SuggestedAction,
+} from "@/lib/api/chat-types";
 import { ApiError } from "@/lib/api/errors";
 import { consumeChatStream, initialTurnState, type ChatTurnState, type StreamChatOptions } from "@/lib/api/sse";
 import { getAccessToken } from "@/lib/auth/token";
 import { newUuid } from "@/lib/auth/session";
-import { createMockChatStream } from "./mock-stream";
+import { createMockActionStream, createMockChatStream } from "./mock-stream";
 
 export const chatUsesMock = process.env.NEXT_PUBLIC_CHAT_MOCK === "true";
 
@@ -43,6 +52,11 @@ export function resetChat(): void {
   ctx.conversationId = null;
   ctx.owner = null;
   ctx.visitorReady = false;
+}
+
+/** Conversation courante (null avant le premier message). */
+export function currentConversationId(): string | null {
+  return ctx.conversationId;
 }
 
 async function ensureConversation(): Promise<string> {
@@ -87,7 +101,7 @@ function fallbackOf(err: ApiError): Fallback | null {
   return fb && typeof fb === "object" ? (fb as Fallback) : null;
 }
 
-async function postMessage(body: SendTextMessageRequest, options: StreamChatOptions): Promise<ChatTurnState> {
+async function postMessage(body: SendMessageRequest, options: StreamChatOptions): Promise<ChatTurnState> {
   const conversationId = await ensureConversation();
   const response = await api.raw(`/conversations/${encodeURIComponent(conversationId)}/messages`, {
     method: "POST",
@@ -113,20 +127,14 @@ async function visitorQuota(): Promise<Quota | null> {
   }
 }
 
-/** Envoie un message texte et renvoie l'état final du tour. */
-export async function sendChatMessage(text: string, options: StreamChatOptions = {}): Promise<ChatTurnState> {
-  if (chatUsesMock) return consumeChatStream(createMockChatStream(text), options);
-  const body: SendTextMessageRequest = {
-    client_message_id: newUuid(),
-    content: { type: "text", text },
-    language_hint: null,
-  };
+async function sendBody(body: SendMessageRequest, options: StreamChatOptions): Promise<ChatTurnState> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await postMessage(body, options);
     } catch (err) {
       if (!(err instanceof ApiError)) throw err;
-      if (attempt === 0 && RESTART_CODES.has(err.code)) {
+      // Une action appartient à sa conversation : pas de nouvelle conversation pour elle.
+      if (attempt === 0 && RESTART_CODES.has(err.code) && body.content.type === "text") {
         resetChat();
         continue;
       }
@@ -137,4 +145,30 @@ export async function sendChatMessage(text: string, options: StreamChatOptions =
       throw err;
     }
   }
+}
+
+/** Envoie un message texte et renvoie l'état final du tour. */
+export async function sendChatMessage(text: string, options: StreamChatOptions = {}): Promise<ChatTurnState> {
+  if (chatUsesMock) return consumeChatStream(createMockChatStream(text), options);
+  return sendBody(
+    { client_message_id: newUuid(), content: { type: "text", text }, language_hint: null },
+    options,
+  );
+}
+
+/** Envoie le clic sur une action proposée (identifiant obligatoire). */
+export async function sendChatAction(
+  action: SuggestedAction,
+  options: StreamChatOptions = {},
+): Promise<ChatTurnState> {
+  if (!action.id) throw new Error("Action sans identifiant : impossible de l'envoyer.");
+  if (chatUsesMock) return consumeChatStream(createMockActionStream(action), options);
+  return sendBody(
+    {
+      client_message_id: newUuid(),
+      content: { type: "action", action_id: action.id, payload: action.payload ?? {} },
+      language_hint: null,
+    },
+    options,
+  );
 }

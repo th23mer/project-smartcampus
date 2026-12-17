@@ -2,7 +2,8 @@
 
 /**
  * Composant de conversation : bulles, puces d'outils, cartes sources (F1),
- * secours déterministe, zone de saisie et bouton micro (désactivé pour l'instant).
+ * secours déterministe, actions proposées (seules celles de la dernière réponse sont actives),
+ * retours 👍/👎, zone de saisie et bouton micro (désactivé pour l'instant).
  * Branché sur l'API (session visiteur + conversation, E3) ; faux flux local si
  * `NEXT_PUBLIC_CHAT_MOCK=true`.
  */
@@ -13,18 +14,24 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { SourceCard } from "./source-card";
+import { FeedbackBar } from "./feedback-bar";
 import type { SuggestedAction, ToolCall } from "@/lib/api/chat-types";
 import { initialTurnState, type ChatTurnState } from "@/lib/api/sse";
 import { ApiError, apiErrorFromException, userMessage } from "@/lib/api/errors";
-import { chatUsesMock, sendChatMessage } from "@/lib/chat/transport";
+import { chatUsesMock, currentConversationId, sendChatAction, sendChatMessage } from "@/lib/chat/transport";
+import { LINK_ACTIONS, actionMode, confirmationText } from "@/lib/chat/actions";
 import { cn } from "@/lib/utils";
 import { isDev } from "@/lib/config";
 
 interface Turn {
   key: number;
   userText: string;
+  /** Présente si le tour vient d'un clic sur une action proposée. */
+  action?: SuggestedAction;
   state: ChatTurnState;
 }
+
+type ChatInput = { kind: "text"; text: string } | { kind: "action"; action: SuggestedAction };
 
 const SUGGESTIONS = [
   "slm, 9adech el frais mta3 licence génie logiciel ?",
@@ -51,24 +58,56 @@ function ToolChip({ call }: { call: ToolCall }) {
   );
 }
 
-/** Action proposée : « créer un compte » est active, les autres arrivent avec E4 / E5. */
-function ActionButton({ action }: { action: SuggestedAction }) {
-  if (action.type === "create_account") {
+/** Action proposée : lien (créer un compte) ou envoi au chat ; dernière réponse seulement. */
+function ActionButton({
+  action,
+  isLast,
+  busy,
+  onAction,
+}: {
+  action: SuggestedAction;
+  isLast: boolean;
+  busy: boolean;
+  onAction: (action: SuggestedAction) => void;
+}) {
+  const mode = actionMode(action, { isLast, busy });
+  if (mode === "link") {
     return (
       <Button asChild size="sm" variant="outline" className="h-7 text-xs">
-        <Link href="/inscription">{action.label}</Link>
+        <Link href={LINK_ACTIONS[action.type]}>{action.label}</Link>
       </Button>
     );
   }
   return (
-    <Button size="sm" variant="outline" className="h-7 text-xs" disabled title="Bientôt disponible">
+    <Button
+      size="sm"
+      variant="outline"
+      className="h-7 text-xs"
+      disabled={mode === "disabled"}
+      title={mode === "disabled" && !isLast ? "Action d'une réponse précédente" : undefined}
+      onClick={() => {
+        const question = confirmationText(action);
+        if (question && !window.confirm(question)) return;
+        onAction(action);
+      }}
+    >
       {action.label}
     </Button>
   );
 }
 
-function AssistantTurn({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
+interface AssistantTurnProps {
+  turn: Turn;
+  isLast: boolean;
+  busy: boolean;
+  onRetry: () => void;
+  onAction: (action: SuggestedAction) => void;
+}
+
+function AssistantTurn({ turn, isLast, busy, onRetry, onAction }: AssistantTurnProps) {
   const { state } = turn;
+  const answer = state.assistantMessage;
+  const conversationId = answer?.conversation_id ?? currentConversationId();
   const streaming = state.status === "streaming";
   return (
     <div className="flex flex-col items-start gap-2">
@@ -118,7 +157,7 @@ function AssistantTurn({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
           {state.fallback.suggested_actions.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {state.fallback.suggested_actions.map((a) => (
-                <ActionButton key={a.type} action={a} />
+                <ActionButton key={a.id ?? a.type} action={a} isLast={isLast} busy={busy} onAction={onAction} />
               ))}
             </div>
           )}
@@ -140,12 +179,16 @@ function AssistantTurn({ turn, onRetry }: { turn: Turn; onRetry: () => void }) {
         </div>
       )}
 
-      {state.assistantMessage?.suggested_actions && state.assistantMessage.suggested_actions.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {state.assistantMessage.suggested_actions.map((a) => (
-            <ActionButton key={a.type} action={a} />
+      {answer?.suggested_actions && answer.suggested_actions.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" aria-label="Actions proposées">
+          {answer.suggested_actions.map((a) => (
+            <ActionButton key={a.id ?? a.type} action={a} isLast={isLast} busy={busy} onAction={onAction} />
           ))}
         </div>
+      )}
+
+      {state.status === "completed" && answer?.id && conversationId && (
+        <FeedbackBar conversationId={conversationId} messageId={answer.id} mock={chatUsesMock} />
       )}
     </div>
   );
@@ -167,6 +210,33 @@ export function ChatPanel({ className }: { className?: string }) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  async function send(text: string) {
+    return submit({ kind: "text", text });
+  }
+
+  async function submit(input: ChatInput) {
+    const clean = input.kind === "text" ? input.text.trim().slice(0, MAX_LEN) : input.action.label;
+    if (!clean || busy) return;
+    const key = ++keyRef.current;
+    const update = (state: ChatTurnState) =>
+      setTurns((prev) => prev.map((t) => (t.key === key ? { ...t, state } : t)));
+
+    const action = input.kind === "action" ? input.action : undefined;
+    setTurns((prev) => [...prev, { key, userText: clean, action, state: initialTurnState }]);
+    if (input.kind === "text") setInput("");
+    setBusy(true);
+    abortRef.current = new AbortController();
+    try {
+      const options = { signal: abortRef.current.signal, onEvent: (_ev: unknown, state: ChatTurnState) => update(state) };
+      const final = action ? await sendChatAction(action, options) : await sendChatMessage(clean, options);
+      update(final);
+    } catch (err) {
+      update({ ...initialTurnState, status: "error", error: apiErrorFromException(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // Dev uniquement : `?demo=<message>` envoie un message au chargement (captures, démos).
   // Le minuteur annulé au démontage évite un double envoi en mode strict de React.
   useEffect(() => {
@@ -177,30 +247,6 @@ export function ChatPanel({ className }: { className?: string }) {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  async function send(text: string) {
-    const clean = text.trim().slice(0, MAX_LEN);
-    if (!clean || busy) return;
-    const key = ++keyRef.current;
-    const update = (state: ChatTurnState) =>
-      setTurns((prev) => prev.map((t) => (t.key === key ? { ...t, state } : t)));
-
-    setTurns((prev) => [...prev, { key, userText: clean, state: initialTurnState }]);
-    setInput("");
-    setBusy(true);
-    abortRef.current = new AbortController();
-    try {
-      const final = await sendChatMessage(clean, {
-        signal: abortRef.current.signal,
-        onEvent: (_ev, state) => update(state),
-      });
-      update(final);
-    } catch (err) {
-      update({ ...initialTurnState, status: "error", error: apiErrorFromException(err) });
-    } finally {
-      setBusy(false);
-    }
-  }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -258,14 +304,25 @@ export function ChatPanel({ className }: { className?: string }) {
             </div>
           </div>
         )}
-        {turns.map((t) => (
+        {turns.map((t, i) => (
           <div key={t.key} className="space-y-2">
             <div className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl rounded-se-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground">
-                {t.state.userMessage?.text ?? t.userText}
+              <div
+                className={cn(
+                  "max-w-[85%] rounded-2xl rounded-se-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground",
+                  t.action && "italic",
+                )}
+              >
+                {t.action ? t.action.label : (t.state.userMessage?.text ?? t.userText)}
               </div>
             </div>
-            <AssistantTurn turn={t} onRetry={() => void send(t.userText)} />
+            <AssistantTurn
+              turn={t}
+              isLast={i === turns.length - 1}
+              busy={busy}
+              onRetry={() => void submit(t.action ? { kind: "action", action: t.action } : { kind: "text", text: t.userText })}
+              onAction={(a) => void submit({ kind: "action", action: a })}
+            />
           </div>
         ))}
         <div ref={bottomRef} />

@@ -5,9 +5,10 @@
  * Scénarios (choisis par mots-clés dans le message) :
  * - « frais », « 9adech », « prix » → réponse sourcée avec 2 cartes sources (F1) ;
  * - « panne » → LLM indisponible : événement `fallback` puis `error` (D-E) ;
- * - sinon → réponse sans source officielle (`no_official_source`).
+ * - sinon → réponse sans source officielle (`no_official_source`) ;
+ * - clic sur une action proposée → accusé de réception simulé (`route: "action"`).
  */
-import type { ChatMessage, ChatStreamEvent, Citation, ToolCall } from "@/lib/api/chat-types";
+import type { ChatMessage, ChatStreamEvent, Citation, SuggestedAction, ToolCall } from "@/lib/api/chat-types";
 import { formatSseEvent } from "@/lib/api/sse";
 
 const CONVERSATION_ID = "00000000-0000-4000-8000-00000000c0de";
@@ -109,7 +110,7 @@ export function buildMockEvents(userText: string): ChatStreamEvent[] {
           { title: "FAQ des admissions IIT (fictive)", url: "#", kind: "faq", source: null },
         ],
         suggested_actions: [
-          { type: "contact_human", label: "Être recontacté", requires_confirmation: true, payload: {} },
+          { id: "act_fb_1", type: "contact_human", label: "Être recontacté", requires_confirmation: true, payload: {} },
         ],
       },
     });
@@ -168,8 +169,18 @@ export function buildMockEvents(userText: string): ChatStreamEvent[] {
         tool_calls: tools,
         grounding: { status: isFees ? "grounded" : "no_official_source", knowledge_gap_id: null },
         suggested_actions: isFees
-          ? [{ type: "compare_programmes", label: "Comparer avec la Prépa", requires_confirmation: false, payload: {} }]
-          : [{ type: "contact_human", label: "Parler à un conseiller", requires_confirmation: true, payload: {} }],
+          ? [
+              {
+                id: "act_cmp_1",
+                type: "compare_programmes",
+                label: "Comparer avec la Prépa",
+                requires_confirmation: false,
+                payload: { programmes: ["licence-gl", "prepa"] },
+              },
+              { id: "act_acc_1", type: "create_account", label: "Créer un compte", requires_confirmation: false, payload: {} },
+            ]
+          : [{ id: "act_hum_1", type: "contact_human", label: "Parler à un conseiller", requires_confirmation: true, payload: {} }],
+        route: isFees ? "agent" : "fallback",
         finish_reason: "completed",
         created_at: new Date().toISOString(),
       },
@@ -179,13 +190,53 @@ export function buildMockEvents(userText: string): ChatStreamEvent[] {
   return events;
 }
 
-/**
- * Renvoie un ReadableStream d'octets au format text/event-stream,
- * avec un léger délai entre les événements pour simuler le streaming.
- */
-export function createMockChatStream(userText: string, delayMs = 60): ReadableStream<Uint8Array> {
+/** Tour simulé après un clic sur une action proposée. */
+export function buildMockActionEvents(action: SuggestedAction): ChatStreamEvent[] {
+  const now = new Date().toISOString();
+  const text = `C'est noté : « ${action.label} ». (réponse simulée, l'agent réel prendra le relais)`;
+  return [
+    {
+      event: "message.accepted",
+      data: {
+        user_message: {
+          id: uuid(),
+          conversation_id: CONVERSATION_ID,
+          role: "user",
+          text: action.label,
+          created_at: now,
+        },
+      },
+    },
+    ...chunks(text).map((piece): ChatStreamEvent => ({ event: "delta", data: { text: piece } })),
+    {
+      event: "message.completed",
+      data: {
+        assistant_message: {
+          id: uuid(),
+          conversation_id: CONVERSATION_ID,
+          role: "assistant",
+          content_type: "text",
+          text,
+          language: "fr",
+          reply_language: "fr",
+          citations: [],
+          tool_calls: [],
+          grounding: { status: "not_applicable", knowledge_gap_id: null },
+          suggested_actions: [
+            { id: uuid(), type: "contact_human", label: "Parler à un conseiller", requires_confirmation: true, payload: {} },
+          ],
+          route: "action",
+          finish_reason: "completed",
+          created_at: now,
+        },
+        quota: null,
+      },
+    },
+  ];
+}
+
+function streamOf(events: ChatStreamEvent[], delayMs: number): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
-  const events = buildMockEvents(userText);
   let index = 0;
   let cancelled = false;
   return new ReadableStream<Uint8Array>({
@@ -206,4 +257,17 @@ export function createMockChatStream(userText: string, delayMs = 60): ReadableSt
       cancelled = true;
     },
   });
+}
+
+/**
+ * Renvoie un ReadableStream d'octets au format text/event-stream,
+ * avec un léger délai entre les événements pour simuler le streaming.
+ */
+export function createMockChatStream(userText: string, delayMs = 60): ReadableStream<Uint8Array> {
+  return streamOf(buildMockEvents(userText), delayMs);
+}
+
+/** Faux flux pour un clic sur une action proposée. */
+export function createMockActionStream(action: SuggestedAction, delayMs = 60): ReadableStream<Uint8Array> {
+  return streamOf(buildMockActionEvents(action), delayMs);
 }

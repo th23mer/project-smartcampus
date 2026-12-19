@@ -32,6 +32,7 @@ from app.core.db import Base
 from app.models import enums
 from app.models._common import (
     TZ,
+    CreatedAt,
     Str,
     StrNull,
     Timestamps,
@@ -190,6 +191,9 @@ class EquivalenceRequest(UUIDPrimaryKey, Timestamps, Base):
     target_level: Mapped[int] = mapped_column(SmallInteger)
     origin_institution_name: Mapped[Str]
     origin_programme_label: Mapped[Str]
+    origin_completed_years: Mapped[int | None] = mapped_column(SmallInteger)
+    #: Le candidat a relu et confirmé ses matières (jamais rempli par l'IA).
+    subjects_confirmed_at: Mapped[TZNull]
     # FK posée après la création de candidate_attachment (cycle avec
     # candidate_attachment.equivalence_request_id) : use_alter.
     transcript_attachment_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -211,6 +215,7 @@ class EquivalenceRequest(UUIDPrimaryKey, Timestamps, Base):
 
     __table_args__ = (
         CheckConstraint("target_level >= 1", name="target_level"),
+        CheckConstraint("origin_completed_years >= 0", name="origin_completed_years"),
         enum_check("status", enums.EQUIVALENCE_STATUS),
         CheckConstraint(
             "status NOT IN ('approved','partially_approved','rejected') OR decided_by IS NOT NULL",
@@ -231,23 +236,37 @@ class EquivalenceItem(UUIDPrimaryKey, Timestamps, Base):
     equivalence_request_id: Mapped[uuid.UUID] = fk(
         "equivalence_request.id", nullable=False, ondelete="CASCADE"
     )
+    position: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     origin_subject_label: Mapped[Str]
     origin_hours: Mapped[int | None] = mapped_column(Integer)
     origin_credits: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))
     origin_grade: Mapped[Decimal | None] = mapped_column(Numeric(4, 2))
+    origin_content: Mapped[StrNull]
+    origin_competencies: Mapped[StrNull]
+    origin_source: Mapped[str] = mapped_column(Text, server_default=text("'declared'"))
+    origin_attachment_id: Mapped[uuid.UUID | None] = fk(
+        "candidate_attachment.id", ondelete="SET NULL"
+    )
     ai_target_subject_id: Mapped[uuid.UUID | None] = fk("subject.id")
     ai_verdict: Mapped[StrNull]
     ai_confidence: Mapped[float | None] = mapped_column(REAL)
     ai_rationale: Mapped[StrNull]
+    #: Détail calculé par le code : critères comparés, critères manquants, alertes.
+    ai_criteria: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     decision: Mapped[str] = mapped_column(Text, server_default=text("'proposed'"))
     final_target_subject_id: Mapped[uuid.UUID | None] = fk("subject.id")
     final_verdict: Mapped[StrNull]
+    final_credits: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))
     decided_by: Mapped[uuid.UUID | None] = fk("user_account.id")
     decided_at: Mapped[TZNull]
     staff_comment: Mapped[StrNull]
 
     __table_args__ = (
         CheckConstraint("origin_grade BETWEEN 0 AND 20", name="origin_grade"),
+        CheckConstraint("origin_hours >= 0", name="origin_hours"),
+        CheckConstraint("origin_credits >= 0", name="origin_credits"),
+        enum_check("origin_source", enums.DATA_SOURCE),
+        CheckConstraint("final_credits >= 0", name="final_credits"),
         enum_check_null("ai_verdict", enums.EQUIVALENCE_VERDICT),
         CheckConstraint("ai_confidence BETWEEN 0 AND 1", name="ai_confidence"),
         enum_check("decision", enums.EQUIVALENCE_LINE_DECISION),
@@ -262,6 +281,32 @@ class EquivalenceItem(UUIDPrimaryKey, Timestamps, Base):
             postgresql_where=text("decision = 'proposed'"),
         ),
         Index(None, "equivalence_request_id"),
+        Index(None, "origin_attachment_id"),
+    )
+
+
+class EquivalenceReport(UUIDPrimaryKey, CreatedAt, Base):
+    """Rapport d'une analyse (un par analyse, jamais modifié) : le plus récent fait foi.
+
+    Son état (« à examiner », « validé », « refusé ») se déduit du statut de la demande.
+    """
+
+    __tablename__ = "equivalence_report"
+
+    equivalence_request_id: Mapped[uuid.UUID] = fk(
+        "equivalence_request.id", nullable=False, ondelete="CASCADE"
+    )
+    job_id: Mapped[uuid.UUID | None] = fk("job.id", ondelete="SET NULL")
+    indicative_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    llm_model: Mapped[Str]
+    prompt_version: Mapped[Str]
+    embedding_model: Mapped[Str]
+
+    __table_args__ = (
+        CheckConstraint("indicative_rate BETWEEN 0 AND 100", name="indicative_rate"),
+        Index(None, "equivalence_request_id", "created_at"),
+        Index(None, "job_id"),
     )
 
 

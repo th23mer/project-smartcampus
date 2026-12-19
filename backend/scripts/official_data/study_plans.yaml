@@ -1,0 +1,3332 @@
+# Données officielles IIT / ISB, relevées le 18/12/2026 sur iit.tn et isb.tn.
+# Plans d'études : intitulés exacts ; l'extrait de chaque matière est son intitulé (et ses crédits)
+# dans la source du plan. Coefficients et volumes horaires ne sont publiés nulle part.
+study_plans:
+- programme: ING-INFO
+  source:
+    url: https://iit.tn/wp-content/uploads/2026/09/Plan_Etude_GI_2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie Informatique
+  credits_published: true
+  notes:
+  - 'Semestre 5 : le plan liste ensemble le tronc commun et les modules optionnels (OP), d’où un total
+    supérieur à 30 crédits.'
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: INFO-S1-01
+      name: Mathématiques pour l’ingénieur
+      credits: 2
+    - code: INFO-S1-02
+      name: Probabilité et Statistiques
+      credits: 2
+    - code: INFO-S1-03
+      name: Système d’Exploitation
+      credits: 3
+    - code: INFO-S1-04
+      name: Transmission de données
+      credits: 2
+    - code: INFO-S1-05
+      name: Algorithmique et programmation procédurale en langage C
+      credits: 3
+    - code: INFO-S1-06
+      name: Programmation Python
+      credits: 3
+    - code: INFO-S1-07
+      name: Programmation Web 1
+      credits: 2
+    - code: INFO-S1-08
+      name: Bases de données
+      credits: 3
+    - code: INFO-S1-09
+      name: Architectures des Ordinateurs
+      credits: 2
+    - code: INFO-S1-10
+      name: Systèmes Logiques
+      credits: 2
+    - code: INFO-S1-11
+      name: Préparation à la certification DELF I
+      credits: 3
+    - code: INFO-S1-12
+      name: CE et management des entreprises
+      credits: 1
+    - code: INFO-S1-13
+      name: Comptabilité pour l’ingénieur
+      credits: 1
+    - code: INFO-S1-14
+      name: Méthodologie de recherche
+      credits: 1
+  - semester: 2
+    track: null
+    subjects:
+    - code: INFO-S2-01
+      name: Analyse numérique
+      credits: 1
+    - code: INFO-S2-02
+      name: Recherche Opérationnelle et Aide à la Décision
+      credits: 2
+    - code: INFO-S2-03
+      name: Algorithmique II et Complexité des algorithmes
+      credits: 3
+    - code: INFO-S2-04
+      name: Intelligence Artificielle
+      credits: 3
+    - code: INFO-S2-05
+      name: Techniques multimédia
+      credits: 1
+    - code: INFO-S2-06
+      name: Programmation Web 2
+      credits: 2
+    - code: INFO-S2-07
+      name: Programmation Orientée Objets
+      credits: 3
+    - code: INFO-S2-08
+      name: Méthodologie d'analyse et de conception des logiciels
+      credits: 3
+    - code: INFO-S2-09
+      name: Théorie des Langages et Compilation
+      credits: 2
+    - code: INFO-S2-10
+      name: Architecture et protocoles réseaux (CCNA1)
+      credits: 2
+    - code: INFO-S2-11
+      name: Administration des systèmes et réseaux sous Windows
+      credits: 2
+    - code: INFO-S2-12
+      name: Administration des systèmes et réseaux sous Linux (LPI 101)
+      credits: 2
+    - code: INFO-S2-13
+      name: Préparation à la certification DELF II
+      credits: 3
+    - code: INFO-S2-14
+      name: Projet personnel et environnement juridique
+      credits: 1
+  - semester: 3
+    track: GLID
+    subjects:
+    - code: INFO-GLID-S3-01
+      name: Ingénierie logicielle et cycle de vie des applications (SDLC)
+      credits: 3
+    - code: INFO-GLID-S3-02
+      name: Qualité logicielle, validation et tests
+      credits: 3
+    - code: INFO-GLID-S3-03
+      name: Programmation concurrente et parallèle
+      credits: 3
+    - code: INFO-GLID-S3-04
+      name: Développement de systèmes communicants
+      credits: 2
+    - code: INFO-GLID-S3-05
+      name: Programmation web avancée
+      credits: 3
+    - code: INFO-GLID-S3-06
+      name: Programmation .NET
+      credits: 3
+    - code: INFO-GLID-S3-07
+      name: Architecture logicielle
+      credits: 2
+    - code: INFO-GLID-S3-08
+      name: Entrepôts de données (Data Warehouse)
+      credits: 3
+    - code: INFO-GLID-S3-09
+      name: Administration des bases de données
+      credits: 2
+    - code: INFO-GLID-S3-10
+      name: Machine learning
+      credits: 3
+    - code: INFO-GLID-S3-11
+      name: Préparation à la certification IELTS 1
+      credits: 2
+    - code: INFO-GLID-S3-12
+      name: Analyse économique des projets innovants
+      credits: 1
+  - semester: 4
+    track: GLID
+    subjects:
+    - code: INFO-GLID-S4-01
+      name: Modélisation avancée des systèmes d'information
+      credits: 3
+    - code: INFO-GLID-S4-02
+      name: 'Applications d''entreprise : processus et intégration'
+      credits: 3
+    - code: INFO-GLID-S4-03
+      name: Développement de systèmes distribués
+      credits: 2
+    - code: INFO-GLID-S4-04
+      name: Framework web
+      credits: 2
+    - code: INFO-GLID-S4-05
+      name: Programmation mobile
+      credits: 2
+    - code: INFO-GLID-S4-06
+      name: Cloud Computing
+      credits: 3
+    - code: INFO-GLID-S4-07
+      name: Systèmes d'information intégrés (ERP)
+      credits: 2
+    - code: INFO-GLID-S4-08
+      name: Apprentissage profond (Deep Learning)
+      credits: 3
+    - code: INFO-GLID-S4-09
+      name: Informatique décisionnelle (Business intelligence)
+      credits: 2
+    - code: INFO-GLID-S4-10
+      name: Préparation à la certification IELTS 2
+      credits: 2
+    - code: INFO-GLID-S4-11
+      name: Travail en équipe et leadership de l'ingénieur
+      credits: 1
+    - code: INFO-GLID-S4-12
+      name: Accompagnement des startups et création d'entreprise
+      credits: 1
+    - code: INFO-GLID-S4-13
+      name: Projet de fin d'année
+      credits: 4
+  - semester: 5
+    track: GLID
+    subjects:
+    - code: INFO-GLID-S5-01
+      name: Préparation à l'environnement professionnel
+      credits: 1
+    - code: INFO-GLID-S5-02
+      name: Préparation à la certification IELTS 3
+      credits: 2
+    - code: INFO-GLID-S5-03
+      name: Gestion de projets
+      credits: 2
+    - code: INFO-GLID-S5-04
+      name: DevOps
+      credits: 3
+    - code: INFO-GLID-S5-05
+      name: Développement multiplateforme (Cross-Platform)
+      credits: 2
+    - code: INFO-GLID-S5-06
+      name: Architecture logicielle avancée
+      credits: 3
+    - code: INFO-GLID-S5-07
+      name: Architecture de solutions d'entreprise agiles
+      credits: 3
+    - code: INFO-GLID-S5-08
+      name: Architecture orientée services (SOA)
+      credits: 2
+    - code: INFO-GLID-S5-09
+      name: Big Data
+      credits: 3
+    - code: INFO-GLID-S5-10
+      name: Science des données (Data Science)
+      credits: 3
+    - code: INFO-GLID-S5-11
+      name: Cloud computing 2
+      credits: 3
+    - code: INFO-GLID-S5-12
+      name: Internet des objets (IoT)
+      credits: 3
+    - code: INFO-GLID-S5-13
+      name: Développement de systèmes embarqués
+      credits: 3
+    - code: INFO-GLID-S5-14
+      name: Systèmes automobiles embarqués
+      credits: 3
+    - code: INFO-GLID-S5-15
+      name: Clean Architecture
+      credits: 3
+    - code: INFO-GLID-S5-16
+      name: Fondamentaux de la cybersécurité
+      credits: 3
+    - code: INFO-GLID-S5-17
+      name: IA générative
+      credits: 3
+    - code: INFO-GLID-S5-18
+      name: Computer Vision
+      credits: 3
+  - semester: 6
+    track: GLID
+    subjects:
+    - code: INFO-GLID-S6-01
+      name: Premier stage
+      credits: 3
+    - code: INFO-GLID-S6-02
+      name: Deuxième stage
+      credits: 3
+    - code: INFO-GLID-S6-03
+      name: Projet de Fin d’étude (PFE)
+      credits: 24
+  - semester: 3
+    track: SDIA
+    subjects:
+    - code: INFO-GLID-S3-10
+      name: Machine Learning
+      credits: 3
+    - code: INFO-SDIA-S3-02
+      name: Statistique Inférentielle
+      credits: 2
+    - code: INFO-GLID-S3-03
+      name: Programmation concurrente et parallèle
+      credits: 3
+    - code: INFO-GLID-S3-04
+      name: Développement de systèmes communicants
+      credits: 2
+    - code: INFO-GLID-S3-05
+      name: Programmation web avancée
+      credits: 3
+    - code: INFO-SDIA-S3-06
+      name: Base de données NoSQL
+      credits: 3
+    - code: INFO-GLID-S3-08
+      name: Entrepôts de données (Data Warehouse)
+      credits: 3
+    - code: INFO-GLID-S3-07
+      name: Architecture logicielle
+      credits: 2
+    - code: INFO-SDIA-S3-09
+      name: Programmation avancée pour la data science
+      credits: 3
+    - code: INFO-SDIA-S3-10
+      name: Deep Learning
+      credits: 3
+    - code: INFO-GLID-S3-11
+      name: Préparation à la certification IELTS 1
+      credits: 2
+    - code: INFO-GLID-S3-12
+      name: Analyse économique des projets innovants
+      credits: 1
+  - semester: 4
+    track: SDIA
+    subjects:
+    - code: INFO-SDIA-S4-01
+      name: Business intelligence
+      credits: 2
+    - code: INFO-SDIA-S4-02
+      name: Gouvernance des données et DataOps
+      credits: 3
+    - code: INFO-GLID-S4-03
+      name: Développement de systèmes distribués
+      credits: 2
+    - code: INFO-GLID-S4-04
+      name: Framework web
+      credits: 2
+    - code: INFO-GLID-S4-05
+      name: Programmation mobile
+      credits: 2
+    - code: INFO-GLID-S4-06
+      name: Cloud Computing
+      credits: 3
+    - code: INFO-GLID-S5-09
+      name: Big Data
+      credits: 2
+    - code: INFO-SDIA-S4-08
+      name: Time Series Analytics
+      credits: 3
+    - code: INFO-SDIA-S4-09
+      name: 'NLP : Transformers, LLM &Rag'
+      credits: 3
+    - code: INFO-GLID-S4-10
+      name: Préparation à la certification IELTS 2
+      credits: 2
+    - code: INFO-GLID-S4-11
+      name: Travail en équipe et leadership de l'ingénieur
+      credits: 1
+    - code: INFO-GLID-S4-12
+      name: Accompagnement des startups et création d'entreprise
+      credits: 1
+    - code: INFO-GLID-S4-13
+      name: Projet de fin d'année
+      credits: 4
+  - semester: 5
+    track: SDIA
+    subjects:
+    - code: INFO-GLID-S5-01
+      name: Préparation à l'environnement professionnel
+      credits: 1
+    - code: INFO-GLID-S5-02
+      name: Préparation à la certification IELTS 3
+      credits: 2
+    - code: INFO-GLID-S5-03
+      name: Gestion de projets
+      credits: 2
+    - code: INFO-SDIA-S5-04
+      name: MLOps
+      credits: 3
+    - code: INFO-GLID-S5-05
+      name: Développement multiplateforme (Cross-Platform)
+      credits: 2
+    - code: INFO-GLID-S5-06
+      name: Architecture logicielle avancée
+      credits: 3
+    - code: INFO-SDIA-S5-07
+      name: Gestion avancée des données
+      credits: 3
+    - code: INFO-SDIA-S5-08
+      name: Traitement et Framework Big Data
+      credits: 2
+    - code: INFO-GLID-S5-18
+      name: Computer Vision
+      credits: 3
+    - code: INFO-SDIA-S5-10
+      name: IA agentique
+      credits: 3
+    - code: INFO-GLID-S5-11
+      name: Cloud computing 2
+      credits: 3
+    - code: INFO-GLID-S5-12
+      name: Internet des objets (IoT)
+      credits: 3
+    - code: INFO-SDIA-S5-13
+      name: Développement des systèmes embarqués
+      credits: 3
+    - code: INFO-GLID-S5-14
+      name: Systèmes automobiles embarqués
+      credits: 3
+    - code: INFO-SDIA-S5-15
+      name: BlockChain
+      credits: 3
+    - code: INFO-GLID-S5-16
+      name: Fondamentaux de la cybersécurité
+      credits: 3
+    - code: INFO-SDIA-S5-17
+      name: IA for Testing
+      credits: 3
+    - code: INFO-SDIA-S5-18
+      name: ERP
+      credits: 3
+  - semester: 6
+    track: SDIA
+    subjects:
+    - code: INFO-GLID-S6-01
+      name: Premier stage
+      credits: 3
+    - code: INFO-GLID-S6-02
+      name: Deuxième stage
+      credits: 3
+    - code: INFO-GLID-S6-03
+      name: Projet de Fin d’étude (PFE)
+      credits: 24
+  - semester: 3
+    track: ARSI
+    subjects:
+    - code: INFO-GLID-S5-16
+      name: Fondamentaux de la cybersécurité
+      credits: 3
+    - code: INFO-ARSI-S3-02
+      name: Cryptographie
+      credits: 3
+    - code: INFO-GLID-S3-03
+      name: Programmation concurrente et parallèle
+      credits: 3
+    - code: INFO-GLID-S3-04
+      name: Développement de systèmes communicants
+      credits: 2
+    - code: INFO-GLID-S3-05
+      name: Programmation web avancée
+      credits: 3
+    - code: INFO-ARSI-S3-06
+      name: Administration des systèmes et des réseaux 2
+      credits: 3
+    - code: INFO-GLID-S3-07
+      name: Architecture logicielle
+      credits: 2
+    - code: INFO-ARSI-S3-08
+      name: Routage et commutation et réseau sans fil (CCNA2)
+      credits: 3
+    - code: INFO-ARSI-S3-09
+      name: Analyse de données (Data Analytics)
+      credits: 2
+    - code: INFO-GLID-S3-10
+      name: Machine Learning
+      credits: 3
+    - code: INFO-GLID-S3-11
+      name: Préparation à la certification IELTS 1
+      credits: 2
+    - code: INFO-GLID-S3-12
+      name: Analyse économique des projets innovants
+      credits: 1
+  - semester: 4
+    track: ARSI
+    subjects:
+    - code: INFO-ARSI-S4-01
+      name: Conception de réseaux et technologies WAN (CCNA3)
+      credits: 3
+    - code: INFO-ARSI-S4-02
+      name: Réseaux privés virtuels (VPN)
+      credits: 3
+    - code: INFO-GLID-S4-03
+      name: Développement de systèmes distribués
+      credits: 2
+    - code: INFO-GLID-S4-04
+      name: Framework web
+      credits: 2
+    - code: INFO-GLID-S4-05
+      name: Programmation mobile
+      credits: 2
+    - code: INFO-GLID-S4-06
+      name: Cloud Computing
+      credits: 3
+    - code: INFO-ARSI-S4-07
+      name: Apprentissage profond pour la sécurité
+      credits: 2
+    - code: INFO-ARSI-S4-08
+      name: Audit de la sécurité des systèmes d'information
+      credits: 3
+    - code: INFO-ARSI-S4-09
+      name: Systèmes de détection d'intrusions (IDS)
+      credits: 2
+    - code: INFO-GLID-S4-10
+      name: Préparation à la certification IELTS 2
+      credits: 2
+    - code: INFO-GLID-S4-11
+      name: Travail en équipe et leadership de l'ingénieur
+      credits: 1
+    - code: INFO-GLID-S4-12
+      name: Accompagnement des startups et création d'entreprise
+      credits: 1
+    - code: INFO-GLID-S4-13
+      name: Projet de fin d'année
+      credits: 4
+  - semester: 5
+    track: ARSI
+    subjects:
+    - code: INFO-ARSI-S5-01
+      name: Préparation à l’environnement professionnel
+      credits: 1
+    - code: INFO-GLID-S5-02
+      name: Préparation à la certification IELTS 3
+      credits: 2
+    - code: INFO-GLID-S5-03
+      name: Gestion de projets
+      credits: 2
+    - code: INFO-ARSI-S5-04
+      name: DevSecOps
+      credits: 3
+    - code: INFO-GLID-S5-05
+      name: Développement multiplateforme (Cross-Platform)
+      credits: 2
+    - code: INFO-GLID-S5-06
+      name: Architecture logicielle avancée
+      credits: 3
+    - code: INFO-ARSI-S5-07
+      name: 'Supervision des infrastructures réseaux : SOC & SIEM'
+      credits: 3
+    - code: INFO-ARSI-S5-08
+      name: Sécurité des infrastructures réseaux (CCNAS)
+      credits: 2
+    - code: INFO-ARSI-S5-09
+      name: Pentesting (Ethical Hacking)
+      credits: 3
+    - code: INFO-ARSI-S5-10
+      name: Cyber sécurité avancé
+      credits: 3
+    - code: INFO-GLID-S5-11
+      name: Cloud computing 2
+      credits: 3
+    - code: INFO-GLID-S5-12
+      name: Internet des objets (IoT)
+      credits: 3
+    - code: INFO-SDIA-S5-13
+      name: Développement des systèmes embarqués
+      credits: 3
+    - code: INFO-GLID-S5-14
+      name: Systèmes automobiles embarqués
+      credits: 3
+    - code: INFO-SDIA-S5-15
+      name: BlockChain
+      credits: 3
+    - code: INFO-ARSI-S5-16
+      name: Qualité de service des réseaux (QoS)
+      credits: 3
+    - code: INFO-GLID-S5-17
+      name: IA générative
+      credits: 3
+    - code: INFO-GLID-S5-09
+      name: Big Data
+      credits: 3
+  - semester: 6
+    track: ARSI
+    subjects:
+    - code: INFO-GLID-S6-01
+      name: Premier stage
+      credits: 3
+    - code: INFO-GLID-S6-02
+      name: Deuxième stage
+      credits: 3
+    - code: INFO-ARSI-S6-03
+      name: Projet de fin d'études (PFE)
+      credits: 24
+- programme: ING-INDUS
+  source:
+    url: https://iit.tn/wp-content/uploads/2026/01/Plan_EtudeIndus_1.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie industriel
+  credits_published: true
+  notes:
+  - 'Semestre 5 : modules optionnels (OP) compris.'
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: INDUS-S1-01
+      name: Math pour l’ingénieur1
+      credits: 3
+    - code: INDUS-S1-02
+      name: Probabilité et statistique
+      credits: 2
+    - code: INDUS-S1-03
+      name: Recherche opérationnelle 1
+      credits: 2
+    - code: INDUS-S1-04
+      name: Programmation procédurale
+      credits: 2
+    - code: INDUS-S1-05
+      name: Atelier de calcul scientifique
+      credits: 3
+    - code: INDUS-S1-06
+      name: Conception des systèmes d'information
+      credits: 2
+    - code: INDUS-S1-07
+      name: Machines électriques
+      credits: 2
+    - code: INDUS-S1-08
+      name: Mesure et instrumentation
+      credits: 3
+    - code: INDUS-S1-09
+      name: Mécanique des fluides
+      credits: 2
+    - code: INDUS-S1-10
+      name: Introduction au génie industriel
+      credits: 3
+    - code: INDUS-S1-11
+      name: Transfert thermique
+      credits: 2
+    - code: INDUS-S1-12
+      name: Culture entrepreneuriale
+      credits: 1
+    - code: INDUS-S1-13
+      name: Préparation à la certification Delf1
+      credits: 3
+  - semester: 2
+    track: null
+    subjects:
+    - code: INDUS-S2-01
+      name: Math pour l'ingénieur 2
+      credits: 3
+    - code: INDUS-S2-02
+      name: Statistiques inférentielles
+      credits: 2
+    - code: INDUS-S2-03
+      name: Analyse numérique
+      credits: 3
+    - code: INDUS-S2-04
+      name: Bases de données
+      credits: 2
+    - code: INDUS-S2-05
+      name: Polymère
+      credits: 2
+    - code: INDUS-S2-06
+      name: Prévision de la demande
+      credits: 2
+    - code: INDUS-S2-07
+      name: Gestion de production et de stock
+      credits: 3
+    - code: INDUS-S2-08
+      name: Thermodynamique appliquée et machines Thermiques
+      credits: 2
+    - code: INDUS-S2-09
+      name: Processus industriels
+      credits: 2
+    - code: INDUS-S2-10
+      name: Management de la qualité et de l'environnement
+      credits: 3
+    - code: INDUS-S2-11
+      name: Accompagnement des startups et création d'entreprises
+      credits: 2
+    - code: INDUS-S2-12
+      name: Préparation à la certification Delf2
+      credits: 3
+    - code: INDUS-S2-13
+      name: Méthodologie de recherche /PFA1
+      credits: 1
+  - semester: 3
+    track: null
+    subjects:
+    - code: INDUS-S3-01
+      name: Electronique Industrielle
+      credits: 2
+    - code: INDUS-S3-02
+      name: Traitement de Signal
+      credits: 2
+    - code: INDUS-S3-03
+      name: Informatique Industrielle
+      credits: 2
+    - code: INDUS-S3-04
+      name: Développement d'une application de gestion
+      credits: 3
+    - code: INDUS-S3-05
+      name: Méthodes et outils de conception (CAO)
+      credits: 2
+    - code: INDUS-S3-06
+      name: Supply-Chain management
+      credits: 3
+    - code: INDUS-S3-07
+      name: Gestion de la maintenance/GMAO
+      credits: 3
+    - code: INDUS-S3-08
+      name: 'Ingénierie des systèmes industriels 1 : Conception d''atelier'
+      credits: 2
+    - code: INDUS-S3-09
+      name: Econométrie
+      credits: 2
+    - code: INDUS-S3-10
+      name: Comptabilité générale et analytique
+      credits: 2
+    - code: INDUS-S3-11
+      name: Préparation à la certification IELTS 1
+      credits: 2
+    - code: INDUS-S3-12
+      name: Analyse économique des projets innovants
+      credits: 2
+    - code: INDUS-S3-13
+      name: Recherche opérationnelle 2
+      credits: 2
+    - code: INDUS-S3-14
+      name: Modélisation des Processus Stochastiques
+      credits: 1
+  - semester: 4
+    track: null
+    subjects:
+    - code: INDUS-S4-01
+      name: Automatique
+      credits: 2
+    - code: INDUS-S4-02
+      name: Technologies Cloud et Big data
+      credits: 2
+    - code: INDUS-S4-03
+      name: Mécanique des matériaux
+      credits: 2
+    - code: INDUS-S4-04
+      name: Procédés de Production Mécanique
+      credits: 2
+    - code: INDUS-S4-05
+      name: ERP
+      credits: 2
+    - code: INDUS-S4-06
+      name: 'Systèmes industriels II : planification et Ordonnancement'
+      credits: 2
+    - code: INDUS-S4-07
+      name: Contrôle Interne et Procédures
+      credits: 2
+    - code: INDUS-S4-08
+      name: Fiabilité et Maintenance Prédictive des systèmes
+      credits: 2
+    - code: INDUS-S4-09
+      name: Analyse de la valeur
+      credits: 2
+    - code: INDUS-S4-10
+      name: Initiation à la gestion financière
+      credits: 2
+    - code: INDUS-S4-11
+      name: Accompagnement des stratups et création d'entreprise
+      credits: 2
+    - code: INDUS-S4-12
+      name: Préparation à la Certification IELTS 2
+      credits: 2
+    - code: INDUS-S4-13
+      name: PFA2
+      credits: 2
+    - code: INDUS-S4-14
+      name: Analyse des données
+      credits: 2
+    - code: INDUS-S4-15
+      name: Simulation des systèmes industriels
+      credits: 2
+  - semester: 5
+    track: null
+    subjects:
+    - code: INDUS-S5-01
+      name: Workshops en génie industriel 1 (atelier ordo- maintenance, ISO 19011 )
+      credits: 2
+    - code: INDUS-S5-02
+      name: Logistique de transport et de distribution + techniques de production
+      credits: 2
+    - code: INDUS-S5-03
+      name: Théorie des graphes et projet métaheuristiques
+      credits: 2
+    - code: INDUS-S5-04
+      name: Maitrise statistique de la qualité et TQM
+      credits: 2
+    - code: INDUS-S5-05
+      name: Management de projets et Méthodologie agile:SCRUM
+      credits: 3
+    - code: INDUS-S5-06
+      name: Santé et Sécurité de travail (ISO 45001)
+      credits: 2
+    - code: INDUS-S5-07
+      name: 'Workshops et génie industriel 2 : Power BI - SAP cloud analytics'
+      credits: 3
+    - code: INDUS-S5-08
+      name: Intelligence Artificielle appliquée en Optimisation et en Robotique
+      credits: 2
+    - code: INDUS-S5-09
+      name: Data Mining et informatique décisionnelle
+      credits: 2
+    - code: INDUS-S5-10
+      name: Préparation à la carrière professionnelle et validation du CV
+      credits: 1
+    - code: INDUS-S5-11
+      name: Droit de travail et propriété Industrielle
+      credits: 1
+    - code: INDUS-S5-12
+      name: Préparation à la certification IELTS 3
+      credits: 2
+    - code: INDUS-S5-13
+      name: Business plan et stratégie Entreprise
+      credits: 1
+    - code: INDUS-S5-14
+      name: Marketing Industriel
+      credits: 1
+    - code: INDUS-S5-15
+      name: Théorie de la décision et méthodes multicritères
+      credits: 2
+    - code: INDUS-S5-16
+      name: Internet Of Things (IOT)
+      credits: 2
+    - code: INDUS-S5-17
+      name: Workshop en énergétique
+      credits: 2
+    - code: INDUS-S5-18
+      name: Dimensionnement des systèmes solaires
+      credits: 2
+    - code: INDUS-S5-19
+      name: Audit énergétique ISO 50001
+      credits: 1
+  - semester: 6
+    track: null
+    subjects:
+    - code: INDUS-S6-01
+      name: Stage d'Initiation
+      credits: 3
+    - code: INDUS-S6-02
+      name: Stage de Perfectionnement
+      credits: 3
+    - code: INDUS-S6-03
+      name: PFE
+      credits: 24
+- programme: ING-MECA
+  source:
+    url: https://iit.tn/wp-content/uploads/2026/01/Plan_EtudeMeca_1.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie mécanique
+  credits_published: true
+  notes:
+  - 'Le PDF additionne 28 crédits au semestre 3 et 33 au semestre 4 (matières « nouveau programme » et
+    « ancien programme » listées ensemble). Semestre 5 : modules optionnels compris.'
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: MECA-S1-01
+      name: Mathématiques pour l’ingénieur
+      credits: 3
+    - code: MECA-S1-02
+      name: Informatique appliquée
+      credits: 3
+    - code: MECA-S1-03
+      name: Électrotechnique
+      credits: 3
+    - code: MECA-S1-04
+      name: Conception et analyse des systèmes mécaniques 01
+      credits: 2
+    - code: MECA-S1-05
+      name: Atelier de CAO – 01
+      credits: 2
+    - code: MECA-S1-06
+      name: Atelier de dessin assisté par ordinateur
+      credits: 2
+    - code: MECA-S1-07
+      name: Mécanique des solides
+      credits: 2
+    - code: MECA-S1-08
+      name: Résistance des matériaux (RDM)
+      credits: 3
+    - code: MECA-S1-09
+      name: Thermodynamique
+      credits: 2
+    - code: MECA-S1-10
+      name: 'Matériaux 02 : Polymères et composites'
+      credits: 3
+    - code: MECA-S1-11
+      name: Mise en forme sans enlèvement de matière
+      credits: 2
+    - code: MECA-S1-12
+      name: Culture entrepreneuriale
+      credits: 1
+    - code: MECA-S1-13
+      name: Préparation 01 au DELF
+      credits: 2
+  - semester: 2
+    track: null
+    subjects:
+    - code: MECA-S2-01
+      name: Probabilités et statistiques
+      credits: 2
+    - code: MECA-S2-02
+      name: Matlab
+      credits: 2
+    - code: MECA-S2-03
+      name: Atelier de robotique 01
+      credits: 2
+    - code: MECA-S2-04
+      name: Conception et analyse des systèmes mécaniques 02
+      credits: 2
+    - code: MECA-S2-05
+      name: Atelier de CAO – 02
+      credits: 2
+    - code: MECA-S2-06
+      name: Étude, modélisation et optimisation des systèmes énergétiques renouvelables
+      credits: 3
+    - code: MECA-S2-07
+      name: Mécanique des milieux continus (MMC)
+      credits: 2
+    - code: MECA-S2-08
+      name: Transferts thermiques
+      credits: 3
+    - code: MECA-S2-09
+      name: 'Matériaux 01 : Métallurgie physique'
+      credits: 2
+    - code: MECA-S2-10
+      name: Modélisation et conception par la méthode des éléments finis 01
+      credits: 2
+    - code: MECA-S2-11
+      name: Mise en forme avec enlèvement de matière
+      credits: 2
+    - code: MECA-S2-12
+      name: Management de la qualité
+      credits: 2
+    - code: MECA-S2-13
+      name: Entrepreneuriat et développement de start-up
+      credits: 1
+    - code: MECA-S2-14
+      name: Méthodologie de la recherche scientifique et de la rédaction
+      credits: 1
+    - code: MECA-S2-15
+      name: Préparation 02 au DELF
+      credits: 2
+  - semester: 3
+    track: null
+    subjects:
+    - code: MECA-S3-01
+      name: Systèmes de transmission de puissance 01
+      credits: 2
+    - code: MECA-S3-02
+      name: Analyse des procédés de fabrication
+      credits: 2
+    - code: MECA-S3-03
+      name: 'Matériaux 03 : Traitements thermiques'
+      credits: 2
+    - code: MECA-S3-04
+      name: Modélisation et analyse par éléments finis 02
+      credits: 2
+    - code: MECA-S3-05
+      name: Mécanique des vibrations
+      credits: 2
+    - code: MECA-S3-06
+      name: Mécanique des fluides
+      credits: 2
+    - code: MECA-S3-07
+      name: Internet des objets (IoT)
+      credits: 1
+    - code: MECA-S3-08
+      name: Recherche opérationnelle
+      credits: 2
+    - code: MECA-S3-09
+      name: Analyse des données
+      credits: 2
+    - code: MECA-S3-10
+      name: Systèmes industriels intelligents
+      credits: 2
+    - code: MECA-S3-11
+      name: Commande et électronique industrielle
+      credits: 2
+    - code: MECA-S3-12
+      name: Mécatronique automobile 01
+      credits: 2
+    - code: MECA-S3-13
+      name: Machines électriques
+      credits: 2
+    - code: MECA-S3-14
+      name: Préparation à la certification IELTS 01
+      credits: 2
+    - code: MECA-S3-15
+      name: Analyse économique de l’innovation technologique et circulaire
+      credits: 1
+  - semester: 4
+    track: null
+    subjects:
+    - code: MECA-S4-01
+      name: Transmission de puissance 02
+      credits: 2
+    - code: MECA-S4-02
+      name: Diagnostic et maintenance des systèmes mécaniques
+      credits: 2
+    - code: MECA-S4-03
+      name: Machines-outils à commande numérique (MOCN)
+      credits: 2
+    - code: MECA-S4-04
+      name: 'Matériaux 04 : Analyse et comportement des matériaux'
+      credits: 2
+    - code: MECA-S4-05
+      name: Contrôle non destructif (CND)
+      credits: 2
+    - code: MECA-S4-06
+      name: Procédés de soudage et métallurgie
+      credits: 2
+    - code: MECA-S4-07
+      name: Mécanique du contact et tribologie
+      credits: 2
+    - code: MECA-S4-08
+      name: 'Modélisation et analyse d’une structure en acier (TP : Tekla–Robot)'
+      credits: 3
+    - code: MECA-S4-09
+      name: Atelier 01
+      credits: 2
+    - code: MECA-S4-10
+      name: Automatisation et informatique industrielle
+      credits: 2
+    - code: MECA-S4-11
+      name: Systèmes de commande et régulation
+      credits: 2
+    - code: MECA-S4-12
+      name: Introduction à l’intelligence artificielle
+      credits: 1
+    - code: MECA-S4-13
+      name: Mesures et installations électriques
+      credits: 2
+    - code: MECA-S4-14
+      name: Préparation à la certification IELTS 02
+      credits: 2
+    - code: MECA-S4-15
+      name: Marketing (nouveau programme)
+      credits: 1
+    - code: MECA-S4-16
+      name: Accompagnement à la création de start-up (ancien programme)
+      credits: 1
+    - code: MECA-S4-17
+      name: Projet de fin d’année
+      credits: 3
+  - semester: 5
+    track: null
+    subjects:
+    - code: MECA-S5-01
+      name: Systèmes hydrauliques et pneumatiques, turbomachines
+      credits: 2
+    - code: MECA-S5-02
+      name: Conception et fabrication des appareils à pression selon les normes ASME
+      credits: 1
+    - code: MECA-S5-03
+      name: Système de management environnemental (SME – ISO 14001)
+      credits: 1
+    - code: MECA-S5-04
+      name: Machines thermiques
+      credits: 1
+    - code: MECA-S5-05
+      name: Métrologie et contrôle de la qualité
+      credits: 1
+    - code: MECA-S5-06
+      name: 'Étude et développement des systèmes mécaniques : étude de cas'
+      credits: 2
+    - code: MECA-S5-07
+      name: Association machine-capteurs
+      credits: 2
+    - code: MECA-S5-08
+      name: Conception assistée par ordinateur (CAO – niveau 03)
+      credits: 2
+    - code: MECA-S5-09
+      name: Mécatronique automobile (niveau 02)
+      credits: 2
+    - code: MECA-S5-10
+      name: Projet Internet des Objets (IoT)
+      credits: 1
+    - code: MECA-S5-11
+      name: Gestion de la production
+      credits: 1
+    - code: MECA-S5-12
+      name: Gestion de la maintenance avec études de cas
+      credits: 2
+    - code: MECA-S5-13
+      name: Technologies de fabrication additive – prototypage rapide
+      credits: 1
+    - code: MECA-S5-14
+      name: Fabrication assistée par ordinateur (FAO / CAM)
+      credits: 2
+    - code: MECA-S5-15
+      name: Préparation à la carrière professionnelle et évaluation du CV
+      credits: 1
+    - code: MECA-S5-16
+      name: Ateliers pratiques 02 (Management Lean)
+      credits: 2
+    - code: MECA-S5-17
+      name: Préparation à la certification IELTS 03
+      credits: 1
+    - code: MECA-S5-18
+      name: Modélisation et simulation des systèmes mécatroniques
+      credits: 2
+    - code: MECA-S5-19
+      name: Modélisation et analyse de la fiabilité des systèmes mécatroniques
+      credits: 1
+    - code: MECA-S5-20
+      name: Atelier pratique 01
+      credits: 1
+    - code: MECA-S5-21
+      name: Atelier pratique 02
+      credits: 1
+    - code: MECA-S5-22
+      name: Transferts thermiques avancés et thermodynamique
+      credits: 2
+    - code: MECA-S5-23
+      name: Chauffage, ventilation et climatisation (CVC / HVAC)
+      credits: 1
+    - code: MECA-S5-24
+      name: Efficacité énergétique
+      credits: 1
+    - code: MECA-S5-25
+      name: Certification électrique
+      credits: 1
+    - code: MECA-S5-26
+      name: Intelligence artificielle
+      credits: 1
+    - code: MECA-S5-27
+      name: Visualisation de données avec Python
+      credits: 1
+    - code: MECA-S5-28
+      name: Internet des objets avancé
+      credits: 2
+    - code: MECA-S5-29
+      name: Atelier de réalité virtuelle
+      credits: 1
+  - semester: 6
+    track: null
+    subjects:
+    - code: MECA-S6-01
+      name: Stage industriel
+      credits: 3
+    - code: MECA-S6-02
+      name: Stage avancé
+      credits: 3
+    - code: MECA-S6-03
+      name: Projet de fin d’année (PFA)
+      credits: 24
+- programme: ING-PROC
+  source:
+    url: https://iit.tn/wp-content/uploads/2026/01/Plan_EtudeProcedes_1.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie des Procédés
+  credits_published: true
+  notes:
+  - 'Le PDF additionne 31, 29, 29 et 31 crédits aux semestres 1 à 4. Semestre 5 : modules optionnels (OP)
+    compris.'
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: PROC-S1-01
+      name: Préparation à la certification DELF B2 01
+      credits: 3
+    - code: PROC-S1-02
+      name: Culture Entrepreneuriale
+      credits: 1
+    - code: PROC-S1-03
+      name: Méthodologie de recherche scientifique
+      credits: 1
+    - code: PROC-S1-04
+      name: Mathématique pour l’ingénieur
+      credits: 3
+    - code: PROC-S1-05
+      name: Statistiques et recherche Opérationnelle
+      credits: 3
+    - code: PROC-S1-06
+      name: Electrotechnique
+      credits: 2
+    - code: PROC-S1-07
+      name: Chimie appliquée
+      credits: 1
+    - code: PROC-S1-08
+      name: Polymères et mise en œuvre des polymères
+      credits: 2
+    - code: PROC-S1-09
+      name: Transfert de chaleur
+      credits: 3
+    - code: PROC-S1-10
+      name: Thermodynamiques appliquées
+      credits: 2
+    - code: PROC-S1-11
+      name: Mécanique des fluides
+      credits: 3
+    - code: PROC-S1-12
+      name: Transfert de Matière
+      credits: 3
+    - code: PROC-S1-13
+      name: Conception Assistée par Ordinateur 01
+      credits: 2
+    - code: PROC-S1-14
+      name: Introduction à l'intelligence artificielle
+      credits: 2
+  - semester: 2
+    track: null
+    subjects:
+    - code: PROC-S2-01
+      name: Préparation au certification DELF B2 02
+      credits: 3
+    - code: PROC-S2-02
+      name: Accompagnement startups et création d'entreprise
+      credits: 1
+    - code: PROC-S2-03
+      name: Analyse numérique
+      credits: 2
+    - code: PROC-S2-04
+      name: Automatique
+      credits: 2
+    - code: PROC-S2-05
+      name: Instrumentation et métrologie
+      credits: 2
+    - code: PROC-S2-06
+      name: Thermochimie et cinétique chimique
+      credits: 1
+    - code: PROC-S2-07
+      name: Procédés Agroalimentaires
+      credits: 3
+    - code: PROC-S2-08
+      name: Industries pharmaceutiques et cosmétologie
+      credits: 3
+    - code: PROC-S2-09
+      name: Mécanique et physique des matériaux
+      credits: 2
+    - code: PROC-S2-10
+      name: Fabrication additive (prototypage rapide)
+      credits: 1
+    - code: PROC-S2-11
+      name: Énergie verte
+      credits: 2
+    - code: PROC-S2-12
+      name: Technologies de traitement des eaux
+      credits: 3
+    - code: PROC-S2-13
+      name: Traitement des déchets solides
+      credits: 2
+    - code: PROC-S2-14
+      name: Gestion de projet assistée par ordinateur
+      credits: 2
+  - semester: 3
+    track: null
+    subjects:
+    - code: PROC-S3-01
+      name: Distillation - Rectification
+      credits: 2
+    - code: PROC-S3-02
+      name: Absorption/Désorption
+      credits: 2
+    - code: PROC-S3-03
+      name: Opérations solides - fluides
+      credits: 3
+    - code: PROC-S3-04
+      name: Extraction par solvant
+      credits: 2
+    - code: PROC-S3-05
+      name: Planification des expériences
+      credits: 1
+    - code: PROC-S3-06
+      name: Projet de fin d'année
+      credits: 2
+    - code: PROC-S3-07
+      name: Qualités et normes industrielles
+      credits: 1
+    - code: PROC-S3-08
+      name: Efficacité énergétique
+      credits: 2
+    - code: PROC-S3-09
+      name: Production du froid et climatisation
+      credits: 2
+    - code: PROC-S3-10
+      name: Technologie des turbomachines
+      credits: 2
+    - code: PROC-S3-11
+      name: Génie de la réaction chimique
+      credits: 3
+    - code: PROC-S3-12
+      name: Corrosion et traitement des surfaces
+      credits: 2
+    - code: PROC-S3-13
+      name: Traitement des effluents gazeux
+      credits: 2
+    - code: PROC-S3-14
+      name: Préparation à la certification IELTS 01
+      credits: 2
+    - code: PROC-S3-15
+      name: Analyse économique de l'innovation technologique et circulaire
+      credits: 1
+  - semester: 4
+    track: null
+    subjects:
+    - code: PROC-S4-01
+      name: Opérations unitaires
+      credits: 2
+    - code: PROC-S4-02
+      name: Adsorption
+      credits: 2
+    - code: PROC-S4-03
+      name: Fluidisation
+      credits: 2
+    - code: PROC-S4-04
+      name: Technologie d’extraction et de raffinage des huiles végétales
+      credits: 2
+    - code: PROC-S4-05
+      name: Séchage et lyophilisation
+      credits: 2
+    - code: PROC-S4-06
+      name: Bilan - Analyse fonctionnelle des procédés
+      credits: 3
+    - code: PROC-S4-07
+      name: Mini projet industriel
+      credits: 2
+    - code: PROC-S4-08
+      name: Revit MEP
+      credits: 2
+    - code: PROC-S4-09
+      name: Conception Assistée par ordinateur 02
+      credits: 2
+    - code: PROC-S4-10
+      name: Simulation des procédés
+      credits: 3
+    - code: PROC-S4-11
+      name: Informatique industrielle
+      credits: 2
+    - code: PROC-S4-12
+      name: Échangeurs de chaleur
+      credits: 2
+    - code: PROC-S4-13
+      name: Dimensionnement en traitement des eaux
+      credits: 2
+    - code: PROC-S4-14
+      name: Digital Marketing
+      credits: 1
+    - code: PROC-S4-15
+      name: Préparation à la certification IELTS 02
+      credits: 2
+  - semester: 5
+    track: null
+    subjects:
+    - code: PROC-S5-01
+      name: Préparation professionnelle de carrière et validation de CV
+      credits: 1
+    - code: PROC-S5-02
+      name: Préparation au certificat IELTS 03
+      credits: 2
+    - code: PROC-S5-03
+      name: HSE Préparation à la certification
+      credits: 2
+    - code: PROC-S5-04
+      name: Étude techno-économique des processus
+      credits: 1
+    - code: PROC-S5-05
+      name: 'Méthodes numériques : CFD'
+      credits: 2
+    - code: PROC-S5-06
+      name: Projet innovant d'IA/IoT
+      credits: 2
+    - code: PROC-S5-07
+      name: Technologie des appareils en génie chimique
+      credits: 2
+    - code: PROC-S5-08
+      name: Caractéristiques et fonctionnement des chaudières
+      credits: 2
+    - code: PROC-S5-09
+      name: Techniques de mélange et de séparation
+      credits: 3
+    - code: PROC-S5-10
+      name: Workshop en génie Énergétique
+      credits: 3
+    - code: PROC-S5-11
+      name: Énergie électrochimique - Ingénierie des piles à combustible
+      credits: 2
+    - code: PROC-S5-12
+      name: Simulation avancée en génie énergétique
+      credits: 2
+    - code: PROC-S5-13
+      name: Combustion, pyrolyse, gazéification
+      credits: 2
+    - code: PROC-S5-14
+      name: Dimensionnement des systèmes solaires
+      credits: 2
+    - code: PROC-S5-15
+      name: Audit énergétique - Préparation à la certification ISO 50001
+      credits: 2
+    - code: PROC-S5-16
+      name: Workshop en génie environnement
+      credits: 3
+    - code: PROC-S5-17
+      name: Procédés de dépollution
+      credits: 2
+    - code: PROC-S5-18
+      name: Analyse et qualité de l'eau
+      credits: 2
+    - code: PROC-S5-19
+      name: Procédés d'oxydation et traitements avancés
+      credits: 2
+    - code: PROC-S5-20
+      name: Microbiologie environnementale
+      credits: 2
+    - code: PROC-S5-21
+      name: Système de management environnemental - Préparation à la certification ISO14001
+      credits: 2
+    - code: PROC-S5-22
+      name: Workshop en génie pétrolier
+      credits: 3
+    - code: PROC-S5-23
+      name: Ingénierie des réservoirs
+      credits: 2
+    - code: PROC-S5-24
+      name: Ingénierie des Gaz naturels
+      credits: 2
+    - code: PROC-S5-25
+      name: Simulation avancée en génie pétrolier
+      credits: 2
+    - code: PROC-S5-26
+      name: Puit et forage
+      credits: 2
+    - code: PROC-S5-27
+      name: Audit qualité - Préparation à la certification QHSE
+      credits: 2
+    - code: PROC-S5-28
+      name: Workshop en génie agroalimentaire
+      credits: 3
+    - code: PROC-S5-29
+      name: Microbiologie alimentaire
+      credits: 2
+    - code: PROC-S5-30
+      name: Valorisation des co-produits de l'industrie agroalimentaire
+      credits: 2
+    - code: PROC-S5-31
+      name: Conservation et emballage en agroalimentaire
+      credits: 2
+    - code: PROC-S5-32
+      name: Analyse des risques et de maîtrise des points critiques (méthode HACCP)
+      credits: 2
+    - code: PROC-S5-33
+      name: Management de la Sécurité Alimentaire - Préparation à la certification ISO 22000
+      credits: 2
+  - semester: 6
+    track: null
+    subjects:
+    - code: PROC-S6-01
+      name: Stage d'initiation
+      credits: 3
+    - code: PROC-S6-02
+      name: Stage de perfectionnement
+      credits: 3
+    - code: PROC-S6-03
+      name: PFE
+      credits: 24
+- programme: ING-CIVIL
+  source:
+    url: https://iit.tn/wp-content/uploads/2025/08/plan-detude-2025_2026-GC.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie CIVIL
+  credits_published: false
+  notes:
+  - Crédits non publiés.
+  - 'Modules optionnels de 3e année : BAT = « Bâtiments », PONTS = « Ponts et chaussées », MARITIME =
+    « Ouvrages Maritimes ».'
+  - 'Les sept options GC3 103-1 à GC3 103-7 sont listées sans correspondance code / intitulé : non reprises.'
+  - 'Le code GC2 112 figure deux fois dans le PDF (semestres 2 et 3) : le premier est enregistré sous
+    GC2-112-S2.'
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: GC1-101
+      name: Préparation à la certification DELF I
+      official_code: GC1 101
+    - code: GC1-102
+      name: Culture entrepreneuriale et gestion d’entreprise
+      official_code: GC1 102
+    - code: GC1-103
+      name: Recherche scientifique et méthodologie de rédaction
+      official_code: GC1 103
+    - code: GC1-104
+      name: Mathématiques pour l’ingénierie I
+      official_code: GC1 104
+    - code: GC1-105
+      name: Mécanique générale
+      official_code: GC1 105
+    - code: GC1-106
+      name: 'Informatique : langage de programmation (Python + Excel)'
+      official_code: GC1 106
+    - code: GC1-107
+      name: Dessin assisté par ordinateur (DAO)
+      official_code: GC1 107
+    - code: GC1-108
+      name: Résistance des matériaux
+      official_code: GC1 108
+    - code: GC1-109
+      name: Matériaux de construction et technologie du béton
+      official_code: GC1 109
+    - code: GC1-110
+      name: Géologie de l’ingénieur
+      official_code: GC1 110
+    - code: GC1-111
+      name: Électricité des bâtiments et énergies renouvelables
+      official_code: GC1 111
+    - code: GC1-112
+      name: Microcontrôleur et systèmes connectés
+      official_code: GC1 112
+    - code: GC1-113
+      name: Développement urbain durable et ingénierie environnementale
+      official_code: GC1 113
+    - code: GC1-114
+      name: Topographie, levé et implantation
+      official_code: GC1 114
+  - semester: 2
+    track: null
+    subjects:
+    - code: GC1-201
+      name: Préparation à la certification DELF II
+      official_code: GC1 201
+    - code: GC1-202
+      name: Projet personnel et environnement juridique
+      official_code: GC1 202
+    - code: GC1-203
+      name: Mathématiques pour l’ingénierie II
+      official_code: GC1 203
+    - code: GC1-204
+      name: Analyse numérique
+      official_code: GC1 204
+    - code: GC1-205
+      name: Mécanique des fluides et hydraulique urbaine
+      official_code: GC1 205
+    - code: GC1-206
+      name: Mécanique des milieux continus
+      official_code: GC1 206
+    - code: GC1-207
+      name: Introduction au Building Information Modeling (BIM) I
+      official_code: GC1 207
+    - code: GC1-208
+      name: Calcul des structures I
+      official_code: GC1 208
+    - code: GC1-209
+      name: Béton armé I
+      official_code: GC1 209
+    - code: GC1-210
+      name: Mécanique des sols I
+      official_code: GC1 210
+    - code: GC2-112-S2
+      name: Procédures générales de construction
+      official_code: GC2 112
+    - code: GC1-212
+      name: Système d’information géographique
+      official_code: GC1 212
+  - semester: 3
+    track: null
+    subjects:
+    - code: GC2-101
+      name: Préparation à la certification IELTS I
+      official_code: GC2 101
+    - code: GC2-102
+      name: Analyse économique des projets innovants
+      official_code: GC2 102
+    - code: GC2-103
+      name: Calcul des structures II
+      official_code: GC2 103
+    - code: GC2-104
+      name: Béton armé II
+      official_code: GC2 104
+    - code: GC2-105
+      name: Charpente métallique
+      official_code: GC2 105
+    - code: GC2-106
+      name: Calcul assisté par ordinateur (CAO)
+      official_code: GC2 106
+    - code: GC2-107
+      name: Introduction IA
+      official_code: GC2 107
+    - code: GC2-108
+      name: Plaques et coques
+      official_code: GC2 108
+    - code: GC2-109
+      name: Hydrologie et ouvrages hydrauliques
+      official_code: GC2 109
+    - code: GC2-110
+      name: Routes, carrefours et échangeurs
+      official_code: GC2 110
+    - code: GC2-111
+      name: Organisation de chantier
+      official_code: GC2 111
+    - code: GC2-112
+      name: Thermique et acoustique des bâtiments
+      official_code: GC2 112
+    - code: GC2-113
+      name: Mécanique des sols II
+      official_code: GC2 113
+  - semester: 4
+    track: null
+    subjects:
+    - code: GC2-201
+      name: Préparation à la certification IELTS II
+      official_code: GC2 201
+    - code: GC2-202
+      name: Accompagnement des startups et création d’entreprise
+      official_code: GC2 202
+    - code: GC2-203
+      name: Projet de fin d’année PFA
+      official_code: GC2 203
+    - code: GC2-204
+      name: Béton précontraint
+      official_code: GC2 204
+    - code: GC2-205
+      name: Conception et calcul des ossatures de Bâtiments
+      official_code: GC2 205
+    - code: GC2-206
+      name: Conception et calcul des ouvrages d'arts
+      official_code: GC2 206
+    - code: GC2-207
+      name: Building Information Modeling BIM II
+      official_code: GC2 207
+    - code: GC2-208
+      name: Dynamique des structures
+      official_code: GC2 208
+    - code: GC2-209
+      name: Méthodes des éléments finis pour la conception structurelle
+      official_code: GC2 209
+    - code: GC2-210
+      name: Routes et réseaux divers
+      official_code: GC2 210
+    - code: GC2-211
+      name: Marchés, métré et planification
+      official_code: GC2 211
+    - code: GC2-212
+      name: Introduction au génie côtier et maritime
+      official_code: GC2 212
+    - code: GC2-213
+      name: Pathologies, diagnostic et réhabilitation des ouvrages
+      official_code: GC2 213
+  - semester: 5
+    track: null
+    subjects:
+    - code: GC3-101
+      name: Préparation à la certification IELTS III
+      official_code: GC3 101
+    - code: GC3-102
+      name: Préparation à la carrière et développement personnel
+      official_code: GC3 102
+    - code: GC3-104
+      name: Dynamique des structures appliquées au génie parasismique
+      official_code: GC3 104
+    - code: GC3-105
+      name: Constructions mixtes
+      official_code: GC3 105
+    - code: GC3-106
+      name: Modélisation des informations du bâtiment (BIM) III
+      official_code: GC3 106
+    - code: GC3-107
+      name: 'Mini-projet 1 : Structures métalliques'
+      official_code: GC3 107
+    - code: GC3-108
+      name: Management de la qualité et sécurité sur chantier
+      official_code: GC3 108
+    - code: GC3-109
+      name: Sécurité incendie et protection
+      official_code: GC3 109
+    - code: GC3-110
+      name: 'Mini-projet 2 : Gestion de projets en génie civil (Supply chain)'
+      official_code: GC3 110
+  - semester: 5
+    track: BAT
+    subjects:
+    - code: GC3B-111
+      name: 'Mini-projet 3 : Bâtiment en béton armé'
+      official_code: GC3B 111
+    - code: GC3B-112
+      name: 'Mini-projet 4 : Bâtiment intelligent'
+      official_code: GC3B 112
+    - code: GC3B-113
+      name: Plomberie, climatisation et chauffage
+      official_code: GC3B 113
+    - code: GC3B-114
+      name: 'Mini-projet 4 : Efficacité énergétique et conception écologique'
+      official_code: GC3B 114
+  - semester: 5
+    track: MARITIME
+    subjects:
+    - code: GC3M-111
+      name: 'Mini-projet 3 : Conception et étude des structures portuaires'
+      official_code: GC3M 111
+    - code: GC3M-112
+      name: 'Mini-projet 4 : Étude des ouvrages maritimes'
+      official_code: GC3M 112
+    - code: GC3M-113
+      name: Procédures générales de construction appliquées au génie maritime
+      official_code: GC3M 113
+    - code: GC3M-114
+      name: 'Mini-projet 5 : Usine de dessalement et réservoir'
+      official_code: GC3M 114
+  - semester: 5
+    track: PONTS
+    subjects:
+    - code: GC3R-111
+      name: 'Mini-projet 3 : Ponts mixtes'
+      official_code: GC3R 111
+    - code: GC3R-112
+      name: 'Mini-projet 4 : Conception et construction routière'
+      official_code: GC3R 112
+    - code: GC3R-113
+      name: Infrastructures ferroviaires
+      official_code: GC3R 113
+    - code: GC3R-114
+      name: 'Mini-projet 5 : Étude et conception des dalots'
+      official_code: GC3R 114
+  - semester: 6
+    track: null
+    subjects:
+    - code: GC3-201
+      name: Stage d'initiation
+      official_code: GC3 201
+    - code: GC3-202
+      name: Stage de perfectionnement
+      official_code: GC3 202
+    - code: GC3-203
+      name: Projet de fin d’études
+      official_code: GC3 203
+- programme: LIC-LBA
+  source:
+    url: https://isb.tn/program-lba/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 4
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: LBA-S1-01
+      name: Principles of Management I
+    - code: LBA-S1-02
+      name: Financial Accounting I
+    - code: LBA-S1-03
+      name: Microeconomics
+    - code: LBA-S1-04
+      name: Mathematics I
+    - code: LBA-S1-05
+      name: Introduction to law
+    - code: LBA-S1-06
+      name: Financial mathematics
+    - code: LBA-S1-07
+      name: Professional French I
+    - code: LBA-S1-08
+      name: Study Skills
+    - code: LBA-S1-09
+      name: Digital Skills I
+  - semester: 2
+    track: null
+    subjects:
+    - code: LBA-S2-01
+      name: Principles of Management 2
+    - code: LBA-S2-02
+      name: Financial Accounting 2
+    - code: LBA-S2-03
+      name: Mathematics 2
+    - code: LBA-S2-04
+      name: Descriptive Statistics and Probability
+    - code: LBA-S2-05
+      name: Macroeconomics
+    - code: LBA-S2-06
+      name: Business Law
+    - code: LBA-S2-07
+      name: English
+    - code: LBA-S2-08
+      name: Computer Science II
+  - semester: 3
+    track: null
+    subjects:
+    - code: LBA-S3-01
+      name: Fundamentals of Management
+    - code: LBA-S3-02
+      name: Managerial Accounting
+    - code: LBA-S3-03
+      name: Fundamentals of Marketing
+    - code: LBA-S3-04
+      name: Practical activities
+    - code: LBA-S2-07
+      name: English
+    - code: LBA-S3-06
+      name: Personal Development Planning
+    - code: LBA-S3-07
+      name: Taxation
+    - code: LBA-S3-08
+      name: Inductive Statistics
+  - semester: 4
+    track: null
+    subjects:
+    - code: LBA-S4-01
+      name: Fundamentals of HRM
+    - code: LBA-S4-02
+      name: Financial diagnosis
+    - code: LBA-S4-03
+      name: Production Management
+    - code: LBA-S4-04
+      name: Methodology of Elaboration of an Internship report
+    - code: LBA-S2-07
+      name: English
+    - code: LBA-S4-06
+      name: Professional Integration
+    - code: LBA-S4-07
+      name: Operations research
+    - code: LBA-S4-08
+      name: Business Economics
+  - semester: 5
+    track: null
+    subjects:
+    - code: LBA-S5-01
+      name: Theory of organizations
+    - code: LBA-S5-02
+      name: Quantitative and qualitative Analysis
+    - code: LBA-S5-03
+      name: Project Management
+    - code: LBA-S5-04
+      name: Quality Management and Certification
+    - code: LBA-S5-05
+      name: Internship Defense
+    - code: LBA-S2-07
+      name: English
+    - code: LBA-S5-07
+      name: Leadership et Direction Skills
+    - code: LBA-S5-08
+      name: Knowledge Management
+    - code: LBA-S5-09
+      name: Work Law
+  - semester: 6
+    track: null
+    subjects:
+    - code: LBA-S6-01
+      name: Innovation Management and Entrepreneurship
+    - code: LBA-S6-02
+      name: Management of digital transformation and MIS
+    - code: LBA-S6-03
+      name: Strategic Management
+    - code: LBA-S6-04
+      name: Management Control
+    - code: LBA-S6-05
+      name: Project
+    - code: LBA-S2-07
+      name: English
+    - code: LBA-S6-07
+      name: Management software packages
+    - code: LBA-S6-08
+      name: Internationalization Strategic
+    - code: LBA-S6-09
+      name: Business Strategy Games
+- programme: LIC-BI
+  source:
+    url: https://isb.tn/business-intelligence/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 4
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: LBI-S1-01
+      name: Algorithmes et Structures de Données 1
+    - code: LBI-S1-02
+      name: Systèmes Logiques et Architecture des Ordinateurs
+    - code: LBI-S1-03
+      name: Systèmes d’Exploitation
+    - code: LBI-S1-04
+      name: Analyse
+    - code: LBI-S1-05
+      name: Statistiques et Probabilités
+    - code: LBI-S1-06
+      name: Principes de gestion
+    - code: LBI-S1-07
+      name: Comptabilité générale
+    - code: LBI-S1-08
+      name: Français pro 1
+    - code: LBI-S1-09
+      name: Etudier à l’université
+    - code: LBI-S1-10
+      name: Entreprenariat (clé)1
+    - code: LBI-S1-11
+      name: Préparation à la certification Python
+    - code: LBI-S1-12
+      name: Travail Collaboratif
+  - semester: 2
+    track: null
+    subjects:
+    - code: LBI-S2-01
+      name: Algorithmes et Structures de Données 2
+    - code: LBI-S2-02
+      name: Fondamentaux des Réseaux
+    - code: LBI-S2-03
+      name: Introduction aux Systèmes d’information
+    - code: LBI-S2-04
+      name: Algèbre
+    - code: LBI-S2-05
+      name: Logique Mathématique
+    - code: LBI-S2-06
+      name: Gestion Financière
+    - code: LBI-S2-07
+      name: Systèmes d’Information comptable
+    - code: LBI-S2-08
+      name: Apprendre à apprendre
+    - code: LBI-S2-09
+      name: Français pro 2
+    - code: LBI-S2-10
+      name: Anglais 1
+    - code: LBI-S2-11
+      name: Stratégies de résolution de problèmes – Problem Solving
+    - code: LBI-S2-12
+      name: Programmation évènementielle c#
+  - semester: 3
+    track: null
+    subjects:
+    - code: LBI-S3-01
+      name: Programmation Orientée Objet
+    - code: LBI-S3-02
+      name: Programmation Web 1
+    - code: LBI-S3-03
+      name: Base de Données
+    - code: LBI-S3-04
+      name: Conception OO des Systèmes d’Information (uml)
+    - code: LBI-S3-05
+      name: Statistiques Inférentielles
+    - code: LBI-S3-06
+      name: Fondamentaux de l’Intelligence Artificielle
+    - code: LBI-S3-07
+      name: Marketing Digital
+    - code: LBI-S3-08
+      name: Économie Numérique
+    - code: LBI-S3-09
+      name: Français pro 3
+    - code: LBI-S3-10
+      name: Anglais 2
+    - code: LBI-S3-11
+      name: Projet professionnel personnalisé
+    - code: LBI-S3-12
+      name: Software project management
+    - code: LBI-S3-13
+      name: IOT
+  - semester: 4
+    track: null
+    subjects:
+    - code: LBI-S4-01
+      name: Analyse et fouille de données
+    - code: LBI-S4-02
+      name: Programmation Web 2
+    - code: LBI-S4-03
+      name: Théorie des Graphes et Recherche Opérationnelle
+    - code: LBI-S4-04
+      name: Atelier d’Ingénierie Logicielle
+    - code: LBI-S4-05
+      name: Architecture Logicielle
+    - code: LBI-S4-06
+      name: Modélisation Multidimensionnelle et Entrepôt de Données
+    - code: LBI-S4-07
+      name: SGBD
+    - code: LBI-S4-08
+      name: Développement des compétences personnelles et professionnelles
+    - code: LBI-S3-10
+      name: Anglais 2
+    - code: LBI-S4-10
+      name: Digital 1
+    - code: LBI-S4-11
+      name: Préparation à la certification Generative IA (NVIDIA)
+    - code: LBI-S4-12
+      name: Réseaux Informatiques
+  - semester: 5
+    track: null
+    subjects:
+    - code: LBI-S5-01
+      name: Fondamentaux de la Théorie de la Décision
+    - code: LBI-S5-02
+      name: Techniques de Prévision
+    - code: LBI-S5-03
+      name: Introduction aux Big Data et au Cloud
+    - code: LBI-S5-04
+      name: Développement mobile
+    - code: LBI-S5-05
+      name: Fondamentaux de la Sécurité Informatique
+    - code: LBI-S5-06
+      name: Gestion des Technologies de l’Information (ERP…)
+    - code: LBI-S5-07
+      name: Les fondements de la sécurité IT
+    - code: LBI-S5-08
+      name: Langages de Programmation BI Avancés
+    - code: LBI-S5-09
+      name: Conception TB et scoring
+    - code: LBI-S5-10
+      name: Préparation à la vie professionnelle et personal branding
+    - code: LBI-S5-11
+      name: Digital 2
+    - code: LBI-S5-12
+      name: Blockchain
+    - code: LBI-S5-13
+      name: Préparation à la certification PL-300
+  - semester: 6
+    track: null
+    subjects:
+    - code: LBI-S6-01
+      name: Séminaires de Méthodologie
+- programme: MAS-MBA
+  source:
+    url: https://isb.tn/program-mba/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 4
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: MBA-S1-01
+      name: Business Foundations
+    - code: MBA-S1-02
+      name: Business English
+    - code: MBA-S1-03
+      name: Business Economics
+    - code: MBA-S1-04
+      name: Financial Accounting
+    - code: MBA-S1-05
+      name: Financial Management
+    - code: MBA-S1-06
+      name: Business Statistics
+    - code: MBA-S1-07
+      name: Marketing Management
+    - code: MBA-S1-08
+      name: Conflict Management and Negotiations
+  - semester: 2
+    track: null
+    subjects:
+    - code: MBA-S2-01
+      name: Managerial Accounting
+    - code: MBA-S2-02
+      name: Operations & Supply Chain Management
+    - code: MBA-S2-03
+      name: Management Information Systems
+    - code: MBA-S2-04
+      name: Project Management
+    - code: MBA-S2-05
+      name: Human Resources Management
+    - code: MBA-S2-06
+      name: Change Management & Leadership
+    - code: MBA-S2-07
+      name: Crisis and Risk Management
+    - code: MBA-S2-08
+      name: Marketing Communications
+  - semester: 3
+    track: null
+    subjects:
+    - code: MBA-S3-01
+      name: Strategic Management
+    - code: MBA-S3-02
+      name: Global Marketing
+    - code: MBA-S3-03
+      name: Quality Management
+    - code: MBA-S3-04
+      name: Organizational Behavior
+    - code: MBA-S3-05
+      name: Multinational Business Finance
+    - code: MBA-S3-06
+      name: Business Strategy Game
+    - code: MBA-S3-07
+      name: Business Intelligence
+    - code: MBA-S3-08
+      name: Research Methodology
+  - semester: 4
+    track: null
+    subjects:
+    - code: MBA-S4-01
+      name: Internship
+- programme: MAS-MKDIG
+  source:
+    url: https://isb.tn/mmd/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 4
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: MMD-S1-01
+      name: Introduction au Marketing Digital
+    - code: MMD-S1-02
+      name: 'Branding: Image de marque'
+    - code: MMD-S1-03
+      name: Anglais des affaires 1
+    - code: MMD-S1-04
+      name: Création et animation graphique
+    - code: MMD-S1-05
+      name: E-CRM
+    - code: MMD-S1-06
+      name: Media Planning Digital (Création publicitaire)
+    - code: MMD-S1-07
+      name: Marketing direct et e-mailing
+    - code: MMD-S1-08
+      name: Analyse des outils quantitatifs en Marketing
+    - code: MMD-S1-09
+      name: Marketing international
+  - semester: 2
+    track: null
+    subjects:
+    - code: MMD-S2-01
+      name: Conception des systèmes d’information
+    - code: MMD-S2-02
+      name: Algorithme et structure de données
+    - code: MMD-S2-03
+      name: Tableau de bord
+    - code: MMD-S2-04
+      name: Droit d’internet et de commerce électronique
+    - code: MMD-S2-05
+      name: Stratégie Marketing Digital
+    - code: MMD-S2-06
+      name: Atelier Web Mastering I
+    - code: MMD-S2-07
+      name: Analyse du comportement du consommateur digital (Marketing Automation)
+    - code: MMD-S2-08
+      name: Anglais des affaires 2
+    - code: MMD-S2-09
+      name: Référencement et indexation des sites web
+    - code: MMD-S2-10
+      name: Web Analytics et Traffic Management
+    - code: MMD-S2-11
+      name: Marketing Mobile (UX / UI design)
+  - semester: 3
+    track: null
+    subjects:
+    - code: MMD-S3-01
+      name: Techniques Qualitatives en Marketing (Google Ads)
+    - code: MMD-S3-02
+      name: Data Mining et Big Data
+    - code: MMD-S3-03
+      name: Marketing viral et Buzz Marketing
+    - code: MMD-S3-04
+      name: Social Media Marketing
+    - code: MMD-S3-05
+      name: E-commerce et paiement électronique
+    - code: MMD-S3-06
+      name: Atelier Web Mastering II (E-commerce)
+    - code: MMD-S3-07
+      name: Gestion des projets
+    - code: MMD-S3-08
+      name: Business Games
+    - code: MMD-S3-09
+      name: Anglais des affaires 3
+    - code: MMD-S3-10
+      name: Mini Projet
+  - semester: 4
+    track: null
+    subjects:
+    - code: MMD-S4-01
+      name: Mémoire et soutenance de stage
+- programme: MAS-MKDIG-EN
+  source:
+    url: https://isb.tn/mmd-en/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 4
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: MMDEN-S1-01
+      name: Introduction au Marketing Digital
+    - code: MMDEN-S1-02
+      name: 'Branding: Image de marque'
+    - code: MMDEN-S1-03
+      name: Anglais des affaires 1
+    - code: MMDEN-S1-04
+      name: Création et animation graphique
+    - code: MMDEN-S1-05
+      name: E-CRM
+    - code: MMDEN-S1-06
+      name: Media Planning Digital (Création publicitaire)
+    - code: MMDEN-S1-07
+      name: Marketing direct et e-mailing
+    - code: MMDEN-S1-08
+      name: Analyse des outils quantitatifs en Marketing
+    - code: MMDEN-S1-09
+      name: Marketing international
+  - semester: 2
+    track: null
+    subjects:
+    - code: MMDEN-S2-01
+      name: Conception des systèmes d’information
+    - code: MMDEN-S2-02
+      name: Algorithme et structure de données
+    - code: MMDEN-S2-03
+      name: Tableau de bord
+    - code: MMDEN-S2-04
+      name: Droit d’internet et de commerce électronique
+    - code: MMDEN-S2-05
+      name: Stratégie Marketing Digital
+    - code: MMDEN-S2-06
+      name: Atelier Web Mastering I
+    - code: MMDEN-S2-07
+      name: Analyse du comportement du consommateur digital (Marketing Automation)
+    - code: MMDEN-S2-08
+      name: Anglais des affaires 2
+    - code: MMDEN-S2-09
+      name: Référencement et indexation des sites web
+    - code: MMDEN-S2-10
+      name: Web Analytics et Traffic Management
+    - code: MMDEN-S2-11
+      name: Marketing Mobile (UX / UI design)
+  - semester: 3
+    track: null
+    subjects:
+    - code: MMDEN-S3-01
+      name: Techniques Qualitatives en Marketing (Google Ads)
+    - code: MMDEN-S3-02
+      name: Data Mining et Big Data
+    - code: MMDEN-S3-03
+      name: Marketing viral et Buzz Marketing
+    - code: MMDEN-S3-04
+      name: Social Media Marketing
+    - code: MMDEN-S3-05
+      name: E-commerce et paiement électronique
+    - code: MMDEN-S3-06
+      name: Atelier Web Mastering II (E-commerce)
+    - code: MMDEN-S3-07
+      name: Gestion des projets
+    - code: MMDEN-S3-08
+      name: Business Games
+    - code: MMDEN-S3-09
+      name: Anglais des affaires 3
+    - code: MMDEN-S3-10
+      name: Mini Projet
+  - semester: 4
+    track: null
+    subjects:
+    - code: MMDEN-S4-01
+      name: Mémoire et soutenance de stage
+- programme: MAS-COMPTA
+  source:
+    url: https://isb.tn/program-mpc/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 4
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: MPC-S1-01
+      name: Normes internationales d’information financière -1-
+    - code: MPC-S1-02
+      name: Évaluation et regroupements d’entreprises
+    - code: MPC-S1-03
+      name: Droit des sociétés commerciales approfondi
+    - code: MPC-S1-04
+      name: Fiscalité approfondie
+    - code: MPC-S1-05
+      name: Marchés financiers et évaluation des actifs
+    - code: MPC-S1-06
+      name: Contrôle de gestion (approfondi et stratégique)
+    - code: MPC-S1-07
+      name: Économie internationale
+    - code: MPC-S1-08
+      name: Anglais des affaires
+  - semester: 2
+    track: null
+    subjects:
+    - code: MPC-S2-01
+      name: Normes internationales d’information financière -2-
+    - code: MPC-S2-02
+      name: Audit financier et éthique professionnelle -1-
+    - code: MPC-S2-03
+      name: Droit des procédures collectives
+    - code: MPC-S2-04
+      name: Expertise judiciaire et arbitrage
+    - code: MPC-S2-05
+      name: Les avantages fiscaux
+    - code: MPC-S2-06
+      name: Ingénierie financière
+    - code: MPC-S2-07
+      name: Finance d’entreprise
+  - semester: 3
+    track: null
+    subjects:
+    - code: MPC-S3-01
+      name: Consolidation des états financiers
+    - code: MPC-S3-02
+      name: Audit financier et éthique professionnelle -2-
+    - code: MPC-S3-03
+      name: Commissariat (aux comptes et aux apports)
+    - code: MPC-S3-04
+      name: Droit pénal des affaires
+    - code: MPC-S3-05
+      name: Fiscalité internationale
+    - code: MPC-S3-06
+      name: Contrôle et contentieux en matière fiscale
+    - code: MPC-S3-07
+      name: Finance internationale
+    - code: MPC-S3-08
+      name: Stratégie de l’entreprise
+  - semester: 4
+    track: null
+    subjects:
+    - code: MPC-S4-01
+      name: Soutenance de mémoire de stage, PFE, Rapport de stage
+- programme: MAS-FINANCE
+  source:
+    url: https://isb.tn/program-minf/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 4
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: MINF-S1-01
+      name: Économie contemporaine
+    - code: MINF-S1-02
+      name: Droit des affaires
+    - code: MINF-S1-03
+      name: Fiscalité des instruments financiers
+    - code: MINF-S1-04
+      name: Anglais des affaires 1
+    - code: MINF-S1-05
+      name: Communication des affaires 1
+    - code: MINF-S1-06
+      name: Décision d’investissement et de financement
+    - code: MINF-S1-07
+      name: Diagnostic financier et Gestion de trésorerie
+    - code: MINF-S1-08
+      name: Management et CG
+    - code: MINF-S1-09
+      name: Microstructure et organisation des marchés financiers
+    - code: MINF-S1-10
+      name: Financement des opérations du commerce international
+  - semester: 2
+    track: null
+    subjects:
+    - code: MINF-S2-01
+      name: Finance internationale
+    - code: MINF-S2-02
+      name: Gestion de portefeuille
+    - code: MINF-S2-03
+      name: Analyse boursière
+    - code: MINF-S2-04
+      name: Anglais des affaires 2
+    - code: MINF-S2-05
+      name: Communication des affaires 2
+    - code: MINF-S2-06
+      name: Simulation en salle de marché de change
+    - code: MINF-S2-07
+      name: 'Modélisation financière : VBA Excel'
+    - code: MINF-S2-08
+      name: Progiciels statistiques appliqués à la finance
+    - code: MINF-S2-09
+      name: Finance islamique
+    - code: MINF-S2-10
+      name: Assurance
+    - code: MINF-S2-11
+      name: Évaluation des entreprises
+  - semester: 3
+    track: null
+    subjects:
+    - code: MINF-S3-01
+      name: Gestion des risques financiers
+    - code: MINF-S3-02
+      name: Gestion des produits dérivés
+    - code: MINF-S3-03
+      name: Ingénierie financière
+    - code: MINF-S3-04
+      name: Gestion bancaire
+    - code: MINF-S3-05
+      name: 'Modélisation financière : PYTHON pour finance'
+    - code: MINF-S3-06
+      name: 'FINTECH : Big data, Artificial Intelligence, Blockchain'
+    - code: MINF-S3-07
+      name: Leadership
+    - code: MINF-S3-08
+      name: Méthodologie de recherche
+    - code: MINF-S3-09
+      name: Financial Business Plan
+  - semester: 4
+    track: null
+    subjects:
+    - code: MINF-S4-01
+      name: 'M. Professionnel : Mémoire de Stage de fin d’études (ou projet professionnel tutoré, étude
+        de cas et sa simulation ou plan d’affaires)'
+- programme: MAS-MSCFIN
+  source:
+    url: https://isb.tn/program-msf/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 4
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: MSF-S1-01
+      name: Contemporary Economy
+    - code: MSF-S1-02
+      name: Business Law
+    - code: MSF-S1-03
+      name: Taxation of Financial Instruments
+    - code: MSF-S1-04
+      name: Business English 1
+    - code: MSF-S1-05
+      name: Business Communication 1
+    - code: MSF-S1-06
+      name: Investment And Financing Decision
+    - code: MSF-S1-07
+      name: Financial Diagnosis and Cash Management
+    - code: MSF-S1-08
+      name: Management Control
+    - code: MSF-S1-09
+      name: Market Microstructure
+    - code: MSF-S1-10
+      name: International Trade Finance
+  - semester: 2
+    track: null
+    subjects:
+    - code: MSF-S2-01
+      name: International Finance
+    - code: MSF-S2-02
+      name: Portfolio Management
+    - code: MSF-S2-03
+      name: Stock Market Analysis
+    - code: MSF-S2-04
+      name: Business English 2
+    - code: MSF-S2-05
+      name: Business Communication 2
+    - code: MSF-S2-06
+      name: Foreign Exchange Trading Room Simulation
+    - code: MSF-S2-07
+      name: 'Financial Modeling: VBA Excel'
+    - code: MSF-S2-08
+      name: Applied Statistics in Finance
+    - code: MSF-S2-09
+      name: Islamic Finance
+    - code: MSF-S2-10
+      name: Insurance
+    - code: MSF-S2-11
+      name: Company Evaluation
+  - semester: 3
+    track: null
+    subjects:
+    - code: MSF-S3-01
+      name: Financial Risk Management
+    - code: MSF-S3-02
+      name: Derivatives Management
+    - code: MSF-S3-03
+      name: Financial Engineering
+    - code: MSF-S3-04
+      name: Banking Management
+    - code: MSF-S3-05
+      name: 'Financial Modeling: Python for Finance'
+    - code: MSF-S3-06
+      name: 'Fintech: Big Data, Artificial Intelligence, Blockchain'
+    - code: MSF-S3-07
+      name: Leadership
+    - code: MSF-S3-08
+      name: Research Methodology
+    - code: MSF-S3-09
+      name: Financial Business Plan
+  - semester: 4
+    track: null
+    subjects:
+    - code: MSF-S4-01
+      name: End-of-study internship dissertation
+- programme: MAS-DAFF
+  source:
+    url: https://isb.tn/master-in-business-law-english/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 4
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: MDA-S1-01
+      name: 'Droit commercial I : Les règles communes des sociétés'
+    - code: MDA-S1-02
+      name: Fiscalité de l’entreprise individuelle
+    - code: MDA-S1-03
+      name: Droit pénal des affaires
+    - code: MDA-S1-04
+      name: Droit de l’investissement et incitations financières
+    - code: MDA-S1-05
+      name: Droit de la propriété intellectuelle
+    - code: MDA-S1-06
+      name: Contrôle et contentieux fiscaux
+    - code: MDA-S1-07
+      name: Droit du travail
+    - code: MDA-S1-08
+      name: Droit du commerce électronique
+    - code: MDA-S1-09
+      name: Responsabilité professionnelle
+    - code: MDA-S1-10
+      name: Anglais des affaires I
+  - semester: 2
+    track: null
+    subjects:
+    - code: MDA-S2-01
+      name: Droit fiscal des sociétés
+    - code: MDA-S2-02
+      name: Droit du marché financier I
+    - code: MDA-S2-03
+      name: 'Droit bancaire I : Institutions bancaires et financières'
+    - code: MDA-S2-04
+      name: 'Droit commercial II : SA et SARL'
+    - code: MDA-S2-05
+      name: Arbitrage commercial
+    - code: MDA-S2-06
+      name: Droit de la sécurité sociale
+    - code: MDA-S2-07
+      name: Droit de la concurrence
+    - code: MDA-S2-08
+      name: Droit du commerce maritime
+    - code: MDA-S2-09
+      name: Création d’entreprise
+    - code: MDA-S2-10
+      name: Anglais des affaires II
+    - code: MDA-S2-11
+      name: Communication Interculturelle (C2I)
+  - semester: 3
+    track: null
+    subjects:
+    - code: MDA-S3-01
+      name: Incitations fiscales à l’investissement
+    - code: MDA-S3-02
+      name: Droit du marché financier II
+    - code: MDA-S3-03
+      name: Contrats commerciaux spéciaux
+    - code: MDA-S3-04
+      name: 'Droit bancaire II : Les opérations bancaires'
+    - code: MDA-S3-05
+      name: Droit des procédures collectives
+    - code: MDA-S3-06
+      name: Droit des assurances
+    - code: MDA-S3-07
+      name: Voies d’exécution
+    - code: MDA-S3-08
+      name: Finance islamique
+    - code: MDA-S3-09
+      name: Gestion des conflits
+    - code: MDA-S3-10
+      name: Projet tutoré
+  - semester: 4
+    track: null
+    subjects:
+    - code: MDA-S4-01
+      name: Stage professionnel
+    - code: MDA-S4-02
+      name: Séminaires de méthodologie
+    - code: MDA-S4-03
+      name: Mémoire professionnel
+    - code: MDA-S4-04
+      name: Projet de Fin d’Études
+- programme: LIC-BECO
+  source:
+    url: https://isb.tn/business-economics-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 6
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: LBE-S1-01
+      name: Principes d’économie
+    - code: LBE-S1-02
+      name: Principes de gestion
+    - code: LBE-S1-03
+      name: Comptabilité financière 1
+    - code: LBE-S1-04
+      name: Analyse
+    - code: LBE-S1-05
+      name: Statistique descriptive et Probabilités
+    - code: LBE-S1-06
+      name: Anglais1
+    - code: LBE-S1-07
+      name: Français1
+    - code: LBE-S1-08
+      name: Introduction à l’informatique
+  - semester: 2
+    track: null
+    subjects:
+    - code: LBE-S2-01
+      name: Microéconomie 1
+    - code: LBE-S2-02
+      name: Macroéconomie 1
+    - code: LBE-S2-03
+      name: Comptabilité financière 2
+    - code: LBE-S2-04
+      name: Algèbre
+    - code: LBE-S2-05
+      name: Principes de droit
+    - code: LBE-S2-06
+      name: Anglais2
+    - code: LBE-S2-07
+      name: Français2
+    - code: LBE-S2-08
+      name: Certificat en Informatique et Internet (C2I)
+  - semester: 3
+    track: null
+    subjects:
+    - code: LBE-S3-01
+      name: Microéconomie 2
+    - code: LBE-S3-02
+      name: Macroéconomie 2
+    - code: LBE-S3-03
+      name: Histoire des faits et de la pensée économique
+    - code: LBE-S3-04
+      name: Conférences carrières
+    - code: LBE-S3-05
+      name: Les métiers de l’économiste
+    - code: LBE-S3-06
+      name: Anglais3
+    - code: LBE-S3-07
+      name: Français3
+    - code: LBE-S3-08
+      name: Culture entrepreneuriale
+    - code: LBE-S3-09
+      name: Stratégies compétitives des entreprises
+    - code: LBE-S3-10
+      name: Logistique industrielle
+  - semester: 4
+    track: null
+    subjects:
+    - code: LBE-S4-01
+      name: Economie internationale
+    - code: LBE-S4-02
+      name: Economie industrielle
+    - code: LBE-S4-03
+      name: Economie monétaire
+    - code: LBE-S4-04
+      name: Statistique inférentielle
+    - code: LBE-S4-05
+      name: Communication skills
+    - code: LBE-S4-06
+      name: Méthodologie de préparation de PFE
+    - code: LBE-S4-07
+      name: Anglais4
+    - code: LBE-S4-08
+      name: Business model
+    - code: LBE-S4-09
+      name: Analyse des données
+    - code: LBE-S4-10
+      name: Stratégies d’investissement sur les marchés financiers
+  - semester: 5
+    track: null
+    subjects:
+    - code: LBE-S5-01
+      name: Initiation à l’économétrie
+    - code: LBE-S5-02
+      name: Economie des connaissances
+    - code: LBE-S5-03
+      name: Intelligence économique
+    - code: LBE-S5-04
+      name: Innovation et compétitivité
+    - code: LBE-S5-05
+      name: Soutenance du rapport de stage
+    - code: LBE-S5-06
+      name: Gestion de carrière et technique de recherche d’emploi
+    - code: LBE-S5-07
+      name: Business English
+    - code: LBE-S5-08
+      name: Développement personnel
+    - code: LBE-S5-09
+      name: Gestion des risques
+    - code: LBE-S5-10
+      name: Franchise
+  - semester: 6
+    track: null
+    subjects:
+    - code: LBE-S6-01
+      name: Enquête et sondage
+    - code: LBE-S6-02
+      name: Stratégies et politique économiques
+    - code: LBE-S6-03
+      name: Microéconomie3
+    - code: LBE-S6-04
+      name: Projet de Fin d’Etudes
+    - code: LBE-S5-07
+      name: Business English
+    - code: LBE-S6-06
+      name: Analyse et évaluation des projets
+    - code: LBE-S6-07
+      name: Economie des affaires
+    - code: LBE-S6-08
+      name: Veille commerciale et technologique
+- programme: LIC-DPRIVE
+  source:
+    url: https://isb.tn/droit-prive-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 6
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: LDP-S1-01
+      name: 'Droit constitutionnel : Théorie générale'
+    - code: LDP-S1-02
+      name: Introduction à l’étude du droit objectif
+    - code: LDP-S1-03
+      name: Théorie générale du droit subjectif
+    - code: LDP-S1-04
+      name: Français juridique
+    - code: LDP-S1-05
+      name: Anglais juridique
+    - code: LDP-S1-06
+      name: Informatique
+    - code: LDP-S1-07
+      name: Méthodologie juridique
+    - code: LDP-S1-08
+      name: Droits de l’homme
+    - code: LDP-S1-09
+      name: Introduction au droit musulman
+  - semester: 2
+    track: null
+    subjects:
+    - code: LDP-S2-01
+      name: 'Droit constitutionnel : systèmes politiques'
+    - code: LDP-S2-02
+      name: Organisation administrative
+    - code: LDP-S2-03
+      name: Droit des biens
+    - code: LDP-S1-04
+      name: Français juridique
+    - code: LDP-S1-05
+      name: Anglais juridique
+    - code: LDP-S1-06
+      name: Informatique
+    - code: LDP-S2-07
+      name: Sociologie politique
+    - code: LDP-S2-08
+      name: Droit pénal général
+  - semester: 3
+    track: null
+    subjects:
+    - code: LDP-S3-01
+      name: Finances publiques
+    - code: LDP-S3-02
+      name: Activité administrative
+    - code: LDP-S3-03
+      name: 'Théorie générale de l’obligation : le contrat'
+    - code: LDP-S1-04
+      name: Français juridique
+    - code: LDP-S1-05
+      name: Anglais juridique
+    - code: LDP-S1-06
+      name: Informatique
+    - code: LDP-S3-07
+      name: Droit du développement durable
+    - code: LDP-S3-08
+      name: Droit commercial
+  - semester: 4
+    track: null
+    subjects:
+    - code: LDP-S4-01
+      name: Contentieux administratif
+    - code: LDP-S4-02
+      name: 'Théorie générale de l’obligation : la responsabilité'
+    - code: LDP-S4-03
+      name: Droit de la famille
+    - code: LDP-S1-04
+      name: Français juridique
+    - code: LDP-S1-05
+      name: Anglais juridique
+    - code: LDP-S1-06
+      name: Informatique
+    - code: LDP-S4-07
+      name: Droit parlementaire
+    - code: LDP-S4-08
+      name: Procédure civile
+    - code: LDP-S4-09
+      name: Introduction à la comptabilité générale
+  - semester: 5
+    track: null
+    subjects:
+    - code: LDP-S3-08
+      name: Droit commercial
+    - code: LDP-S5-02
+      name: Droit des contrats spéciaux
+    - code: LDP-S5-03
+      name: Droit international privé
+    - code: LDP-S5-04
+      name: Droit du travail
+    - code: LDP-S5-05
+      name: Droit pénal spécial
+    - code: LDP-S5-06
+      name: Voies d’exécution
+    - code: LDP-S1-04
+      name: Français juridique
+    - code: LDP-S5-08
+      name: Création d’entreprises
+  - semester: 6
+    track: null
+    subjects:
+    - code: LDP-S6-01
+      name: Droit des suretés
+    - code: LDP-S6-02
+      name: Droit des sociétés
+    - code: LDP-S6-03
+      name: Droit des procédures collectives
+    - code: LDP-S1-04
+      name: Français juridique
+    - code: LDP-S6-05
+      name: Techniques de communication et développement personnel
+    - code: LDP-S6-06
+      name: Effets de commerce et moyens de paiement
+    - code: LDP-S6-07
+      name: Droit du transport et assurances
+- programme: LIC-DAFF
+  source:
+    url: https://isb.tn/droit-des-affaires-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Semestre 1
+    - Semestre 6
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: LDA-S1-01
+      name: 'Droit constitutionnel : Théorie générale'
+    - code: LDA-S1-02
+      name: Introduction à l’étude du droit objectif
+    - code: LDA-S1-03
+      name: Théorie générale du droit subjectif
+    - code: LDA-S1-04
+      name: Français juridique
+    - code: LDA-S1-05
+      name: Anglais juridique
+    - code: LDA-S1-06
+      name: Informatique
+    - code: LDA-S1-07
+      name: Méthodologie juridique
+    - code: LDA-S1-08
+      name: Droits de l’homme
+    - code: LDA-S1-09
+      name: Introduction au droit musulman
+  - semester: 2
+    track: null
+    subjects:
+    - code: LDA-S2-01
+      name: 'Droit constitutionnel : systèmes politiques'
+    - code: LDA-S2-02
+      name: Organisation administrative
+    - code: LDA-S2-03
+      name: Droit des biens
+    - code: LDA-S1-04
+      name: Français juridique
+    - code: LDA-S1-05
+      name: Anglais juridique
+    - code: LDA-S1-06
+      name: Informatique
+    - code: LDA-S2-07
+      name: Sociologie politique
+    - code: LDA-S2-08
+      name: Droit pénal général
+    - code: LDA-S2-09
+      name: Organisation juridictionnelle en Tunisie
+  - semester: 3
+    track: null
+    subjects:
+    - code: LDA-S3-01
+      name: Finances publiques
+    - code: LDA-S3-02
+      name: Activité administrative
+    - code: LDA-S3-03
+      name: 'Théorie générale de l’obligation : le contrat'
+    - code: LDA-S1-04
+      name: Français juridique
+    - code: LDA-S1-05
+      name: Anglais juridique
+    - code: LDA-S1-06
+      name: Informatique
+    - code: LDA-S3-07
+      name: Droit du développement durable
+    - code: LDA-S3-08
+      name: Droit commercial
+    - code: LDA-S3-09
+      name: Procédure pénale
+  - semester: 4
+    track: null
+    subjects:
+    - code: LDA-S4-01
+      name: Contentieux administratif
+    - code: LDA-S4-02
+      name: 'Théorie générale de l’obligation : la responsabilité'
+    - code: LDA-S4-03
+      name: Droit de la famille
+    - code: LDA-S1-04
+      name: Français juridique
+    - code: LDA-S1-05
+      name: Anglais juridique
+    - code: LDA-S1-06
+      name: Informatique
+    - code: LDA-S4-07
+      name: Droit parlementaire
+    - code: LDA-S4-08
+      name: Procédure civile
+    - code: LDA-S4-09
+      name: Introduction à la comptabilité générale
+  - semester: 5
+    track: null
+    subjects:
+    - code: LDA-S3-08
+      name: Droit commercial
+    - code: LDA-S5-02
+      name: Droit pénal spécial
+    - code: LDA-S5-03
+      name: Droit du travail
+    - code: LDA-S5-04
+      name: Droit international des affaires
+    - code: LDA-S5-05
+      name: Contrats commerciaux
+    - code: LDA-S5-06
+      name: Introduction au droit bancaire
+    - code: LDA-S1-04
+      name: Français juridique
+    - code: LDA-S5-08
+      name: Création d’entreprise
+  - semester: 6
+    track: null
+    subjects:
+    - code: LDA-S6-01
+      name: Droit des sociétés
+    - code: LDA-S6-02
+      name: Droit des procédures collectives
+    - code: LDA-S6-03
+      name: Droit des effets de commerce et des instruments de paiement
+    - code: LDA-S6-04
+      name: Techniques de communication et développement personnel
+    - code: LDA-S6-05
+      name: Droit des marchés financiers
+    - code: LDA-S6-06
+      name: Droit de la propriété intellectuelle
+    - code: LDA-S6-07
+      name: Fiscalité de l’entreprise
+- programme: LIC-GESTION
+  source:
+    url: https://isb.tn/lng/
+    captured_on: '2026-12-18'
+    extracts:
+    - 3ème année Comptabilité
+    - 3ème année en Supply Chain Management
+  credits_published: false
+  notes:
+  - Aucun crédit, coefficient ni volume horaire par matière sur la page.
+  - '3e année Comptabilité : la page imprime « Semestre 3 » et « Semestre 4 » ; rangée ici en semestres
+    5 et 6, car il s’agit de la 3e année.'
+  - 'Supply Chain Management (SCM) a un plan sur la page mais ne figure pas dans la liste des spécialisations
+    : aucune spécialité créée.'
+  semesters:
+  - semester: 1
+    track: null
+    subjects:
+    - code: LNG-S1-01
+      name: Principes de Gestion 1
+    - code: LNG-S1-02
+      name: Comptabilité Financière I
+    - code: LNG-S1-03
+      name: Microéconomie
+    - code: LNG-S1-04
+      name: Mathématique 1
+    - code: LNG-S1-05
+      name: Introduction au Droit
+    - code: LNG-S1-06
+      name: Mathématiques Financières
+    - code: LNG-S1-07
+      name: Etudier à l’université
+    - code: LNG-S1-08
+      name: Français Professionnel 1
+    - code: LNG-S1-09
+      name: Digital Skills 1
+  - semester: 2
+    track: null
+    subjects:
+    - code: LNG-S2-01
+      name: Principe de Gestion 2
+    - code: LNG-S2-02
+      name: Comptabilité Financière II
+    - code: LNG-S2-03
+      name: Mathématique 2
+    - code: LNG-S2-04
+      name: Statistique Descriptive et Calculs de Probabilité
+    - code: LNG-S2-05
+      name: Macroéconomie
+    - code: LNG-S2-06
+      name: Droit des Sociétés Commerciales
+    - code: LNG-S2-07
+      name: Anglais 1
+    - code: LNG-S2-08
+      name: Français Professionnel 2
+    - code: LNG-S2-09
+      name: Apprendre à apprendre
+  - semester: 3
+    track: null
+    subjects:
+    - code: LNG-S3-01
+      name: Fondamentaux du Management
+    - code: LNG-S3-02
+      name: Comptabilité de Gestion
+    - code: LNG-S3-03
+      name: Fondamentaux du Marketing
+    - code: LNG-S3-04
+      name: Activités Pratiques
+    - code: LNG-S3-05
+      name: Anglais 2
+    - code: LNG-S3-06
+      name: Développement Personnel
+    - code: LNG-S3-07
+      name: Fiscalité
+    - code: LNG-S3-08
+      name: Statistique Inférentielle
+  - semester: 4
+    track: null
+    subjects:
+    - code: LNG-S4-01
+      name: Fondamentaux de la GRH
+    - code: LNG-S4-02
+      name: Diagnostic Financier
+    - code: LNG-S4-03
+      name: Gestion de la Production
+    - code: LNG-S4-04
+      name: Méthodologie d’Elaboration d’un Rapport de Stage
+    - code: LNG-S4-05
+      name: Anglais 3
+    - code: LNG-S4-06
+      name: Insertion à la Vie Professionnelle
+    - code: LNG-S4-07
+      name: Recherche Opérationnelle
+    - code: LNG-S4-08
+      name: Économie des Affaires
+  - semester: 3
+    track: COMPTA
+    subjects:
+    - code: LNG-COMPTA-S3-01
+      name: Comptabilité intermédiaire 1
+    - code: LNG-S3-02
+      name: Comptabilité de gestion
+    - code: LNG-S3-04
+      name: Activités Pratiques
+    - code: LNG-COMPTA-S3-04
+      name: IRPPIS
+    - code: LNG-S3-05
+      name: Anglais 2
+    - code: LNG-S3-06
+      name: Développement personnel
+    - code: LNG-COMPTA-S3-07
+      name: Droit des sociétés commerciales2
+    - code: LNG-S3-08
+      name: Statistique Inférentielle
+  - semester: 4
+    track: COMPTA
+    subjects:
+    - code: LNG-COMPTA-S4-01
+      name: Comptabilité intermédiaire 2
+    - code: LNG-COMPTA-S4-02
+      name: Contrôle interne
+    - code: LNG-COMPTA-S4-03
+      name: TVA et droit de consommation
+    - code: LNG-S4-04
+      name: Méthodologie d’Elaboration d’un Rapport de Stage
+    - code: LNG-S4-05
+      name: Anglais 3
+    - code: LNG-S4-06
+      name: Insertion à la Vie Professionnelle
+    - code: LNG-S4-02
+      name: Diagnostic financier
+    - code: LNG-COMPTA-S4-08
+      name: Droit des instruments de paiement et de crédit
+  - semester: 5
+    track: COMPTA
+    subjects:
+    - code: LNG-COMPTA-S5-01
+      name: Comptabilité avancée
+    - code: LNG-COMPTA-S5-02
+      name: Contrôle de gestion
+    - code: LNG-COMPTA-S5-03
+      name: Cadre conceptuel de la comptabilité
+    - code: LNG-COMPTA-S5-04
+      name: Etudes de cas en comptabilité
+    - code: LNG-COMPTA-S5-05
+      name: Anglais 4
+    - code: LNG-COMPTA-S5-06
+      name: Entrepreneuriat
+    - code: LNG-COMPTA-S5-07
+      name: Gestion de portefeuille
+    - code: LNG-COMPTA-S5-08
+      name: Evaluation et Fusion des sociétés
+  - semester: 6
+    track: COMPTA
+    subjects:
+    - code: LNG-COMPTA-S6-01
+      name: Audit
+    - code: LNG-COMPTA-S6-02
+      name: Comptabilité internationale
+    - code: LNG-COMPTA-S6-03
+      name: Décisions financières
+    - code: LNG-COMPTA-S6-04
+      name: Projet de fin d’étude
+    - code: LNG-COMPTA-S6-05
+      name: Anglais 5
+    - code: LNG-COMPTA-S6-06
+      name: Logiciels comptables
+    - code: LNG-COMPTA-S6-07
+      name: Avantages fiscaux
+    - code: LNG-COMPTA-S6-08
+      name: Comptabilité de groupe
+  - semester: 5
+    track: FINANCE
+    subjects:
+    - code: LNG-FINANCE-S5-01
+      name: Gestion Financière Internationale
+    - code: LNG-FINANCE-S5-02
+      name: Gestion des Institutions Financières
+    - code: LNG-FINANCE-S5-03
+      name: Économétrie Appliquée à la Finance
+    - code: LNG-COMPTA-S5-07
+      name: Gestion de Portefeuille
+    - code: LNG-FINANCE-S5-05
+      name: Eudes de cas en finance
+    - code: LNG-S4-05
+      name: Anglais 3
+    - code: LNG-COMPTA-S5-06
+      name: Entrepreneuriat
+    - code: LNG-FINANCE-S5-08
+      name: Produits Dérivés et Risques Financiers
+    - code: LNG-FINANCE-S5-09
+      name: Analyse Quantitative et Qualitative
+  - semester: 6
+    track: FINANCE
+    subjects:
+    - code: LNG-FINANCE-S6-01
+      name: Ingénierie Financière et Montages Financiers
+    - code: LNG-FINANCE-S6-02
+      name: Politiques Financières de l’Entreprise
+    - code: LNG-COMPTA-S5-02
+      name: Contrôle de Gestion
+    - code: LNG-FINANCE-S6-04
+      name: Projet Tutoré
+    - code: LNG-COMPTA-S5-05
+      name: Anglais 4
+    - code: LNG-FINANCE-S6-06
+      name: Utilisation des Progiciels de Gestion
+    - code: LNG-FINANCE-S6-07
+      name: Théories Financières
+    - code: LNG-FINANCE-S6-08
+      name: Business Game
+  - semester: 5
+    track: MANAGEMENT
+    subjects:
+    - code: LNG-MANAGEMENT-S5-01
+      name: Théorie des Organisations
+    - code: LNG-MANAGEMENT-S5-02
+      name: Analyses Quantitatives et Qualitatives
+    - code: LNG-MANAGEMENT-S5-03
+      name: Management de Projet
+    - code: LNG-MANAGEMENT-S5-04
+      name: Management de la Qualité et Certification
+    - code: LNG-MANAGEMENT-S5-05
+      name: Élaboration et Validation du Rapport de Stage
+    - code: LNG-S4-05
+      name: Anglais 3
+    - code: LNG-MANAGEMENT-S5-07
+      name: Leadership et Habiletés de Direction
+    - code: LNG-MANAGEMENT-S5-08
+      name: Knowledge Management
+    - code: LNG-MANAGEMENT-S5-09
+      name: Droit du Travail
+  - semester: 6
+    track: MANAGEMENT
+    subjects:
+    - code: LNG-MANAGEMENT-S6-01
+      name: Management de l’Innovation et Entrepreneuriat
+    - code: LNG-MANAGEMENT-S6-02
+      name: Management de la Transformation Digitale et Système d’Information
+    - code: LNG-MANAGEMENT-S6-03
+      name: Management Stratégique
+    - code: LNG-COMPTA-S5-02
+      name: Contrôle de Gestion
+    - code: LNG-FINANCE-S6-04
+      name: Projet Tutoré
+    - code: LNG-COMPTA-S5-05
+      name: Anglais 4
+    - code: LNG-FINANCE-S6-06
+      name: Utilisation des Progiciels de Gestion
+    - code: LNG-MANAGEMENT-S6-08
+      name: Stratégie d’Internationalisation
+    - code: LNG-MANAGEMENT-S6-09
+      name: Jeux Interactifs pour Management d’Entreprises
+  - semester: 5
+    track: GRH
+    subjects:
+    - code: LNG-MANAGEMENT-S5-01
+      name: Théorie des Organisations
+    - code: LNG-GRH-S5-02
+      name: Psychologie des Organisations
+    - code: LNG-MANAGEMENT-S5-09
+      name: Droit du Travail
+    - code: LNG-MANAGEMENT-S5-04
+      name: Management de la Qualité et Certification
+    - code: LNG-MANAGEMENT-S5-05
+      name: Élaboration et Validation du Rapport de Stage
+    - code: LNG-S4-05
+      name: Anglais 3
+    - code: LNG-COMPTA-S5-06
+      name: Entrepreneuriat
+    - code: LNG-MANAGEMENT-S5-07
+      name: Leadership et Habiletés de Direction
+  - semester: 6
+    track: GRH
+    subjects:
+    - code: LNG-GRH-S6-01
+      name: Pratique de GRH des RH
+    - code: LNG-MANAGEMENT-S6-03
+      name: Management Stratégique
+    - code: LNG-GRH-S6-03
+      name: Droit de la Sécurité Sociale
+    - code: LNG-GRH-S6-04
+      name: Système d’Information
+    - code: LNG-FINANCE-S6-04
+      name: Projet Tutoré
+    - code: LNG-COMPTA-S5-05
+      name: Anglais 4
+    - code: LNG-GRH-S6-07
+      name: Utilisation de Progiciel de Gestion
+    - code: LNG-GRH-S6-08
+      name: Audit Social
+    - code: LNG-GRH-S6-09
+      name: Stratégie Jeux d’Entreprises
+  - semester: 5
+    track: MARKETING
+    subjects:
+    - code: LNG-S4-01
+      name: Fondamentaux de la GRH
+    - code: LNG-S4-02
+      name: Diagnostic Financier
+    - code: LNG-S4-03
+      name: Gestion de la Production
+    - code: LNG-MARKETING-S5-04
+      name: Eudes de cas en marketing
+    - code: LNG-S3-05
+      name: Anglais 2
+    - code: LNG-S4-06
+      name: Insertion à la Vie Professionnelle
+    - code: LNG-S4-07
+      name: Recherche Opérationnelle
+    - code: LNG-S4-08
+      name: Économie des Affaires
+  - semester: 6
+    track: MARKETING
+    subjects:
+    - code: LNG-MARKETING-S6-01
+      name: Stratégies de Distribution
+    - code: LNG-MARKETING-S6-02
+      name: Communication Marketing
+    - code: LNG-MARKETING-S6-03
+      name: Analyse des Données Marketing
+    - code: LNG-FINANCE-S6-04
+      name: Projet Tutoré
+    - code: LNG-COMPTA-S5-05
+      name: Anglais 4
+    - code: LNG-MARKETING-S6-06
+      name: Utilisation de Progiciel de Gestion Intégré
+    - code: LNG-MARKETING-S6-07
+      name: Marketing International
+    - code: LNG-MARKETING-S6-08
+      name: Thèmes Spéciaux en Marketing
+  - semester: 5
+    track: SCM
+    subjects:
+    - code: LNG-SCM-S5-01
+      name: Supply Chain Management
+    - code: LNG-SCM-S5-02
+      name: Qualité, Hygiène, Sécurité et Environnement
+    - code: LNG-SCM-S5-03
+      name: Modélisation, Analyse et Optimisation
+    - code: LNG-SCM-S5-04
+      name: Maîtrise Statistique des Procédés
+    - code: LNG-MANAGEMENT-S5-05
+      name: Élaboration et Validation du Rapport de Stage
+    - code: LNG-S4-05
+      name: Anglais 3
+    - code: LNG-COMPTA-S5-06
+      name: Entrepreneuriat
+    - code: LNG-SCM-S5-08
+      name: Management de la Performance des Processus Logistiques
+    - code: LNG-SCM-S5-09
+      name: Gestion des Transports et Logistique Durable
+  - semester: 6
+    track: SCM
+    subjects:
+    - code: LNG-SCM-S6-01
+      name: Gestion des Opérations
+    - code: LNG-SCM-S6-02
+      name: Optimisation des Réseaux Logistiques
+    - code: LNG-MANAGEMENT-S5-03
+      name: Management de Projet
+    - code: LNG-COMPTA-S5-02
+      name: Contrôle de Gestion
+    - code: LNG-FINANCE-S6-04
+      name: Projet Tutoré
+    - code: LNG-COMPTA-S5-05
+      name: Anglais 4
+    - code: LNG-SCM-S6-07
+      name: 'Utilisation des Progiciels de Gestion : G PAO'
+    - code: LNG-SCM-S6-08
+      name: Lean Manufacturing
+    - code: LNG-FINANCE-S6-08
+      name: Business Game

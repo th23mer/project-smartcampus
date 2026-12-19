@@ -16,8 +16,9 @@ PASSWORD_MAX_LENGTH = 128
 
 _hasher = PasswordHasher()
 
-#: Hash factice : la vérification d'un e-mail inconnu prend le même temps qu'un vrai échec.
-_DUMMY_HASH = _hasher.hash("smartcampus-dummy-password")
+#: Hash de comparaison constant, lié à aucun compte : vérifier un e-mail inconnu prend le même
+#: temps qu'un mot de passe erroné (le temps de réponse ne révèle pas quels comptes existent).
+_TIMING_HASH = _hasher.hash("smartcampus-comparaison-a-temps-constant")
 
 
 def hash_password(password: str) -> str:
@@ -26,9 +27,9 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, encoded: str | None) -> bool:
-    """Vrai si le mot de passe correspond. `encoded=None` : calcul factice, renvoie faux."""
+    """Vrai si le mot de passe correspond. Compte inconnu (`None`) : même durée, renvoie faux."""
     try:
-        return _hasher.verify(encoded or _DUMMY_HASH, password) and encoded is not None
+        return _hasher.verify(encoded or _TIMING_HASH, password) and encoded is not None
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 

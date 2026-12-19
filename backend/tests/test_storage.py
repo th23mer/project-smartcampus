@@ -24,7 +24,7 @@ from app.core.storage import (
     validate_key,
 )
 
-PDF = b"%PDF-1.7\n% fichier synthetique de test\n%%EOF\n"
+PDF = b"%PDF-1.7\n% fichier de test\n%%EOF\n"
 
 
 @pytest.fixture

@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
+from pydantic import ValidationError
 
 from app.schemas.admission import BacProfile
 from app.services.catalogue.admission import evaluate_condition
@@ -36,7 +37,7 @@ async def eligibility(session, w: World, **profile):
         programme_code=w.programme_code,
         academic_year="2026-2027",
         as_of=D,
-        profile=BacProfile(**profile),
+        profile={"applicant_category": "new_bachelor", "entry_level": 1, **profile},
     )
     return await tools.check_eligibility(session, params)
 
@@ -113,10 +114,65 @@ async def test_aucune_condition_publiee(world: World, db_session, published):
         programme_code=world.programme_code,
         academic_year="2026-2027",
         as_of=D,
-        profile=BacProfile(applicant_category="transfer_student", entry_level=2),
+        profile={"applicant_category": "transfer_student", "entry_level": 2},
     )
     res = await tools.check_eligibility(db_session, params)
     assert res.data.status == "no_official_condition"
+    assert res.published is False and "Aucune condition" in res.notice
+
+
+async def test_eligibilite_sans_aucune_annee_publiee(world: World, db_session):
+    """Comme les frais et les conditions : l'année n'est pas demandée si rien n'est publié."""
+    params = tools.CheckEligibilityInput(
+        programme_code=world.programme_code,
+        as_of=D,
+        profile={"applicant_category": "new_bachelor", "entry_level": 1},
+    )
+    res = await tools.check_eligibility(db_session, params)
+    assert res.ok is False and res.code == "NOT_FOUND"
+    assert res.details == {"reason": "not_published"}
+
+
+@pytest.mark.parametrize("given", [{}, {"entry_level": 1}, {"applicant_category": "new_bachelor"}])
+def test_categorie_et_annee_d_entree_obligatoires_pour_le_llm(given):
+    with pytest.raises(ValidationError) as err:
+        tools.CheckEligibilityInput(programme_code="X", profile={"bac_section": "lettres", **given})
+    missing = {e["loc"][-1] for e in err.value.errors() if e["type"] == "missing"}
+    assert missing == {"applicant_category", "entry_level"} - set(given)
+    assert BacProfile(bac_section="lettres").entry_level == 1  # API publique inchangée
+
+
+async def test_codes_insensibles_a_la_casse(world: World, db_session, published):
+    res = await tools.get_fees(
+        db_session,
+        tools.GetFeesInput(
+            programme_code=f" {world.programme_code.lower()}",
+            speciality_code="gl",
+            academic_year="2026-2027",
+            as_of=D,
+        ),
+    )
+    assert res.ok is True and res.data.speciality_id == world.speciality
+
+
+async def test_donnees_propres_a_une_specialite_signalees(world: World, db_session, published):
+    """La grille générale est rendue, avec les codes des spécialités qui ont la leur."""
+    target = {"programme_code": world.programme_code, "academic_year": "2026-2027", "as_of": D}
+
+    async def notices(**extra) -> list[str | None]:
+        fees = await tools.get_fees(db_session, tools.GetFeesInput(**target, **extra))
+        conditions = await tools.get_admission_conditions(
+            db_session, tools.GetAdmissionConditionsInput(**target, **extra)
+        )
+        assert fees.published and conditions.published
+        return [fees.notice, conditions.notice]
+
+    assert await notices() == [None, None]
+    await world.fee("2026-2027", speciality=world.speciality, tuition="7000")
+    await world.condition("2026-2027", speciality=world.speciality)
+    await world.commit()
+    assert all("(GL)" in n for n in await notices())
+    assert await notices(speciality_code="GL") == [None, None]
 
 
 async def test_annee_manquante_erreur_structuree(world: World, db_session, published):

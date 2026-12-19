@@ -1,7 +1,7 @@
 """SA-41 : API de gestion des documents (`/staff/documents`), droits et cycle de vie.
 
 Base réelle db-test (transaction annulée à la fin de chaque test), stockage local dans un
-dossier temporaire (dépendance `get_storage` surchargée). Fichiers synthétiques.
+dossier temporaire (dépendance `get_storage` surchargée). Fichiers fabriqués par le test.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ BASE = "/staff/documents"
 
 
 def pdf(text: str = "guide") -> bytes:
-    return f"%PDF-1.7\n% document fictif : {text}\n%%EOF\n".encode()
+    return f"%PDF-1.7\n% document de test : {text}\n%%EOF\n".encode()
 
 
 def _app_of(client: httpx.AsyncClient) -> Any:
@@ -78,7 +78,7 @@ async def upload(
 
 def meta(w: World, **kw: Any) -> dict[str, Any]:
     return (
-        {"title": "Guide des admissions (fictif)", "doc_type": "official_guide"}
+        {"title": "Guide des admissions (test)", "doc_type": "official_guide"}
         | {"programme_ids": [str(w.programme)]}
         | kw
     )
@@ -91,7 +91,7 @@ async def create(api: httpx.AsyncClient, w: World, **kw: Any) -> dict[str, Any]:
 
 
 async def mark_indexed(session: AsyncSession, version_id: str) -> None:
-    """Simule le worker (SA-49) : la version est indexée."""
+    """Pose en base l'état `indexed`, sans lancer le worker (testé dans `tests/jobs`)."""
     await session.execute(
         update(DocumentVersion)
         .where(DocumentVersion.id == uuid.UUID(version_id))
@@ -139,12 +139,10 @@ async def test_ajouter_puis_consulter_un_document(
 
 async def test_lister_filtres_et_perimetre(api: httpx.AsyncClient, ready: World):
     w = ready
-    iit = await create(api, w, title="Règlement des examens (fictif)", doc_type="regulation")
-    isb = await upload(api, w.h_isb(), {"title": "Brochure ISB (fictive)", "doc_type": "brochure"})
+    iit = await create(api, w, title="Règlement des examens (test)", doc_type="regulation")
+    isb = await upload(api, w.h_isb(), {"title": "Brochure ISB (test)", "doc_type": "brochure"})
     assert isb.status_code == 201, isb.text
-    common = await create(
-        api, w, title="FAQ commune (fictive)", institution_id=None, programme_ids=[]
-    )
+    common = await create(api, w, title="FAQ commune (test)", institution_id=None, programme_ids=[])
 
     async def ids(h: dict[str, str], **params: Any) -> set[str]:
         r = await api.get(BASE, headers=h, params={"page_size": 100} | params)
@@ -348,7 +346,7 @@ async def test_modifier_les_informations(api: httpx.AsyncClient, ready: World):
     w = ready
     doc_id = (await create(api, w))["document"]["id"]
     url = f"{BASE}/{doc_id}"
-    patch = {"title": "Guide des admissions 2027 (fictif)", "doc_type": "faq", "programme_ids": []}
+    patch = {"title": "Guide des admissions 2027 (test)", "doc_type": "faq", "programme_ids": []}
 
     r = await api.patch(url, json=patch, headers=w.h_lead_a())
     assert r.status_code == 428
@@ -388,7 +386,15 @@ async def test_publier_refuse_tant_que_non_indexee(api: httpx.AsyncClient, ready
     url = f"{BASE}/{body['document']['id']}/versions/{body['version']['id']}/publish"
     r = await api.post(url, headers=w.h_lead_a())
     assert r.status_code == 409
-    assert r.json()["error"]["code"] == "NOT_INDEXED_YET"
+    error = r.json()["error"]
+    assert error["code"] == "NOT_INDEXED_YET"
+    # Aucun modèle livré : le refus et l'historique disent ce qui est attendu.
+    assert "En attente du modèle" in error["message"]
+    r = await api.get(f"/staff/sync-jobs/{body['sync_job_id']}", headers=w.h_lead_a())
+    assert (r.json()["status"], r.json()["waiting_reason"]) == (
+        "queued",
+        error["details"]["waiting_reason"],
+    )
 
 
 async def test_publier_une_nouvelle_version_archive_la_precedente(
@@ -470,7 +476,7 @@ async def test_retirer_un_document(api: httpx.AsyncClient, ready: World, db_sess
     v2 = (await add_version(api, w.h_lead_a(), doc_id)).json()["version"]["id"]
 
     r = await api.post(
-        f"{BASE}/{doc_id}/archive", json={"reason": "Remplacé (fictif)"}, headers=w.h_lead_a()
+        f"{BASE}/{doc_id}/archive", json={"reason": "Remplacé (test)"}, headers=w.h_lead_a()
     )
     assert r.status_code == 202, r.text
     out = r.json()

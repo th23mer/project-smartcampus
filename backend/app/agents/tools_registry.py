@@ -1,0 +1,481 @@
+"""Registre unifié des outils de l'agent (ADR-07 ; contrat SA-4 §4.1).
+
+Rassemble en **une seule liste** les outils déterministes existants (`catalogue_tools.TOOL_SPECS`
+et `search_catalogue.TOOLS`) et les outils d'écriture utilisés par les scénarios guidés. Chaque
+outil déclare :
+
+- un nom stable `snake_case`, une description en français et un schéma JSON d'entrée (modèle
+  Pydantic : le LLM produit du JSON, **le code le valide**) ;
+- une classe : `read` (lecture libre), `write` (écriture, seulement depuis un scénario qui a
+  obtenu la confirmation de l'utilisateur), `official` (crée seulement une demande de validation
+  humaine, jamais la décision) ;
+- une fonction `run(ctx, params)` qui reçoit le **contexte de l'appelant injecté par le code**
+  (identité, conversation, date du jour), jamais fourni par le LLM.
+
+Chaque outil de lecture déclare sa **source** (`TOOL_SOURCES`). L'admin plateforme peut
+désactiver un outil ou une source (SA-67) : il disparaît de la liste montrée au LLM et
+`execute_tool` le refuse.
+
+`execute_tool(...)` applique dans l'ordre : outil connu ? → activé ? → classe autorisée sur ce
+chemin ? → droits de l'appelant ? → arguments valides ? → exécution. Il ne lève jamais
+d'exception métier : il renvoie un `ToolOutcome` (succès ou erreur structurée) que la boucle
+renvoie au LLM et qui est journalisé dans `agent_action_log`.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.agents.arguments import normalize_arguments, resolve_programme_code
+from app.agents.tool_results import fit_result, to_json
+from app.core.config import Settings
+from app.core.errors import AppError
+from app.core.security import CurrentUser, Role
+from app.schemas.catalogue_common import AcademicYear
+from app.schemas.preregistrations import ConsentsIn, PreregistrationCreate
+from app.services import preregistrations as prereg_svc
+from app.services.agent_config import ToolAvailability, load_availability
+from app.services.catalogue.publication import today_tunis
+from app.tools import catalogue_tools, orientation, search_catalogue
+
+logger = logging.getLogger(__name__)
+
+ToolAccess = Literal["read", "write", "official"]
+ToolKind = Literal["deterministic", "retrieval", "ai"]
+
+#: Taille maximale du résultat (JSON) renvoyé au LLM : au-delà, des éléments entiers en
+#: sont retirés (`tool_results.fit_result`).
+MAX_RESULT_CHARS = 6000
+
+
+@dataclass(frozen=True)
+class CallerContext:
+    """Contexte de l'appelant, **construit par le code** à chaque tour (jamais par le LLM)."""
+
+    session: AsyncSession
+    settings: Settings
+    conversation_id: uuid.UUID
+    user: CurrentUser | None = None
+    visitor_session_id: uuid.UUID | None = None
+    today: date = field(default_factory=today_tunis)
+
+    @property
+    def is_candidate(self) -> bool:
+        return self.user is not None and Role.CANDIDATE in self.user.roles
+
+    @property
+    def actor_type(self) -> str:
+        return "candidate" if self.user is not None else "visitor"
+
+
+@dataclass(frozen=True)
+class ToolSource:
+    """Famille de données officielles lue par des outils (activable en bloc, SA-67)."""
+
+    name: str
+    label: str
+    description: str
+
+
+CATALOGUE_SOURCE = "catalogue"
+
+#: Sources prédéfinies. Une source sans outil est « pas encore disponible » (`source_tools` vide) :
+#: la recherche dans les documents officiels arrive avec SA-53.
+TOOL_SOURCES: dict[str, ToolSource] = {
+    s.name: s
+    for s in (
+        ToolSource(
+            CATALOGUE_SOURCE,
+            "Catalogue officiel",
+            "Formations, conditions d'admission, frais et passerelles publiés.",
+        ),
+        ToolSource(
+            "official_documents",
+            "Documents officiels",
+            "Recherche dans les guides et règlements publiés.",
+        ),
+    )
+}
+
+RunFn = Callable[[CallerContext, Any], Awaitable[Any]]
+
+
+@dataclass(frozen=True)
+class ToolDef:
+    """Déclaration d'un outil (SA-4 §4.1)."""
+
+    name: str
+    description: str
+    input_model: type[BaseModel]
+    access: ToolAccess
+    kind: ToolKind
+    display_label: str
+    run: RunFn
+    #: Vrai si l'outil agit au nom d'un candidat connecté (visiteur refusé).
+    requires_candidate: bool = False
+    #: Source lue (`TOOL_SOURCES`) ; None pour un outil d'action.
+    source: str | None = None
+    #: Outils dont il réutilise les données : l'un d'eux coupé, il l'est aussi.
+    depends_on: tuple[str, ...] = ()
+
+    def openai_spec(self) -> dict[str, Any]:
+        """Schéma de l'outil au format « tools » de Chat Completions."""
+        return {
+            "type": "function",
+            "function": {
+                "name": self.name,
+                "description": self.description,
+                "parameters": self.input_model.model_json_schema(),
+            },
+        }
+
+
+@dataclass
+class ToolOutcome:
+    """Résultat d'un appel d'outil, prêt à renvoyer au LLM et à journaliser."""
+
+    name: str
+    status: Literal["succeeded", "failed", "refused"]
+    result: dict[str, Any]
+    arguments: dict[str, Any] | None = None
+    error_code: str | None = None
+    summary: str = ""
+    duration_ms: int = 0
+    kind: ToolKind = "deterministic"
+    display_label: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.status == "succeeded"
+
+    def shown_result(self) -> dict[str, Any]:
+        """Résultat tel que le LLM le reçoit (les cartes sources ne citent que lui)."""
+        return fit_result(self.result, MAX_RESULT_CHARS)
+
+    def for_llm(self) -> str:
+        """Texte (JSON) du résultat pour le message `tool` renvoyé au LLM."""
+        return to_json(self.shown_result())
+
+
+def _dump(value: Any) -> dict[str, Any]:
+    if isinstance(value, BaseModel):
+        return value.model_dump(mode="json")
+    return dict(value)
+
+
+def _summary(result: dict[str, Any]) -> str:
+    """Résumé court et déterministe (puce « tool_calls » de l'interface, journal)."""
+    if result.get("ok") is False:
+        return f"Erreur {result.get('code')}"
+    data = result.get("data", result)
+    if isinstance(data, dict) and data.get("status") == "no_official_condition":
+        return "Aucune condition officielle publiée"
+    if result.get("published") is False:
+        return "Aucune donnée officielle publiée"
+    if isinstance(data, dict):
+        if "recommendations" in data:
+            if data.get("status") == "incomplete":
+                return f"{len(data['missing'])} information(s) à demander"
+            return f"{len(data['recommendations'])} formation(s) recommandée(s)"
+        if "results" in data:
+            return f"{data.get('total', len(data['results']))} formation(s) trouvée(s)"
+        if "options" in data:
+            return f"{len(data['options'])} passerelle(s)"
+    return "Données officielles trouvées"
+
+
+# --- Adaptateurs des outils existants -----------------------------------------------------------
+
+
+def _catalogue_run(fn: Callable[..., Awaitable[Any]]) -> RunFn:
+    """`catalogue_tools` : coroutine `(session, params, *, user)` → succès ou `ToolError`."""
+
+    async def run(ctx: CallerContext, params: Any) -> Any:
+        return await fn(ctx.session, params, user=ctx.user)
+
+    return run
+
+
+def _search_run(fn: Callable[..., Awaitable[Any]]) -> RunFn:
+    """`search_catalogue` : lève `AppError` → converti par `execute_tool` en erreur structurée."""
+
+    async def run(ctx: CallerContext, params: Any) -> Any:
+        return {"ok": True, "data": _dump(await fn(ctx.session, params, ctx.user))}
+
+    return run
+
+
+DISPLAY_LABELS = {
+    "get_fees": "Consultation des frais officiels",
+    "get_admission_conditions": "Consultation des conditions d'admission",
+    "check_eligibility": "Vérification indicative de l'éligibilité",
+    "search_catalogue": "Recherche dans le catalogue des formations",
+    "explore_paths_from": "Recherche des passerelles officielles",
+    "recommend_orientation": "Comparaison du profil aux formations officielles",
+}
+
+
+def _catalogue_defs() -> list[ToolDef]:
+    defs = [
+        ToolDef(
+            name=spec["name"],
+            description=spec["description"],
+            input_model={
+                "get_fees": catalogue_tools.GetFeesInput,
+                "get_admission_conditions": catalogue_tools.GetAdmissionConditionsInput,
+                "check_eligibility": catalogue_tools.CheckEligibilityInput,
+            }[spec["name"]],
+            access="read",
+            kind=spec.get("kind", "deterministic"),
+            display_label=DISPLAY_LABELS[spec["name"]],
+            run=_catalogue_run(spec["function"]),
+            source=CATALOGUE_SOURCE,
+        )
+        for spec in catalogue_tools.TOOL_SPECS
+    ]
+    for name, (fn, input_model, _output, description) in search_catalogue.TOOLS.items():
+        defs.append(
+            ToolDef(
+                name=name,
+                description=description,
+                input_model=input_model,
+                access="read",
+                kind="deterministic",
+                display_label=DISPLAY_LABELS[name],
+                run=_search_run(fn),
+                source=CATALOGUE_SOURCE,
+            )
+        )
+    return defs
+
+
+async def _recommend_orientation(
+    ctx: CallerContext, params: orientation.RecommendOrientationInput
+) -> Any:
+    assert ctx.user is not None
+    availability = await load_availability(ctx.session)
+    data = await orientation.recommend_orientation(
+        ctx.session,
+        params,
+        user=ctx.user,
+        as_of=ctx.today,
+        max_results=ctx.settings.orientation_max_recommendations,
+        max_chars=MAX_RESULT_CHARS,
+        with_fees=is_available(REGISTRY["get_fees"], availability),
+    )
+    return {"ok": True, "data": data}
+
+
+ORIENTATION_TOOL = ToolDef(
+    name="recommend_orientation",
+    description=orientation.DESCRIPTION,
+    input_model=orientation.RecommendOrientationInput,
+    access="read",
+    kind="deterministic",
+    display_label=DISPLAY_LABELS["recommend_orientation"],
+    run=_recommend_orientation,
+    requires_candidate=True,
+    source=CATALOGUE_SOURCE,
+    # `get_fees` coupé : l'orientation reste possible, sans tarif (`with_fees`).
+    depends_on=("search_catalogue", "get_admission_conditions", "check_eligibility"),
+)
+
+
+# --- Outils d'écriture (scénarios guidés seulement) ---------------------------------------------
+
+
+class CreatePreregistrationInput(BaseModel):
+    """Entrée de `create_preregistration` (rempli par le scénario, jamais par la boucle libre)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    programme_id: uuid.UUID
+    academic_year: AcademicYear
+    entry_level: int = Field(default=1, ge=1, le=5)
+    data_processing: bool = Field(description="Consentement au traitement des données.")
+
+
+#: L'agent agit au nom du candidat, depuis un bouton du chat (journal des consentements).
+AGENT_ACTOR = prereg_svc.Actor(actor_type="ai_agent", channel="chat_button")
+
+
+async def _create_preregistration(ctx: CallerContext, params: CreatePreregistrationInput) -> Any:
+    assert ctx.user is not None
+    out = await prereg_svc.create(
+        ctx.session,
+        ctx.settings,
+        ctx.user,
+        PreregistrationCreate(
+            programme_id=params.programme_id,
+            academic_year=params.academic_year,
+            entry_level=params.entry_level,
+            consents=ConsentsIn(data_processing=params.data_processing),
+        ),
+        actor=AGENT_ACTOR,
+    )
+    return {"ok": True, "data": out.model_dump(mode="json")}
+
+
+WRITE_TOOLS = [
+    ToolDef(
+        name="create_preregistration",
+        description=(
+            "Crée le brouillon de préinscription du candidat connecté (service SA-74). "
+            "Réservé au scénario guidé « preregistration », après confirmation explicite."
+        ),
+        input_model=CreatePreregistrationInput,
+        access="write",
+        kind="deterministic",
+        display_label="Création du brouillon de préinscription",
+        run=_create_preregistration,
+        requires_candidate=True,
+    ),
+]
+
+#: Scénario guidé qui porte chaque outil d'écriture (bouton proposé si l'agent tente l'outil).
+WRITE_TOOL_SCENARIO = {"create_preregistration": "preregistration"}
+
+REGISTRY: dict[str, ToolDef] = {
+    t.name: t for t in [*_catalogue_defs(), ORIENTATION_TOOL, *WRITE_TOOLS]
+}
+
+
+def get_tool(name: str) -> ToolDef | None:
+    return REGISTRY.get(name)
+
+
+def source_tools(source: str) -> list[str]:
+    """Outils du registre qui lisent une source (vide : source pas encore disponible)."""
+    return [t.name for t in REGISTRY.values() if t.source == source]
+
+
+def is_available(tool: ToolDef, availability: ToolAvailability) -> bool:
+    """Outil et source activés, ainsi que les outils dont il dépend."""
+    return availability.allows(tool.name, tool.source) and all(
+        is_available(REGISTRY[name], availability) for name in tool.depends_on
+    )
+
+
+def readable_tools(availability: ToolAvailability) -> list[ToolDef]:
+    """Outils de lecture utilisables."""
+    return [t for t in REGISTRY.values() if t.access == "read" and is_available(t, availability)]
+
+
+def llm_tools(availability: ToolAvailability) -> list[dict[str, Any]]:
+    """Outils montrés au LLM dans la boucle libre : **lecture seulement**, et activés."""
+    return [t.openai_spec() for t in readable_tools(availability)]
+
+
+# --- Exécution ----------------------------------------------------------------------------------
+
+
+def _error(
+    name: str,
+    status: Literal["failed", "refused"],
+    code: str,
+    message: str,
+    details: Any = None,
+    arguments: dict[str, Any] | None = None,
+) -> ToolOutcome:
+    return ToolOutcome(
+        name=name,
+        status=status,
+        result={"ok": False, "code": code, "message": message, "details": details},
+        arguments=arguments,
+        error_code=code,
+        summary=f"Erreur {code}",
+    )
+
+
+def _parse_arguments(raw: str | dict[str, Any] | None) -> dict[str, Any]:
+    if raw is None or raw == "":
+        return {}
+    if isinstance(raw, dict):
+        return raw
+    value = json.loads(raw)
+    if not isinstance(value, dict):
+        raise ValueError("les arguments doivent former un objet JSON")
+    return value
+
+
+async def execute_tool(
+    name: str,
+    raw_arguments: str | dict[str, Any] | None,
+    ctx: CallerContext,
+    *,
+    allow_write: bool = False,
+) -> ToolOutcome:
+    """Valide puis exécute un outil ; ne lève jamais d'erreur métier (résultat structuré).
+
+    `allow_write=True` est réservé aux scénarios guidés (confirmation explicite obtenue).
+    """
+    tool = REGISTRY.get(name)
+    availability = await load_availability(ctx.session)
+    if tool is None or not is_available(tool, availability):
+        code, message = (
+            ("UNKNOWN_TOOL", "Outil inconnu.")
+            if tool is None
+            else ("TOOL_DISABLED", "Outil désactivé par l'administration.")
+        )
+        available = sorted(t.name for t in readable_tools(availability))
+        return _error(name, "refused", code, message, {"available_tools": available})
+    if tool.access != "read" and not allow_write:
+        return _error(
+            name,
+            "refused",
+            "WRITE_REQUIRES_SCENARIO",
+            "Cette action passe par une démarche guidée avec confirmation de l'utilisateur.",
+            {"scenario": WRITE_TOOL_SCENARIO.get(name)},
+        )
+    if tool.requires_candidate and not ctx.is_candidate:
+        return _error(name, "refused", "FORBIDDEN", "Un compte candidat connecté est requis.")
+    try:
+        arguments = _parse_arguments(raw_arguments)
+    except ValueError as exc:
+        return _error(name, "failed", "INVALID_ARGUMENTS", f"JSON illisible : {exc}")
+    # SA-62 : corrige l'écriture des valeurs (casse, accents, préfixe IIT-/ISB-) avant validation.
+    arguments = await resolve_programme_code(ctx.session, normalize_arguments(arguments))
+    try:
+        params = tool.input_model.model_validate(arguments)
+    except ValidationError as exc:
+        details = [
+            {"field": ".".join(str(p) for p in e["loc"]), "issue": e["type"], "message": e["msg"]}
+            for e in exc.errors()
+        ]
+        return _error(
+            name, "failed", "INVALID_ARGUMENTS", "Arguments invalides.", details, arguments
+        )
+
+    started = time.perf_counter()
+    try:
+        result = _dump(await tool.run(ctx, params))
+    except AppError as exc:
+        outcome = _error(name, "failed", str(exc.code), exc.message, exc.details, arguments)
+    except Exception:  # erreur inattendue : jamais transmise telle quelle au LLM
+        logger.exception("Échec de l'outil %s", name)
+        await ctx.session.rollback()
+        outcome = _error(name, "failed", "INTERNAL_ERROR", "Erreur interne de l'outil.")
+    else:
+        failed = result.get("ok") is False
+        outcome = ToolOutcome(
+            name=name,
+            status="failed" if failed else "succeeded",
+            result=result,
+            arguments=arguments,
+            error_code=result.get("code") if failed else None,
+            summary=_summary(result),
+        )
+    outcome.duration_ms = int((time.perf_counter() - started) * 1000)
+    outcome.kind = tool.kind
+    outcome.display_label = tool.display_label
+    return outcome

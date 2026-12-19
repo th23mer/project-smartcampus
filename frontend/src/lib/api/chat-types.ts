@@ -14,7 +14,8 @@ export interface Transcription {
 export interface CitationSource {
   entity_type: string;
   entity_id?: string;
-  version: number;
+  /** Null : donnée sans version (fiche de formation). */
+  version: number | null;
   published_at?: string;
   valid_from: string | null;
   valid_to: string | null;
@@ -46,7 +47,13 @@ export interface ToolCall {
   summary?: string | null;
 }
 
+/**
+ * Action proposée avec une réponse de l'agent (ADR-07 : scénarios guidés, secours).
+ * Un clic renvoie `{type: "action", action_id: id, payload}` au backend.
+ */
 export interface SuggestedAction {
+  /** Identifiant de l'action ; absent dans les anciens secours (bouton alors inactif). */
+  id?: string;
   type: string;
   label: string;
   requires_confirmation: boolean;
@@ -60,6 +67,9 @@ export type FinishReason =
   | "fallback_deterministic"
   | "length"
   | "refused";
+
+/** Chemin suivi par le backend pour produire la réponse (migration 0007). */
+export type MessageRoute = "action" | "scenario_code" | "scenario_llm" | "intent" | "agent" | "fallback";
 
 export interface Grounding {
   status: "grounded" | "partial" | "no_official_source" | "not_applicable";
@@ -80,6 +90,7 @@ export interface ChatMessage {
   tool_calls?: ToolCall[];
   grounding?: Grounding;
   suggested_actions?: SuggestedAction[];
+  route?: MessageRoute | null;
   finish_reason?: FinishReason;
   created_at?: string;
 }
@@ -110,6 +121,41 @@ export interface SendTextMessageRequest {
   client_message_id: string;
   content: { type: "text"; text: string };
   language_hint: LanguageCode | null;
+}
+
+/** Corps de `POST /conversations/{id}/messages` (clic sur une action proposée). */
+export interface SendActionMessageRequest {
+  client_message_id: string;
+  content: { type: "action"; action_id: string; payload: Record<string, unknown> };
+  language_hint: LanguageCode | null;
+}
+
+export type SendMessageRequest = SendTextMessageRequest | SendActionMessageRequest;
+
+/* Retours 👍/👎 sur une réponse de l'agent (ADR-07 §6). */
+export type FeedbackRating = "up" | "down";
+export type FeedbackReason =
+  | "incorrect_information"
+  | "outdated_information"
+  | "not_understood"
+  | "wrong_language"
+  | "incomplete"
+  | "other";
+
+export interface FeedbackRequest {
+  rating: FeedbackRating;
+  reason?: FeedbackReason | null;
+  comment?: string | null;
+}
+
+export interface FeedbackResponse {
+  id: string;
+  message_id: string;
+  rating: FeedbackRating;
+  reason: FeedbackReason | null;
+  comment: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 /** Union discriminée des événements SSE du chat (SA-5 §3.3). */

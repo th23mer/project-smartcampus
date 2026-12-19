@@ -11,11 +11,14 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.admission import BacSection, BacSubjectKey, Grade
 
 CandidateType = Literal["new_bachelor", "transfer", "other"]
+#: Diplômes que comparent les conditions d'admission (`RequiredDiploma` sans le bac) ; `none` =
+#: le candidat a répondu qu'il n'en a aucun.
+HigherDiplomaKind = Literal["licence", "preparatory_cycle", "other_higher_education", "none"]
 
 
 class BacIn(BaseModel):
@@ -42,6 +45,32 @@ class UniversityYearIn(BaseModel):
     average: Grade | None = None
 
 
+class HigherDiploma(BaseModel):
+    """Diplôme du supérieur **obtenu** ; `none` : réponse « aucun », sans intitulé ni année."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    diploma: HigherDiplomaKind
+    label: str | None = None
+    year: int | None = None
+
+
+class HigherDiplomaIn(HigherDiploma):
+    label: str | None = Field(
+        default=None, min_length=1, max_length=200, examples=["Licence en informatique"]
+    )
+    year: int | None = Field(default=None, ge=1990, le=2100, examples=[2025])
+
+    @model_validator(mode="after")
+    def _details(self) -> HigherDiplomaIn:
+        given = [v is not None and str(v).strip() != "" for v in (self.label, self.year)]
+        if self.diploma == "none" and any(given):
+            raise ValueError("label et year n'ont pas de sens sans diplôme")
+        if self.diploma != "none" and not all(given):
+            raise ValueError("label et year sont obligatoires pour un diplôme obtenu")
+        return self
+
+
 class CandidateProfileIn(BaseModel):
     """Corps de `PUT /candidates/me/profile` : remplace les données **déclarées**.
 
@@ -57,6 +86,9 @@ class CandidateProfileIn(BaseModel):
     interests: list[str] = Field(default_factory=list, max_length=20)
     bac: BacIn | None = None
     university_years: list[UniversityYearIn] = Field(default_factory=list, max_length=10)
+    higher_diploma: HigherDiplomaIn | None = Field(
+        default=None, description="Diplôme du supérieur obtenu ; null = non renseigné."
+    )
 
 
 class AcademicRecordOut(BaseModel):
@@ -82,4 +114,7 @@ class CandidateProfileOut(BaseModel):
     profile_status: Literal["ai_draft", "confirmed"]
     confirmed_at: datetime | None
     academic_records: list[AcademicRecordOut]
+    higher_diploma: HigherDiploma | None = Field(
+        description="Diplôme du supérieur le plus élevé du dossier ; null = non renseigné."
+    )
     updated_at: datetime

@@ -2,34 +2,52 @@
 
 from __future__ import annotations
 
+import json
 import uuid
+from collections.abc import Iterator
 
+import httpx
 import pytest
 from sqlalchemy import text
 
+from app.core.config import Settings
 from app.services import chat
-from app.services.chat import AssistantReply
 from app.services.conversations import memory_context
 from tests.api.e3_helpers import bearer, register, send, visitor_with_messages
+from tests.conftest import make_settings
 
 pytestmark = pytest.mark.db
 
 
-class EchoResponder:
-    """Agent factice (E4 branchera le vrai) : répète le dernier message et la taille du contexte."""
+class ObservedResponder(chat.GraphResponder):
+    """Vrai répondeur de l'application (graphe de l'agent) ; note le contexte de chaque appel."""
 
-    def __init__(self) -> None:
+    def __init__(self, settings: Settings) -> None:
+        super().__init__(settings)
         self.contexts: list[list[dict[str, str]]] = []
 
-    async def reply(self, session, caller, conversation, user_message, context):
+    async def reply(self, session, caller, conversation, user_message, context, action=None):
         assert not session.in_transaction()
         self.contexts.append(context)
-        return AssistantReply(text=f"Écho : {user_message.content}", reply_language="fr")
+        return await super().reply(session, caller, conversation, user_message, context, action)
+
+
+def echo_llm(request: httpx.Request) -> httpx.Response:
+    """Doublure du serveur LLM (niveau HTTP) : répète le dernier message de l'utilisateur."""
+    last = json.loads(request.content)["messages"][-1]
+    assert last["role"] == "user"
+    message = {"role": "assistant", "content": f"Écho : {last['content']}"}
+    return httpx.Response(200, json={"choices": [{"message": message, "finish_reason": "stop"}]})
 
 
 @pytest.fixture
-def echo():
-    responder = EchoResponder()
+def echo(monkeypatch: pytest.MonkeyPatch) -> Iterator[ObservedResponder]:
+    monkeypatch.setattr(
+        chat, "AsyncClient", lambda: httpx.AsyncClient(transport=httpx.MockTransport(echo_llm))
+    )
+    responder = ObservedResponder(
+        make_settings(llm_base_url="https://llm.test/v1", llm_model="doublure-llm")
+    )
     chat.set_chat_responder(responder)
     yield responder
     chat.set_chat_responder(None)
@@ -144,7 +162,7 @@ async def test_sans_llm_secours_deterministe_et_message_conserve(api):
     assert err["code"] == "LLM_UNAVAILABLE"
     fallback = err["details"]["fallback"]
     assert fallback["text"] and fallback["links"] == []
-    assert [a["type"] for a in fallback["suggested_actions"]] == ["create_account", "contact_human"]
+    assert [a["type"] for a in fallback["suggested_actions"]] == ["create_account"]
     msgs = (await api.get(f"/conversations/{conv}/messages")).json()["items"]
     assert [m["text"] for m in msgs] == ["9adech el frais ?"]
 

@@ -32,6 +32,7 @@ from app.core.errors import AppError, ErrorCode
 from app.core.pagination import Page, PageParamsDep
 from app.core.security import CurrentUser, Role, require_roles
 from app.models.jobs import Job, SyncJob
+from app.rag.components import indexing_wait_reason
 from app.schemas.common import ErrorResponse
 from app.services.catalogue.publication import lead_institution_ids
 from app.services.catalogue.tx import staff_transaction
@@ -85,6 +86,9 @@ class SyncJobOut(BaseModel):
     status: str
     attempts: int
     last_error: str | None
+    waiting_reason: str | None = Field(
+        description="Pourquoi une indexation en file attend (modèle absent) ; sinon `null`."
+    )
     requested_by: uuid.UUID | None
     chunker_version: str
     chunks_written: int | None
@@ -93,7 +97,9 @@ class SyncJobOut(BaseModel):
     finished_at: datetime | None
 
     @classmethod
-    def build(cls, job: Job, sync: SyncJob) -> SyncJobOut:
+    def build(cls, job: Job, sync: SyncJob, wait_reason: str | None) -> SyncJobOut:
+        """`wait_reason` : `indexing_wait_reason`, montrée pour les `upsert` en file."""
+        waits = sync.operation == "upsert" and job.status in ("queued", "retry_wait")
         return cls(
             id=job.id,
             type=job.job_type,
@@ -104,6 +110,7 @@ class SyncJobOut(BaseModel):
             status=job.status,
             attempts=job.attempts,
             last_error=job.last_error,
+            waiting_reason=wait_reason if waits else None,
             requested_by=job.requested_by,
             chunker_version=sync.chunker_version,
             chunks_written=sync.chunks_written,
@@ -147,7 +154,9 @@ async def list_sync_jobs(
         operation=operation,
     )
     rows, total = await svc.list_sync_jobs(session, filters, offset=page.offset, limit=page.limit)
-    return Page[SyncJobOut].build([SyncJobOut.build(j, s) for j, s in rows], total, page)
+    wait_reason = await indexing_wait_reason(session)
+    items = [SyncJobOut.build(j, s, wait_reason) for j, s in rows]
+    return Page[SyncJobOut].build(items, total, page)
 
 
 @router.get("/{job_id}", response_model=SyncJobOut, summary="Lire un changement")
@@ -155,14 +164,13 @@ async def get_sync_job(job_id: uuid.UUID, session: SessionDep, user: ReaderDep) 
     row = await svc.get_sync_job(session, job_id, await _scope(session, user))
     if row is None:
         raise AppError(ErrorCode.NOT_FOUND)
-    return SyncJobOut.build(*row)
+    return SyncJobOut.build(*row, await indexing_wait_reason(session))
 
 
 # --- Relances (SA-50) ---------------------------------------------------------------------------
 
 RETRY_ERRORS: dict[int | str, dict] = {
     409: _err("INVALID_STATUS_TRANSITION"),
-    503: _err("SERVICE_UNAVAILABLE"),
 }
 
 
@@ -191,7 +199,7 @@ async def retry_sync_job(
             requested_by=user.id,
         )
         await session.refresh(result.job)
-        out = SyncJobOut.build(result.job, result.sync)
+        out = SyncJobOut.build(result.job, result.sync, await indexing_wait_reason(session))
     return out
 
 
@@ -214,7 +222,6 @@ class DocumentRetryOut(BaseModel):
     "/documents/{document_id}/retry",
     status_code=202,
     response_model=DocumentRetryOut,
-    responses={503: _err("SERVICE_UNAVAILABLE")},
     summary="Relancer les traitements en échec d'un document",
     description="Pour chaque (version, opération) du document, relance le dernier job s'il "
     "est en échec et pas encore relancé. Les relances impossibles sont listées dans "
@@ -233,10 +240,11 @@ async def retry_document_failures(
             institution_ids=await _scope(session, user),
             requested_by=user.id,
         )
+        wait_reason = await indexing_wait_reason(session)
         retried = []
         for r in report.retried:
             await session.refresh(r.job)
-            retried.append(SyncJobOut.build(r.job, r.sync))
+            retried.append(SyncJobOut.build(r.job, r.sync, wait_reason))
         out = DocumentRetryOut(
             document_id=document_id,
             retried=retried,

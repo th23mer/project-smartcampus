@@ -11,7 +11,10 @@ from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services import candidate_profile as profiles
+from app.services.preregistrations import bac_profile
 from tests.api.conftest import World, headers
 
 pytestmark = pytest.mark.db
@@ -91,12 +94,46 @@ async def test_profil_cree_puis_remplace(world: World, api: httpx.AsyncClient) -
         api,
         h,
         candidate_type="transfer",
-        university_years=[{"year": 2025, "institution_name": "Faculté fictive", "average": "11"}],
+        university_years=[{"year": 2025, "institution_name": "Faculté de test", "average": "11"}],
     )
     types = [r["record_type"] for r in body["academic_records"]]
     assert types == ["bac", "university_year"]  # remplacement, pas de doublon
     r = await api.get("/candidates/me/profile", headers=h)
     assert r.json()["candidate_type"] == "transfer"
+
+
+async def test_profil_diplome_du_superieur(world: World, api: httpx.AsyncClient) -> None:
+    h = world.h_candidate()
+    assert (await put_profile(api, h))["higher_diploma"] is None
+    for kind in ("licence", "preparatory_cycle", "other_higher_education"):
+        diploma = {"diploma": kind, "label": "Licence de test", "year": 2025}
+        body = await put_profile(api, h, higher_diploma=diploma)
+        assert body["higher_diploma"] == diploma
+        types = [r["record_type"] for r in body["academic_records"]]
+        assert types.count("other_diploma") == 1  # remplacé, pas ajouté
+    # « aucun » est une réponse : elle est gardée, sans relevé inventé.
+    body = await put_profile(api, h, higher_diploma={"diploma": "none"})
+    assert body["higher_diploma"] == {"diploma": "none", "label": None, "year": None}
+    assert [r["record_type"] for r in body["academic_records"]] == ["bac"]
+    r = await api.get("/candidates/me/profile", headers=h)
+    assert r.json()["higher_diploma"]["diploma"] == "none"
+    for bad in ({"diploma": "licence"}, {"diploma": "none", "year": 2025}, {"diploma": "bts"}):
+        r = await api.put(
+            "/candidates/me/profile", json={**FULL_PROFILE, "higher_diploma": bad}, headers=h
+        )
+        assert r.status_code == 422, bad
+
+
+async def test_diplome_du_superieur_dans_le_calcul_d_eligibilite(
+    world: World, api: httpx.AsyncClient, db_session: AsyncSession
+) -> None:
+    await put_profile(
+        api,
+        world.h_candidate(),
+        higher_diploma={"diploma": "licence", "label": "Licence de test", "year": 2025},
+    )
+    profile = await profiles.load(db_session, world.candidate)
+    assert bac_profile(profile, 1).highest_diploma == "licence"
 
 
 async def test_profil_refuse_au_staff_et_valide_les_cles(
@@ -310,11 +347,11 @@ async def test_rejet_est_une_decision_humaine(ready: World, api: httpx.AsyncClie
     assert r.status_code == 403  # le candidat ne décide pas
     r = await move(api, pid, "rejected", ready.h_isb(), "Hors périmètre")
     assert r.status_code == 404
-    r = await move(api, pid, "rejected", ready.h_lead_a(), "Dossier non recevable (fictif).")
+    r = await move(api, pid, "rejected", ready.h_lead_a(), "Dossier non recevable (test).")
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "rejected"
-    assert body["decision_note"] == "Dossier non recevable (fictif)."
+    assert body["decision_note"] == "Dossier non recevable (test)."
     assert body["last_transition"]["requires_human"] is True
     # Le staff ne peut pas soumettre à la place du candidat.
     r = await move(api, pid, "submitted", ready.h_lead_a())

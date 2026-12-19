@@ -11,7 +11,7 @@ Chaîne exécutée par le worker `vector_sync` (SA-49) pour une version de docum
 Ce module ne contient **que** les contrats (protocoles + structures de données) et les
 vérifications déterministes de ces contrats (`check_chunks`, `check_embeddings`). Les
 implémentations réelles (lecture PDF/DOCX, découpage, modèle d'embedding) sont écrites par
-SA-44 et SA-45 ; des faux déterministes pour les tests sont dans `app/rag/fakes.py`.
+SA-44 et SA-45 ; les doublures de test sont dans `tests/rag/doubles.py`.
 
 Les trois étapes sont **synchrones** (calcul local, souvent CPU/GPU) : le worker les appelle
 hors de toute transaction, via `asyncio.to_thread`, puis écrit le résultat en une transaction

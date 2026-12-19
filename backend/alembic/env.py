@@ -22,6 +22,16 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
+#: Tables du checkpointer LangGraph (migration 0008) : sans modèle SQLAlchemy, gérées par la
+#: bibliothèque ; exclues de la comparaison modèles ↔ base (`alembic check`).
+UNMANAGED_TABLES = frozenset(
+    {"checkpoint_migrations", "checkpoints", "checkpoint_blobs", "checkpoint_writes"}
+)
+
+
+def include_name(name: str | None, type_: str, parent_names: dict) -> bool:
+    return not (type_ == "table" and name in UNMANAGED_TABLES)
+
 
 def _migration_url() -> str:
     url = get_settings().migration_database_url
@@ -39,6 +49,7 @@ def run_migrations_offline() -> None:
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
         compare_server_default=True,
+        include_name=include_name,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -53,6 +64,7 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             compare_type=True,
             compare_server_default=True,
+            include_name=include_name,
         )
         with context.begin_transaction():
             context.run_migrations()

@@ -1,4 +1,4 @@
-# Guide de la Licence (fictif)
+# DOCUMENT DE TEST, sans valeur officielle : Guide de la Licence (version 2)
 
 ## Frais
 

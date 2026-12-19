@@ -12,7 +12,6 @@ export APP_GID := $(shell id -g)
 
 # Service visé par `make logs SERVICE=backend` (vide = tous).
 SERVICE ?=
-SEED_SCRIPT := backend/scripts/seed.py
 DB_VOLUME := smartcampus_db_data
 
 .PHONY: help env check-env build up down stop ps logs migrate migrate-status seed \
@@ -22,7 +21,7 @@ help: ## Affiche cette aide
 	@echo "SmartCampus AI : environnement de dev (SA-9)"
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
 
-env: ## Crée .env depuis .env.example s'il n'existe pas (valeurs factices de dev)
+env: ## Crée .env depuis .env.example s'il n'existe pas (valeurs de dev à adapter)
 	@if [ -f .env ]; then echo ".env existe déjà : rien à faire."; \
 	else cp .env.example .env && echo ".env créé depuis .env.example. Adaptez les ports si besoin."; fi
 
@@ -62,13 +61,8 @@ migrate: check-env ## Applique les migrations Alembic (alembic upgrade head, rô
 migrate-status: check-env ## Révision Alembic courante de la base de dev (alembic current)
 	$(DC) run --rm --no-TTY backend uv run --frozen alembic current
 
-seed: check-env ## Charge les données synthétiques de démo (script de SA-18)
-	@if [ -f $(SEED_SCRIPT) ]; then \
-	  $(DC) run --rm --no-TTY backend uv run --frozen python scripts/seed.py; \
-	else \
-	  echo "Pas encore de données de démo : $(SEED_SCRIPT) sera livré par SA-18."; \
-	  echo "Cette cible l'appellera automatiquement dès qu'il existera (après make migrate)."; \
-	fi
+seed: check-env ## Importe le catalogue officiel IIT / ISB et les comptes staff de dev (après make migrate)
+	$(DC) run --rm --no-TTY backend uv run --frozen python scripts/import_official.py
 
 test: test-backend test-frontend ## Lance tous les tests (backend + frontend)
 

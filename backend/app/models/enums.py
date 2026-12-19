@@ -83,6 +83,7 @@ CONSENT_TYPE = (
     "conversation_link",
     "raw_conversation_access",
     "parent_share",
+    "model_improvement",
 )
 CONSENT_CHANNEL = ("web_form", "chat_button", "staff_on_behalf")
 VISITOR_SESSION_STATUS = ("active", "attached", "expired", "purged")
@@ -97,6 +98,9 @@ CONVERSATION_ATTACHMENT_STATUS = (
 )
 CHANNEL = ("text", "audio", "mixed")
 MESSAGE_ROLE = ("user", "assistant", "tool")
+#: Chemin suivi pour produire une réponse (ADR-07) : sans LLM (action, scenario_code, intent)
+#: ou avec (scenario_llm, agent) ; fallback = réponse fixe.
+MESSAGE_ROUTE = ("action", "scenario_code", "scenario_llm", "intent", "agent", "fallback")
 GROUNDING = ("grounded", "partial", "no_official_source", "not_applicable")
 FINISH_REASON = (
     "completed",
@@ -225,6 +229,8 @@ AGENT_STEP_TYPE = ("llm_call", "tool_call", "retrieval", "stt", "guardrail", "ou
 AGENT_TOOL_KIND = ("deterministic", "retrieval", "ai")
 AGENT_STEP_STATUS = ("succeeded", "failed", "timeout", "refused")
 KNOWLEDGE_GAP_STATUS = ("open", "in_progress", "resolved", "dismissed")
+#: Éléments configurables par l'admin plateforme (SA-67).
+AGENT_CONFIG_ITEM_TYPE = ("tool", "source")
 FEEDBACK_RATING = ("up", "down")
 FEEDBACK_REASON = (
     "incorrect_information",

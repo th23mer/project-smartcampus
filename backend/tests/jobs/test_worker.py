@@ -1,7 +1,7 @@
 """SA-49 : traitement et indexation automatiques (worker de la file `job`, SA-14 §5.3).
 
 - Tests unitaires : délai de relance, classement des erreurs.
-- Tests `db` + `chroma` : documents synthétiques, changements enregistrés par SA-48, passes du
+- Tests `db` + `chroma` : documents de test, changements enregistrés par SA-48, passes du
   worker sur la connexion du test (transaction annulée à la fin).
 - Test de concurrence : deux sessions réelles (deux connexions) sur des jobs **validés**,
   supprimés à la fin du test.
@@ -30,6 +30,7 @@ from app.jobs.worker import (
     retry_delay_s,
 )
 from app.models import DocumentVersion, EmbeddingModel, Job
+from app.rag.components import WAITING_FOR_ACTIVE_MODEL, WAITING_FOR_COMPONENTS
 from app.rag.indexing import IndexingError
 from app.rag.pipeline import PipelineContractError, UnsupportedMimeTypeError
 from app.services.documents.changes import DocumentChange
@@ -74,7 +75,7 @@ class FlakyStorage(FileStorage):
     async def get(self, key: str) -> bytes:
         self.reads += 1
         if self.reads <= self.failures:
-            raise ConnectionError("MinIO injoignable (simulé)")
+            raise ConnectionError("MinIO injoignable (panne provoquée)")
         return await self.inner.get(key)
 
     async def delete(self, key: str) -> None:
@@ -385,12 +386,12 @@ async def test_upserts_en_file_si_composants_differents_du_modele_actif(
     doc = await env.document()
     indexed, _ = await env.version(doc, guide_text("AVANT"))
     await env.run()
-    # Le modèle actif change (ex. vrai modèle E4) alors que le worker a encore les faux.
+    # Le modèle actif change (ex. vrai modèle E4) alors que le worker a encore les doublures.
     await env.session.execute(
         update(EmbeddingModel).where(EmbeddingModel.is_active).values(is_active=False)
     )
     env.session.add(
-        EmbeddingModel(name="modele-reel-fictif", revision="r1", dimension=1024, is_active=True)
+        EmbeddingModel(name="autre-modele-test", revision="r1", dimension=1024, is_active=True)
     )
     await env.session.commit()
     _, upsert = await env.version(await env.document(), guide_text("APRES"))
@@ -400,6 +401,38 @@ async def test_upserts_en_file_si_composants_differents_du_modele_actif(
     assert report.upsert_paused is not None and "différent du modèle" in report.upsert_paused
     assert report.statuses() == {delete_job.id: "succeeded"}  # les retraits continuent
     assert (await env.job(upsert.id)).status == "queued"  # rien marqué en échec
+
+
+@pytest.mark.db
+@pytest.mark.chroma
+async def test_sans_composants_les_upserts_attendent_sans_consommer_d_essai(
+    worker_env: WorkerEnv,
+) -> None:
+    """`RAG_COMPONENTS=none` (défaut) : indexation en attente, retraits traités ; le même job est
+    traité quand un modèle arrive."""
+    env = worker_env
+    indexed, _ = await env.version(await env.document(), guide_text("AVANT"))
+    await env.run()
+    await env.session.execute(update(EmbeddingModel).values(is_active=False))
+    await env.session.commit()
+    version, upsert = await env.version(await env.document(), guide_text("ATTENTE"))
+    delete_job = await env.change(indexed, DocumentChange.VERSION_ARCHIVED)
+
+    report = await env.run(components=None)
+    assert report.upsert_paused == WAITING_FOR_COMPONENTS
+    assert report.statuses() == {delete_job.id: "succeeded"}
+    # Composants livrés mais modèle pas encore activé en base : toujours en attente.
+    assert (await env.run()).upsert_paused == WAITING_FOR_ACTIVE_MODEL
+    row = await env.job(upsert.id)
+    assert (row.status, row.attempts, row.last_error) == ("queued", 0, None)
+    assert await env.index_status(version.id) == "not_indexed"
+
+    await env.session.execute(
+        update(EmbeddingModel).where(EmbeddingModel.id == env.model.id).values(is_active=True)
+    )
+    assert (await env.run()).statuses() == {upsert.id: "succeeded"}
+    assert (await env.sync(upsert.id)).embedding_model_id == env.model.id
+    assert await env.index_status(version.id) == "indexed"
 
 
 @pytest.mark.db

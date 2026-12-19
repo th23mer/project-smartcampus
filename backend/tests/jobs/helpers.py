@@ -1,6 +1,6 @@
 """Outils de test du worker d'indexation (SA-49), réutilisables par SA-50.
 
-`WorkerEnv` : documents et versions synthétiques (fichiers texte générés, aucun document réel),
+`WorkerEnv` : documents et versions de test (fichiers texte générés, aucun document réel),
 changements enregistrés par `record_change` (SA-48), passes du worker (`run_once`) sur la
 connexion du test, lectures de l'état (job, version, passages, vecteurs Chroma).
 """
@@ -20,22 +20,23 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 from app.core.storage import FileStorage, LocalFileStorage
 from app.jobs.worker import PassReport, WorkerConfig, run_once
 from app.models import Document, DocumentChunk, DocumentVersion, EmbeddingModel, Job, SyncJob
-from app.rag.components import RagComponents, fake_components
+from app.rag.components import RagComponents
 from app.rag.indexing import model_ref
 from app.rag.vector_store import VectorKind, VectorStore
 from app.services.documents.changes import DocumentChange, record_change
 from tests.api.conftest import World, _session
+from tests.rag.doubles import double_components
 
 PDF = "application/pdf"
 
 
 def guide_text(marker: str, paragraphs: int = 3) -> bytes:
-    """Petit guide fictif (texte UTF-8, lu par le faux extracteur), un paragraphe par ligne."""
+    """Petit guide de test (texte UTF-8, lu par la doublure), un paragraphe par ligne."""
     body = "\n\n".join(
-        f"Paragraphe {i} du guide fictif {marker} : frais d'inscription et calendrier."
+        f"Paragraphe {i} du guide de test {marker} : frais d'inscription et calendrier."
         for i in range(1, paragraphs + 1)
     )
-    return f"# Guide fictif {marker}\n\n{body}\n".encode()
+    return f"# DOCUMENT DE TEST, guide {marker}\n\n{body}\n".encode()
 
 
 @dataclass
@@ -74,7 +75,7 @@ class WorkerEnv:
         doc = Document(
             code=f"DOC-{uuid.uuid4().hex[:8].upper()}",
             document_type="official_guide",
-            title_fr="Guide fictif",
+            title_fr="Guide de test",
             institution_id=self.world.iit,
             owner_user_id=self.world.lead_a,
             created_by=self.world.lead_a,
@@ -103,7 +104,7 @@ class WorkerEnv:
             version_number=number,
             content_sha256=hashlib.sha256(data).hexdigest(),
             storage_path=key,
-            original_filename="guide-fictif.pdf",
+            original_filename="guide-de-test.pdf",
             mime_type=PDF,
             size_bytes=len(data),
             language="fr",
@@ -187,9 +188,9 @@ async def worker_env(
     chroma_store: VectorStore,
     tmp_path: Path,
 ) -> WorkerEnv:
-    components = fake_components()
+    components = double_components()
     embedder = components.embedder
-    # Un seul modèle actif : celui des faux (l'éventuel modèle de démo est désactivé, annulé
+    # Un seul modèle actif : celui des doublures (l'éventuel autre modèle est désactivé, annulé
     # avec la transaction du test).
     await db_session.execute(
         update(EmbeddingModel).where(EmbeddingModel.is_active).values(is_active=False)

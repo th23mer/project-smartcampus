@@ -133,7 +133,7 @@ async def perform(api, w: World, action: str, h: dict[str, str]) -> Any:
         body = {
             "institution_id": str(w.iit),
             "code": f"DEL-{w.tag}",
-            "name_fr": "Formation brouillon à supprimer (fictive)",
+            "name_fr": "Formation brouillon à supprimer",
             "programme_type": "licence",
             "duration_years": 3,
             "valid_from": "2026-09-01",
@@ -144,7 +144,7 @@ async def perform(api, w: World, action: str, h: dict[str, str]) -> Any:
 
     if action == "revise":
         url = f"/staff/catalogue/programmes/{w.programme}/revisions"
-        body = {"changes": {"description_fr": "Texte révisé (fictif)."}, "reason_fr": "Mise à jour"}
+        body = {"changes": {"description_fr": "Texte révisé."}, "reason_fr": "Mise à jour"}
         return await api.post(url, json=body, headers=h)
 
     status = "draft" if action in ("modify", "publish") else "published"

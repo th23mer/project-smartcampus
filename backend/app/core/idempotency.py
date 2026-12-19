@@ -19,8 +19,9 @@ l'authentification (401, 403, 408, 412, 428, 429), ainsi que les réponses non J
 **Clé obligatoire** (SA-5 D8, « idem. » des tableaux SA-5 §2) : tout `POST` sous
 `/staff/catalogue/` (création, publication, archivage, nouvelle version, rejet d'une
 révision), ainsi que `POST /preregistrations` et `POST /preregistrations/{id}/transitions`
-(SA-74), et `POST /appointments`, `/appointments/{id}/book` et `/appointments/{id}/transitions`
-(SA-75). Sans clé → `422 VALIDATION_ERROR` (`field = Idempotency-Key`, `location = header`).
+(SA-74), les `POST` de `/equivalence-requests` (SA-70 à SA-72), et `POST /appointments`,
+`/appointments/{id}/book` et `/appointments/{id}/transitions` (SA-75).
+Sans clé → `422 VALIDATION_ERROR` (`field = Idempotency-Key`, `location = header`).
 Pour respecter l'ordre de SA-5 §1.3 (identification, puis rôle), le contrôle n'est fait que si
 l'appelant est identifié et détient un rôle de rédaction ou de publication ; sinon la route
 répond elle-même 401 / 403.
@@ -61,6 +62,8 @@ IDEMPOTENCY_HEADER = "Idempotency-Key"
 REPLAYED_HEADER = "Idempotent-Replayed"
 #: Durée de rejeu (SA-5 §1.6).
 REPLAY_TTL = timedelta(hours=24)
+#: Plus grand corps lu pour l'empreinte : un document officiel (50 Mo) et sa marge multipart.
+MAX_BODY_BYTES = 51 * 1024 * 1024
 #: Méthodes concernées (les GET sont déjà idempotents).
 MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 #: Statuts 2xx–4xx non mémorisés : ils dépendent d'en-têtes hors empreinte (If-Match) ou de
@@ -91,6 +94,12 @@ MANDATORY_RULES: tuple[MandatoryRule, ...] = (
     MandatoryRule(
         "POST",
         re.compile(r"^/preregistrations(/[^/]+/transitions)?$"),
+        frozenset({Role.CANDIDATE, Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD}),
+    ),
+    # SA-70 à SA-72 : demande d'équivalence, dépôt de pièce, transitions, relance d'analyse.
+    MandatoryRule(
+        "POST",
+        re.compile(r"^/equivalence-requests(/[^/]+/(transitions|documents|analysis))?$"),
         frozenset({Role.CANDIDATE, Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD}),
     ),
     # SA-75 : réservation, proposition, choix d'un créneau et transitions d'un rendez-vous.
@@ -205,6 +214,9 @@ class IdempotencyMiddleware:
             return
 
         body = await _read_body(receive)
+        if body is None:
+            await error_response(ErrorCode.PAYLOAD_TOO_LARGE)(scope, receive, send)
+            return
         replay_receive = _replaying_receive(body, receive)
         fingerprint = request_fingerprint(scope["method"], path, scope["query_string"], body)
 
@@ -418,13 +430,18 @@ def _replay(stored: _Stored) -> Any:
     return JSONResponse(body, status_code=status, headers=headers)
 
 
-async def _read_body(receive: Receive) -> bytes:
+async def _read_body(receive: Receive) -> bytes | None:
+    """Corps complet, ou `None` s'il dépasse la plus grande requête acceptée par l'API."""
     chunks: list[bytes] = []
+    size = 0
     while True:
         message = await receive()
         if message["type"] != "http.request":
             break
         chunks.append(message.get("body", b""))
+        size += len(chunks[-1])
+        if size > MAX_BODY_BYTES:
+            return None
         if not message.get("more_body", False):
             break
     return b"".join(chunks)

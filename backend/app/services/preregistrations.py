@@ -264,6 +264,7 @@ def bac_profile(profile: CandidateProfile, entry_level: int) -> BacProfile:
     bacs = _best(records, "bac")
     years = _best(records, "university_year")
     bac = bacs[0] if bacs else None
+    diploma = profiles.higher_diploma(profile)
     return BacProfile(
         applicant_category=APPLICANT_CATEGORY.get(profile.candidate_type, "new_bachelor"),  # type: ignore[arg-type]
         entry_level=entry_level,
@@ -274,7 +275,9 @@ def bac_profile(profile: CandidateProfile, entry_level: int) -> BacProfile:
             for s in (bac.subjects if bac else [])
             if s.subject_key and s.grade is not None
         },
-        validated_years=len(years) if years else None,
+        highest_diploma=diploma.diploma if diploma and diploma.diploma != "none" else None,  # type: ignore[arg-type]
+        # Une même année peut être déclarée puis vérifiée : elle ne compte qu'une fois.
+        validated_years=len({r.year for r in years}) if years else None,
         last_year_average=max(years, key=lambda r: r.year).overall_average if years else None,
     )
 

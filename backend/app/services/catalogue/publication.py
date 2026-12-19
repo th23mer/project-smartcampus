@@ -283,6 +283,30 @@ async def official_academic_years(
     return list(rows)
 
 
+async def official_speciality_codes(
+    session: AsyncSession,
+    model: Any,
+    programme_id: uuid.UUID,
+    as_of: date,
+    academic_year: str | None = None,
+) -> dict[uuid.UUID, str]:
+    """Spécialités officielles qui ont leur propre ligne publiée (frais, conditions) : id → code."""
+    stmt = (
+        select(Speciality.id, Speciality.code)
+        .join(model, model.speciality_id == Speciality.id)
+        .where(
+            Speciality.programme_id == programme_id,
+            official_filter(Speciality, as_of),
+            official_filter(model, as_of),
+        )
+        .distinct()
+        .order_by(Speciality.code)
+    )
+    if academic_year is not None:
+        stmt = stmt.where(model.academic_year == academic_year)
+    return {row.id: row.code for row in await session.execute(stmt)}
+
+
 def academic_year_required(available: list[str]) -> AppError:
     """422 ACADEMIC_YEAR_REQUIRED avec `details.available_academic_years` (D-J)."""
     return AppError(

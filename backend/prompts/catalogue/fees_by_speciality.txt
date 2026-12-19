@@ -1,0 +1,1 @@
+Les tarifs officiels de cette formation sont publiés par spécialité ({codes}). Demander la spécialité, puis rappeler l'outil avec speciality_code.

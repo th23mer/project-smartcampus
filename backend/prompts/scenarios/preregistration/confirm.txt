@@ -1,0 +1,6 @@
+Je récapitule :
+- formation : {programme_label}
+- année universitaire : {academic_year}
+- année d'entrée : {entry_level_label}
+
+Je crée votre brouillon de préinscription avec ces informations ?

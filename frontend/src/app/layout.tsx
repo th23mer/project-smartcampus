@@ -10,7 +10,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "SmartCampus AI", template: "%s · SmartCampus AI" },
-  description: "Assistant d'orientation universitaire de l'IIT et de l'ISB (projet pédagogique, données fictives).",
+  description: "Assistant d'orientation universitaire de l'IIT et de l'ISB (catalogue issu des sites officiels de l'IIT et de l'ISB, projet pédagogique, décisions officielles prises par un humain).",
 };
 
 /**

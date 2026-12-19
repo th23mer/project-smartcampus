@@ -1,8 +1,8 @@
 """SA-46 : alimentation de la base vectorielle et recherche limitée au publié et autorisé.
 
-- Tests unitaires (sans serveur) : contrats de la chaîne (`app/rag/pipeline.py`) et faux
-  déterministes (`app/rag/fakes.py`).
-- Tests marqués `db` + `chroma` : documents de test synthétiques (`tests/rag/fixtures/`)
+- Tests unitaires (sans serveur) : contrats de la chaîne (`app/rag/pipeline.py`) et
+  doublures déterministes (`tests/rag/doubles.py`).
+- Tests marqués `db` + `chroma` : documents de test (`tests/rag/fixtures/`)
   insérés directement avec les modèles SQLAlchemy, indexés dans PostgreSQL + Chroma, puis
   recherchés : seuls les passages de `v_searchable_chunk` doivent revenir.
 """
@@ -29,7 +29,6 @@ from app.models import (
     Job,
     SyncJob,
 )
-from app.rag.fakes import FakeChunker, FakeEmbedder, FakeTextExtractor
 from app.rag.indexing import (
     IndexingError,
     check_embedder,
@@ -54,22 +53,28 @@ from app.rag.pipeline import (
 )
 from app.rag.vector_store import VectorKind, VectorStore
 from tests.rag.conftest import World
+from tests.rag.doubles import ParagraphChunker, Utf8TextExtractor, WordHashEmbedder
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MD = "text/markdown"
 QUESTION = "Quels sont les frais d'inscription ?"
+GUIDE_V2 = "DOCUMENT DE TEST, sans valeur officielle : Guide de la Licence (version 2)"
 
-extractor, chunker, embedder = FakeTextExtractor(), FakeChunker(), FakeEmbedder(dimension=64)
+extractor, chunker, embedder = (
+    Utf8TextExtractor(),
+    ParagraphChunker(),
+    WordHashEmbedder(dimension=64),
+)
 
 
 def fixture_bytes(name: str) -> bytes:
     return (FIXTURES / name).read_bytes()
 
 
-# --- Contrats et faux (sans serveur) ------------------------------------------------------------
+# --- Contrats et doublures (sans serveur) ------------------------------------------------------
 
 
-def test_les_faux_respectent_les_interfaces() -> None:
+def test_les_doublures_respectent_les_interfaces() -> None:
     assert isinstance(extractor, TextExtractor)
     assert isinstance(chunker, Chunker)
     assert isinstance(embedder, Embedder)
@@ -81,14 +86,14 @@ def test_extraction_decoupage_pages_et_sections() -> None:
     chunks = chunker.chunk(doc)
     check_chunks(doc, chunks)
     assert [c.index for c in chunks] == [0, 1, 2]
-    assert chunks[0].section_path == "Guide de la Licence (fictif) > Frais"
+    assert chunks[0].section_path == f"{GUIDE_V2} > Frais"
     assert (chunks[0].page_start, chunks[2].page_start) == (1, 2)
-    assert chunks[2].section_path == "Guide de la Licence (fictif) > Calendrier"
+    assert chunks[2].section_path == f"{GUIDE_V2} > Calendrier"
     for c in chunks:  # les positions désignent bien le texte du passage
         assert doc.text[c.char_start : c.char_end] == c.content
 
 
-def test_embeddings_factices_deterministes_normalises_et_ordonnes() -> None:
+def test_embeddings_de_test_deterministes_normalises_et_ordonnes() -> None:
     texts = ["frais d'inscription", "calendrier des examens", "Frais d’INSCRIPTION"]
     v1, v2 = embedder.embed(texts), embedder.embed(texts)
     assert v1 == v2
@@ -139,7 +144,7 @@ def test_chaine_complete_sans_base() -> None:
         embedder=embedder,
     )
     assert len(prepared.chunks) == len(prepared.embeddings) == 3
-    assert prepared.chunker_version == "fake-chunker-v1"
+    assert prepared.chunker_version == "test-paragraph-chunker-v1"
 
 
 # --- Jeu de documents en base -------------------------------------------------------------------
@@ -149,7 +154,7 @@ TODAY = date.today()
 
 @dataclass
 class Corpus:
-    """Documents synthétiques en base, modèle actif et passages indexés (dans la transaction)."""
+    """Documents de test en base, modèle actif et passages indexés (dans la transaction)."""
 
     session: AsyncSession
     store: VectorStore
@@ -216,7 +221,7 @@ class Corpus:
         """Job `vector_sync` + `sync_job` (normalement créés par SA-48 ; ici à la main)."""
         job = Job(
             job_type="vector_sync",
-            dedup_key=f"vector_sync:{v.id}:upsert:{self.model.id}:fake-chunker-v1",
+            dedup_key=f"vector_sync:{v.id}:upsert:{self.model.id}:test-paragraph-chunker-v1",
             concurrency_key=f"document:{v.document_id}",
         )
         self.session.add(job)
@@ -229,7 +234,7 @@ class Corpus:
                 operation="upsert",
                 trigger="version_created",
                 embedding_model_id=self.model.id,
-                chunker_version="fake-chunker-v1",
+                chunker_version="test-paragraph-chunker-v1",
             )
         )
         await self.session.flush()
@@ -307,7 +312,7 @@ async def test_alimentation_postgresql_et_chroma(corpus: Corpus) -> None:
     assert [r.id for r in rows] == result.chunk_ids and len(rows) == 3
     assert rows[0].page_start == 1 and rows[2].page_start == 2
     assert rows[0].section_path.endswith("> Frais")
-    assert rows[0].metadata_["chunker_version"] == "fake-chunker-v1"
+    assert rows[0].metadata_["chunker_version"] == "test-paragraph-chunker-v1"
     await s.refresh(v)
     assert (v.index_status, v.indexed_model_id) == ("indexed", corpus.model.id)
     sync = await s.scalar(select(SyncJob).where(SyncJob.document_version_id == v.id))

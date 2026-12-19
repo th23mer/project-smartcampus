@@ -1,0 +1,109 @@
+# Décisions en vigueur
+
+> Sauf mention contraire, décisions de Thamer. Année : 2026. Détail de conception : `04-registre-conception.md`.
+
+## Projet et méthode
+| Date | Décision | Pourquoi |
+|---|---|---|
+| 15/11 | On suit le backlog officiel ; la créativité vient en plus | périmètre commun |
+| 16/11 | Un agent par tâche, documents en français | choix de Thamer |
+| 19/12 | **Récupérer le code, créer une branche, jamais de push sur `main`** ; pull request pour fusionner | éviter le travail en double |
+| 19/12 | L'auteur d'un commit est le membre de l'équipe, jamais un outil | choix de Thamer |
+| 19/12 | Sélecteur de rôle et en-têtes `X-Dev-*` gardés **provisoirement**, à retirer dès que la connexion couvre tous les rôles (liste dans `02-architecture.md`) | parcourir les espaces pendant le développement |
+| 18/12 | **Pas de données fictives, de mocks ni de raccourcis dans l'application** ; tests sur de vrais services, doublures pour le LLM et l'embedder seulement | voir « Modèles et données » |
+
+## Agent et LLM
+| Date | Décision | Pourquoi |
+|---|---|---|
+| 16/12 | **Un agent + 4 scénarios guidés** (ADR-07) | petit modèle : moins d'appels, plus fiable |
+| 16/12 | **LangGraph**, état dans PostgreSQL | reprise des démarches, schéma du graphe montrable |
+| 16/12 | **Le code d'abord, le LLM quand il le faut** | fiabilité, latence, pannes |
+| 19/12 | **Un seul agent gardé : `graph.py`** (scénarios guidés, boutons, état conservé, réglages admin), avec les cartes sources, le nettoyage du raisonnement et l'heure réelle des étapes repris de SA-62 (Waddah) | deux agents avaient été écrits en parallèle |
+| 19/12 | Cartes sources relevées **par le code** dans les résultats des outils, 8 au plus, données précises avant les fiches | le LLM n'invente pas de source |
+| 15/12 | **Tarifs par un outil**, pas par le RAG | le LLM a transformé « 556 DT/9 mois » en « ~6 672 DT/an » |
+| 15/12 | Modèle retenu par l'évaluation de Waddah : **Qwen3-14B** 4 bits ; repli Qwen3 4B sans GPU. Oussema a validé l'intégration avec **Qwen3-8B** : c'est un réglage (`LLM_MODEL`) | meilleur en Arabizi (12/15) et en repli (6/8) |
+| 15/12 | Décision de repli et messages de repli **dans le code** (langue détectée, seuil RAG) ; consigne explicite de langue de réponse | recommandation de Waddah ; pas encore construit |
+| 16/12 | Hébergement du LLM : **Google Colab pour l'instant** | pas de GPU utilisable dans le Student Pack |
+| 16/11 | LLM indisponible : erreur + secours déterministe, aucun texte généré | ne rien inventer |
+| 18/12 | Réglages des outils de l'agent en base, modifiables par l'admin plateforme seul | SA-67 |
+
+## Entraînement (prévu)
+| Date | Décision |
+|---|---|
+| 16/12 | RLHF **classique** : SFT → modèle de récompense → PPO. Passage à DPO / KTO possible s'il ne tient pas sur GPU gratuit : **prévenir Thamer avant** |
+| 16/12 | Retours 👍/👎 collectés dès maintenant ; usage pour l'entraînement seulement avec le consentement `model_improvement`, jamais pré-coché |
+| 16/12 | Jeu d'entraînement synthétique ou produit par l'équipe |
+| 15/12 | LoRA pour la derja toujours prévue ; fine-tuning et LLMOps plus tard |
+
+## Modèles et données
+| Date | Décision | Pourquoi |
+|---|---|---|
+| 18/12 | **Sans modèle réel, les jobs restent en file** ; rien n'est inventé | pas de faux résultats |
+| 18/12 | **Catalogue issu des sites officiels** iit.tn et isb.tn, source et extrait gardés par fiche | données exactes |
+| 18/12 | Tarifs et conditions importés en **brouillon** jusqu'à confirmation par un responsable ; aucun cursus importé | année et sens de « 556DT/9 mois » ambigus ; coefficients et heures non publiés |
+| 24/11 | Embeddings : candidat **BAAI/bge-m3** (local, 1024 dimensions) derrière l'interface ; à confirmer par SA-45 | bon en français et en arabe, gratuit |
+| 24/11 | Extraction : pdfplumber + python-docx, pas d'OCR, pages scannées signalées. En pratique, SA-70 et la branche SA-44 d'Oussema utilisent `pypdf` : voir « Points ouverts » | licences permissives, léger |
+
+## Stockage et infrastructure
+| Date | Décision | Pourquoi |
+|---|---|---|
+| 29/11 | **Chroma** pour les vecteurs ; texte, plein texte et filtre « citable » dans PostgreSQL | choix de Thamer |
+| 15/12 | **MinIO** par défaut (image de Yosr), disque local pour tests et secours | stockage S3 |
+| 16/11 | File de jobs = table `job` + worker `SKIP LOCKED` ; ni Celery ni Redis | une file, un worker |
+| 16/11 | RAG hybride prévu dans le schéma (`tsv` configuration `simple`) ; fusion des scores à décider par l'équipe RAG | noms, sigles, chiffres exacts |
+| 16/11 | `uv`, SQLAlchemy 2 async + asyncpg, Alembic, Next.js + Tailwind + shadcn/ui, ports sur 127.0.0.1 | choix de Thamer |
+
+## Catalogue et publication
+| Date | Décision |
+|---|---|
+| 29/11 | **Publication directe par une seule personne** : `draft → published → archived`. Publient : l'auteur, un responsable du périmètre ou la direction. **L'admin ne publie jamais** |
+| 17/11 | Donnée publiée modifiée par une révision ou une nouvelle version ; l'ancienne reste visible jusqu'à la publication. `replace_current` explicite, sinon `409 VALIDITY_OVERLAP` |
+| 21/11 | Suppression réelle des **brouillons** du catalogue seulement ; le publié s'archive (`409 only_draft_deletable`) |
+| 16/11 | Une grille de frais et un jeu de conditions **par année universitaire** ; sans année, `422 ACADEMIC_YEAR_REQUIRED` |
+| 16/11 | Séries du bac et matières en français `snake_case` |
+
+## Documents
+| Date | Décision |
+|---|---|
+| 16/11 | Indexation dès le dépôt ; publication refusée tant que non indexé |
+| 15/12 | Une version n'est jamais supprimée physiquement, même en brouillon : archivage + retrait des vecteurs |
+| 15/12 | Contenu identique déposé deux fois → 409 |
+| 15/12 | Les responsables IIT / ISB déposent dans leur institution et peuvent créer des documents communs ; admin partout ; la direction ne dépose pas ; hors périmètre → 404 |
+| 15/12 | Relance = nouveau job, sans doublon ; responsables et admin peuvent relancer, documents communs compris |
+| 15/12 | L'échéance archive la version (acteur `system`) |
+| 15/12 | Ni drapeau « confidentiel » ni filtre par formation pour l'instant ; à revoir en SA-53 |
+
+## Candidats, entretien, équivalence
+| Date | Décision |
+|---|---|
+| 16/11 | Session visiteur : 24 h d'inactivité, 7 jours au plus, 30 messages par 24 h, purge à 30 jours ; audio 7 jours ; anonymisation à 12 mois |
+| 16/11 | Rattacher une conversation à un compte : consentement explicite + preuve de propriété |
+| 16/11 | Le staff voit des synthèses ; le texte brut seulement avec le consentement `raw_conversation_access` |
+| 16/11 | Un refus est toujours humain ; le code signale une inéligibilité, sans rejeter |
+| 16/11 | QCM composé depuis une banque validée par le staff ; score caché au candidat (retour qualitatif), non éliminatoire |
+| 24/11 | Entretien : QCM corrigé par le code, questions ouvertes par le LLM selon des critères, avec un indice de confiance ; réponses non fiables signalées |
+| 24/11 | Équivalence hybride : embeddings proposent, code calcule, LLM explique, staff décide |
+| 23/11 | Authentification : Argon2id, JWT 15 min, refresh 7 jours avec rotation, mémoire de 20 messages |
+
+## Décisions remplacées (ne pas réutiliser)
+| Ancienne | Remplacée par | Date |
+|---|---|---|
+| Double validation « 4 yeux », `pending_review`, `FOUR_EYES_REQUIRED` | publication directe | 29/11 |
+| pgvector et index HNSW | Chroma | 29/11 |
+| SeaweedFS optionnel, disque par défaut | MinIO par défaut | 15/12 |
+| 5 agents spécialisés + orchestrateur | 1 agent + 4 scénarios, LangGraph | 16/12 |
+| Second agent `orchestrator.py` / `registry.py`, `AGENT_ENABLED` (SA-62) | `graph.py`, qui en reprend les cartes sources | 19/12 |
+| Faux modèle d'embedding actif en dev | les jobs attendent un vrai modèle | 18/12 |
+| Catalogue de démonstration synthétique | catalogue officiel | 18/12 |
+| Dossiers `prompts/`, `evals/`, `ml/`, `data/` à la racine | en pratique, prompts dans `backend/prompts/` ; les autres n'existent pas | constat |
+
+## Points ouverts (demander, ne pas deviner)
+- Sens et année de « 556DT/9 mois » ; conditions d'admission à confirmer par un responsable.
+- Poids et seuils d'équivalence à valider par l'équipe pédagogique, dont le seuil de contenu (0,5) ajouté le 19/12.
+- **Orientation et équivalence**, à trancher : effet de l'objectif du candidat sur le classement (SA-66) ; import des 4 cursus d'ingénieur en brouillon, coefficient facultatif (SA-71) ; correction d'une ligne déjà décidée et `partially_approved` imposé si une ligne est refusée (SA-72) ; lecture par motif des relevés simples avant le LLM (SA-70) ; vérificateur de chiffres et badge « aucune source » (SA-65).
+- Page Profil du candidat : encore un squelette. Sans elle, l'orientation ne marche que par l'API.
+- Fournisseur LLM de secours pour une démonstration (Colab coupe et change d'URL).
+- Modèle d'embedding définitif, découpage et nombre de passages (SA-45, SA-58).
+- Extraction PDF : `pdfplumber` (décision du 24/11) ou `pypdf` (choisi par Oussema en SA-44 et déjà utilisé en SA-70). À trancher à l'intégration de SA-44.
+- Hébergement de la reconnaissance vocale (Whisper).
+- Rendez-vous : le registre (SA-5 D23) exclut la création libre par le candidat, alors que SA-75 de Yosr permet de réserver directement un créneau libre. SA-75 est intégré tel quel le 19/12 ; la règle reste à confirmer.

@@ -1,0 +1,1389 @@
+# Données officielles IIT / ISB, relevées le 18/12/2026 sur iit.tn et isb.tn.
+# Chaque fiche porte ses sources : URL, date du relevé, extraits exacts. null = non publié.
+# Ne rien ajouter ici sans extrait exact du site officiel.
+captured_on: '2026-12-18'
+reference_year: 2026-2027
+institutions:
+- code: IIT
+  name_fr: Institut International de Technologie
+  city: Sfax
+  website_url: https://iit.tn/
+  description_fr: Organisme d’enseignement supérieur privé agréé par le Ministère de l’Enseignement Supérieur
+    et de la Recherche Scientifique. Il a été inauguré le 23 Août 2012.
+  sources:
+  - url: https://iit.tn/a-propos/
+    captured_on: '2026-12-18'
+    extracts:
+    - Organisme d’enseignement supérieur privé agréé par le Ministère de l’Enseignement Supérieur et de
+      la Recherche Scientifique. Il a été inauguré le 23 Août 2012.
+  - url: https://iit.tn/prepa/
+    captured_on: '2026-12-18'
+    extracts:
+    - Institut International de Technologie
+    - Route Mharza km 1,5 Sfax, Tunisie
+- code: ISB
+  name_fr: International School of Business
+  city: Sfax
+  website_url: https://isb.tn/
+  description_fr: L’ISB est un établissement privé d’enseignement supérieur officiellement autorisé par
+    le ministère tunisien de l’Enseignement supérieur et de la Recherche scientifique.
+  sources:
+  - url: https://isb.tn/program-lba/
+    captured_on: '2026-12-18'
+    extracts:
+    - L’International School of Business (ISB), située à Sfax
+    - L’ISB est un établissement privé d’enseignement supérieur officiellement autorisé par le ministère
+      tunisien de l’Enseignement supérieur et de la Recherche scientifique.
+programmes:
+- code: LIC-INFO
+  institution: IIT
+  name_fr: Licence en Informatique
+  programme_type: licence
+  duration_years: 3
+  total_ects: null
+  diploma_name_fr: null
+  description_fr: Rejoignez une nouvelle génération de talents du numérique. La Licence en Informatique
+    de l'IIT vous prépare aux métiers les plus recherchés grâce à une formation innovante intégrant l'intelligence
+    artificielle, les technologies de pointe et l'apprentissage par projets. Accessible après un baccalauréat
+    scientifique (Mathématiques, Sciences expérimentales, économie & Gestion, Informatique ou Technique),
+    elle se décline en quatre parcours de spécialisation, dispensés en français ou en anglais. Conçue
+    en étroite collaboration avec les entreprises, elle favorise une forte employabilité en Tunisie et
+    à l'international, tout en offrant une passerelle naturelle vers le Cycle Ingénieur de l'IIT, accrédité
+    EURO-INF Master.
+  sources:
+  - url: https://iit.tn/genie-logiciel-systemes-intelligents/
+    captured_on: '2026-12-18'
+    extracts:
+    - La Licence en Informatique de l'IIT
+    - Rejoignez une nouvelle génération de talents du numérique. La Licence en Informatique de l'IIT vous
+      prépare aux métiers les plus recherchés grâce à une formation innovante intégrant l'intelligence
+      artificielle, les technologies de pointe et l'apprentissage par projets. Accessible après un baccalauréat
+      scientifique (Mathématiques, Sciences expérimentales, économie & Gestion, Informatique ou Technique),
+      elle se décline en quatre parcours de spécialisation, dispensés en français ou en anglais. Conçue
+      en étroite collaboration avec les entreprises, elle favorise une forte employabilité en Tunisie
+      et à l'international, tout en offrant une passerelle naturelle vers le Cycle Ingénieur de l'IIT,
+      accrédité EURO-INF Master.
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 3 ans pour les étudiants de toutes les filières de licences.
+    fields:
+    - duration_years
+- code: LIC-MECATRO
+  institution: IIT
+  name_fr: Licence en Mécatronique & Systèmes Intelligents
+  programme_type: licence
+  duration_years: 3
+  total_ects: null
+  diploma_name_fr: null
+  description_fr: Accessible après un baccalauréat scientifique (mathématiques, sciences expérimentales,
+    informatique ou technique), ce parcours forme les licenciés de demain en combinant robotique, intelligence
+    artificielle, systèmes embarqués et automatisation. Elle permet d’acquérir les compétences nécessaires
+    pour concevoir des systèmes intelligents au cœur de l’Industrie 4.0, avec un enseignement dispensé
+    en français et en anglais.
+  sources:
+  - url: https://iit.tn/licence-en-mecatronique-systemes-intelligents/
+    captured_on: '2026-12-18'
+    extracts:
+    - Licence en Mécatronique & Systèmes Intelligents
+    - Accessible après un baccalauréat scientifique (mathématiques, sciences expérimentales, informatique
+      ou technique), ce parcours forme les licenciés de demain en combinant robotique, intelligence artificielle,
+      systèmes embarqués et automatisation. Elle permet d’acquérir les compétences nécessaires pour concevoir
+      des systèmes intelligents au cœur de l’Industrie 4.0, avec un enseignement dispensé en français
+      et en anglais.
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 3 ans pour les étudiants de toutes les filières de licences.
+    fields:
+    - duration_years
+- code: LIC-SEIER
+  institution: IIT
+  name_fr: Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)
+  programme_type: licence
+  duration_years: 3
+  total_ects: null
+  diploma_name_fr: null
+  description_fr: Accessible aux titulaires d’un baccalauréat scientifique (mathématiques, sciences expérimentales,
+    informatique ou technique), cette licence prépare les futurs acteurs de la transition énergétique
+    grâce à une formation alliant systèmes électriques intelligents, Smart Grids, énergies renouvelables,
+    intelligence artificielle et IoT. Résolument tournée vers les besoins du marché, elle combine enseignements
+    pratiques, projets et stages afin de garantir une forte employabilité en Tunisie et à l’international.
+    La formation est proposée en français et en anglais.
+  sources:
+  - url: https://iit.tn/licence-en-systemes-electriques-intelligents-energies-renouvelables/
+    captured_on: '2026-12-18'
+    extracts:
+    - Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)
+    - Accessible aux titulaires d’un baccalauréat scientifique (mathématiques, sciences expérimentales,
+      informatique ou technique), cette licence prépare les futurs acteurs de la transition énergétique
+      grâce à une formation alliant systèmes électriques intelligents, Smart Grids, énergies renouvelables,
+      intelligence artificielle et IoT. Résolument tournée vers les besoins du marché, elle combine enseignements
+      pratiques, projets et stages afin de garantir une forte employabilité en Tunisie et à l’international.
+      La formation est proposée en français et en anglais.
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 3 ans pour les étudiants de toutes les filières de licences.
+    fields:
+    - duration_years
+- code: PREPA
+  institution: IIT
+  name_fr: Cycle Préparatoire
+  programme_type: preparatory
+  duration_years: 2
+  total_ects: null
+  diploma_name_fr: null
+  description_fr: Accessible à partir d’un baccalauréat scientifique (mathématiques, sciences expérimentales,
+    informatique ou technique), le cycle préparatoire aux grandes écoles d’ingénieurs occupe une place
+    de choix à l’IIT qui fournit à ses étudiants une formation scientifique solide et un encadrement rigoureux
+    assurés par les professeurs les plus compétents de la région.
+  sources:
+  - url: https://iit.tn/prepa/
+    captured_on: '2026-12-18'
+    extracts:
+    - Cycle Préparatoire
+    - Accessible à partir d’un baccalauréat scientifique (mathématiques, sciences expérimentales, informatique
+      ou technique), le cycle préparatoire aux grandes écoles d’ingénieurs occupe une place de choix à
+      l’IIT qui fournit à ses étudiants une formation scientifique solide et un encadrement rigoureux
+      assurés par les professeurs les plus compétents de la région.
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 2 ans pour les étudiants de la filière cycle préparatoire
+    fields:
+    - duration_years
+- code: ARCHI
+  institution: IIT
+  name_fr: Architecture
+  programme_type: other
+  duration_years: 6
+  total_ects: null
+  diploma_name_fr: Diplôme National d’Architecte
+  description_fr: Le cursus académique s’étale sur six (6) années réparties sur deux cycles d’étude (deux
+    années au premier cycle et 4 années au deuxième cycle) qui seront couronnées par l’obtention du Diplôme
+    National d’Architecte.
+  sources:
+  - url: https://iit.tn/architecture-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Architecture
+    - Le cursus académique s’étale sur six (6) années réparties sur deux cycles d’étude (deux années au
+      premier cycle et 4 années au deuxième cycle) qui seront couronnées par l’obtention du Diplôme National
+      d’Architecte.
+    - Diplôme National d’Architecte
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 6 ans pour les étudiants de la filière architecture.
+    fields:
+    - duration_years
+- code: ING-CIVIL
+  institution: IIT
+  name_fr: Génie Civil
+  programme_type: engineering
+  duration_years: 3
+  total_ects: null
+  diploma_name_fr: null
+  description_fr: Le génie civil est l’ensemble des activités techniques nécessaires à la réalisation
+    de constructions civiles.L’ingénieur civil s’occupe de la conception, de la construction, de la gestion,
+    de l’entretien et de la réparation des ouvrages en domaine de bâtiments et travaux publics BTP.
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-civil/
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie Civil
+    - Le génie civil est l’ensemble des activités techniques nécessaires à la réalisation de constructions
+      civiles.L’ingénieur civil s’occupe de la conception, de la construction, de la gestion, de l’entretien
+      et de la réparation des ouvrages en domaine de bâtiments et travaux publics BTP.
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 3 ans pour les étudiants de toutes les filières d'ingénieurs.
+    fields:
+    - duration_years
+- code: ING-INDUS
+  institution: IIT
+  name_fr: Génie Industriel
+  programme_type: engineering
+  duration_years: 3
+  total_ects: null
+  diploma_name_fr: null
+  description_fr: La formation en génie industriel vise à former des professionnels capables d’optimiser
+    les processus et les systèmes industriels pour améliorer l’efficacité, la qualité, la productivité
+    et la compétitivité des entreprises.
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-industriel-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie Industriel
+    - La formation en génie industriel vise à former des professionnels capables d’optimiser les processus
+      et les systèmes industriels pour améliorer l’efficacité, la qualité, la productivité et la compétitivité
+      des entreprises.
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 3 ans pour les étudiants de toutes les filières d'ingénieurs.
+    fields:
+    - duration_years
+- code: ING-INFO
+  institution: IIT
+  name_fr: Génie Informatique
+  programme_type: engineering
+  duration_years: 3
+  total_ects: null
+  diploma_name_fr: Diplôme d’ingénieur en génie informatique
+  description_fr: La formation en génie informatique vise à doter les futurs ingénieurs de solides compétences
+    scientifiques, techniques et professionnelles afin de leur permettre de répondre aux défis liés à
+    l’évolution rapide du monde numérique.
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-informatique-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie Informatique
+    - La formation en génie informatique vise à doter les futurs ingénieurs de solides compétences scientifiques,
+      techniques et professionnelles afin de leur permettre de répondre aux défis liés à l’évolution rapide
+      du monde numérique.
+    - diplôme d’ingénieur en génie informatique
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 3 ans pour les étudiants de toutes les filières d'ingénieurs.
+    fields:
+    - duration_years
+- code: ING-MECA
+  institution: IIT
+  name_fr: Génie Mécanique
+  programme_type: engineering
+  duration_years: 3
+  total_ects: null
+  diploma_name_fr: null
+  description_fr: Notre département de mécanique vise à fournir une formation de qualité, préparant nos
+    étudiants à exceller dans l’ingénierie mécanique moderne.
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-mecanique-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie Mécanique
+    - Notre département de mécanique vise à fournir une formation de qualité, préparant nos étudiants
+      à exceller dans l’ingénierie mécanique moderne.
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 3 ans pour les étudiants de toutes les filières d'ingénieurs.
+    fields:
+    - duration_years
+- code: ING-PROC
+  institution: IIT
+  name_fr: Génie des procédés
+  programme_type: engineering
+  duration_years: 3
+  total_ects: null
+  diploma_name_fr: null
+  description_fr: L’ingénieur Génie des procédés est en étroite liaison avec les grands enjeux du siècle,
+    principalement la gestion de l’énergie, la transformation optimale des matières premières à la limitation
+    des risques environnementaux et de sécurité.
+  sources:
+  - url: https://iit.tn/genie-des-procedes/
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie des procédés
+    - L’ingénieur Génie des procédés est en étroite liaison avec les grands enjeux du siècle, principalement
+      la gestion de l’énergie, la transformation optimale des matières premières à la limitation des risques
+      environnementaux et de sécurité.
+  - url: https://iit.tn/wp-content/uploads/2026/08/DC-SC-04-Reglement-interieure-V09-2026.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - 3 ans pour les étudiants de toutes les filières d'ingénieurs.
+    fields:
+    - duration_years
+- code: LIC-LBA
+  institution: ISB
+  name_fr: Licence en Administration des Affaires (en Anglais)
+  programme_type: licence
+  duration_years: 3
+  total_ects: 180
+  diploma_name_fr: null
+  description_fr: La licence en Business Administration en Tunisie proposée par l’ISB à Sfax est une licence
+    en administration des affaires en anglais . Elle associe les bases théoriques aux compétences pratiques
+    pour préparer les étudiants aux métiers de la gestion.
+  sources:
+  - url: https://isb.tn/program-lba/
+    captured_on: '2026-12-18'
+    extracts:
+    - Licence en Administration des Affaires (en Anglais)
+    - La licence en Business Administration en Tunisie proposée par l’ISB à Sfax est une licence en administration
+      des affaires en anglais . Elle associe les bases théoriques aux compétences pratiques pour préparer
+      les étudiants aux métiers de la gestion.
+  - url: https://isb.tn/program-lba/
+    captured_on: '2026-12-18'
+    extracts:
+    - La formation dure trois ans, représente 180 crédits et est intégralement enseignée en anglais.
+    fields:
+    - duration_years
+    - total_ects
+- code: LIC-BI
+  institution: ISB
+  name_fr: Licence en Business Intelligence
+  programme_type: licence
+  duration_years: 3
+  total_ects: 180
+  diploma_name_fr: null
+  description_fr: La licence Business Intelligence bilingue de l’ISB à Sfax associe la Data, l’intelligence
+    artificielle et la gestion. Ainsi, cette formation en Business Intelligence en Tunisie prépare les
+    étudiants à analyser les données pour accompagner les décisions des entreprises.
+  sources:
+  - url: https://isb.tn/business-intelligence/
+    captured_on: '2026-12-18'
+    extracts:
+    - Licence en Business Intelligence
+    - La licence Business Intelligence bilingue de l’ISB à Sfax associe la Data, l’intelligence artificielle
+      et la gestion. Ainsi, cette formation en Business Intelligence en Tunisie prépare les étudiants
+      à analyser les données pour accompagner les décisions des entreprises.
+  - url: https://isb.tn/business-intelligence/
+    captured_on: '2026-12-18'
+    extracts:
+    - Cette formation universitaire de 3 ans (180 crédits)
+    fields:
+    - duration_years
+    - total_ects
+- code: LIC-GESTION
+  institution: ISB
+  name_fr: Licence Nationale en Gestion
+  programme_type: licence
+  duration_years: 3
+  total_ects: 180
+  diploma_name_fr: null
+  description_fr: La Licence Nationale en Gestion associe enseignements théoriques, applications pratiques
+    et études de cas. De plus, les projets et les travaux en équipe développent les compétences professionnelles.
+  sources:
+  - url: https://isb.tn/lng/
+    captured_on: '2026-12-18'
+    extracts:
+    - Licence Nationale en Gestion
+    - La Licence Nationale en Gestion associe enseignements théoriques, applications pratiques et études
+      de cas. De plus, les projets et les travaux en équipe développent les compétences professionnelles.
+  - url: https://isb.tn/lng/
+    captured_on: '2026-12-18'
+    extracts:
+    - cette formation universitaire de trois ans, dispensée en français, comprend 180 crédits.
+    fields:
+    - duration_years
+    - total_ects
+- code: LIC-BECO
+  institution: ISB
+  name_fr: 'Licence en Sciences Economiques : Business Economics'
+  programme_type: licence
+  duration_years: 3
+  total_ects: 180
+  diploma_name_fr: null
+  description_fr: La Licence Business Economics en Tunisie proposée par l’ISB à Sfax associe analyse économique,
+    stratégie d’entreprise et ouverture internationale.
+  sources:
+  - url: https://isb.tn/business-economics-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - 'Licence en Sciences Economiques : Business Economics'
+    - La Licence Business Economics en Tunisie proposée par l’ISB à Sfax associe analyse économique, stratégie
+      d’entreprise et ouverture internationale.
+  - url: https://isb.tn/business-economics-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Dispensée en français et organisée sur trois années universitaires pour un total de 180 crédits
+    fields:
+    - duration_years
+    - total_ects
+- code: LIC-DPRIVE
+  institution: ISB
+  name_fr: Licence Nationale en Droit Privé
+  programme_type: licence
+  duration_years: 3
+  total_ects: 180
+  diploma_name_fr: null
+  description_fr: Cette formation juridique en Tunisie couvre le droit civil, pénal et du travail. Enseignée
+    en français, elle développe également l’analyse, le raisonnement et la rédaction juridiques.
+  sources:
+  - url: https://isb.tn/droit-prive-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Licence Nationale en Droit Privé
+    - Cette formation juridique en Tunisie couvre le droit civil, pénal et du travail. Enseignée en français,
+      elle développe également l’analyse, le raisonnement et la rédaction juridiques.
+  - url: https://isb.tn/droit-prive-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Cette formation universitaire de trois ans, dispensée en français et comprenant 180 crédits
+    fields:
+    - duration_years
+    - total_ects
+- code: LIC-DAFF
+  institution: ISB
+  name_fr: Licence Nationale en Droit des Affaires
+  programme_type: licence
+  duration_years: 3
+  total_ects: 180
+  diploma_name_fr: null
+  description_fr: La licence en droit des affaires en Tunisie proposée par l’ISB à Sfax prépare les étudiants
+    à comprendre les enjeux juridiques de l’entreprise. Enseignée en français, cette formation couvre
+    le droit commercial, le droit fiscal, le droit bancaire et le droit des sociétés.
+  sources:
+  - url: https://isb.tn/droit-des-affaires-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Licence Nationale en Droit des Affaires
+    - La licence en droit des affaires en Tunisie proposée par l’ISB à Sfax prépare les étudiants à comprendre
+      les enjeux juridiques de l’entreprise. Enseignée en français, cette formation couvre le droit commercial,
+      le droit fiscal, le droit bancaire et le droit des sociétés.
+  - url: https://isb.tn/droit-des-affaires-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Cette formation universitaire de trois ans, dispensée en français et représentant 180 crédits
+    fields:
+    - duration_years
+    - total_ects
+- code: MAS-MBA
+  institution: ISB
+  name_fr: Master of Business Administration (MBA)
+  programme_type: master
+  duration_years: 2
+  total_ects: 120
+  diploma_name_fr: null
+  description_fr: Ce programme de deux ans, totalisant 120 crédits, développe les compétences en management,
+    finance, stratégie d’entreprise, leadership et intelligence artificielle.
+  sources:
+  - url: https://isb.tn/program-mba/
+    captured_on: '2026-12-18'
+    extracts:
+    - Master of Business Administration (MBA)
+    - Ce programme de deux ans, totalisant 120 crédits, développe les compétences en management, finance,
+      stratégie d’entreprise, leadership et intelligence artificielle.
+  - url: https://isb.tn/program-mba/
+    captured_on: '2026-12-18'
+    extracts:
+    - Ce programme de deux ans, totalisant 120 crédits
+    fields:
+    - duration_years
+    - total_ects
+- code: MAS-MKDIG
+  institution: ISB
+  name_fr: Mastère Marketing Digital
+  programme_type: master
+  duration_years: 2
+  total_ects: 120
+  diploma_name_fr: null
+  description_fr: Le Mastère Marketing Digital en Tunisie de l’ISB associe l’expertise de professionnels
+    du digital, l’intelligence artificielle et une ouverture internationale.
+  sources:
+  - url: https://isb.tn/mmd/
+    captured_on: '2026-12-18'
+    extracts:
+    - Mastère Marketing Digital
+    - Le Mastère Marketing Digital en Tunisie de l’ISB associe l’expertise de professionnels du digital,
+      l’intelligence artificielle et une ouverture internationale.
+  - url: https://isb.tn/mmd/
+    captured_on: '2026-12-18'
+    extracts:
+    - Cette formation de deux ans, dispensée en français et représentant 120 crédits
+    fields:
+    - duration_years
+    - total_ects
+- code: MAS-MKDIG-EN
+  institution: ISB
+  name_fr: Master of Science (MSc) in Digital Marketing (ENG)
+  programme_type: master
+  duration_years: 2
+  total_ects: 120
+  diploma_name_fr: null
+  description_fr: Le Master marketing digital en anglais de l’ISB à Sfax associe l’expérience de professionnels
+    du digital à une ouverture internationale. Cette formation permet de développer ses compétences en
+    marketing numérique tout en étudiant en anglais.
+  sources:
+  - url: https://isb.tn/mmd-en/
+    captured_on: '2026-12-18'
+    extracts:
+    - Master of Science (MSc) in Digital Marketing (ENG)
+    - Le Master marketing digital en anglais de l’ISB à Sfax associe l’expérience de professionnels du
+      digital à une ouverture internationale. Cette formation permet de développer ses compétences en
+      marketing numérique tout en étudiant en anglais.
+  - url: https://isb.tn/mmd-en/
+    captured_on: '2026-12-18'
+    extracts:
+    - Ce programme de deux ans, représentant 120 crédits
+    fields:
+    - duration_years
+    - total_ects
+- code: MAS-COMPTA
+  institution: ISB
+  name_fr: Mastère Professionnel en Comptabilité
+  programme_type: master
+  duration_years: 2
+  total_ects: 120
+  diploma_name_fr: null
+  description_fr: Le mastère professionnel en comptabilité en Tunisie proposé par l’ISB à Sfax est une
+    formation de deux ans, enseignée en français. Il approfondit les connaissances en comptabilité, audit,
+    fiscalité, finance et contrôle de gestion.
+  sources:
+  - url: https://isb.tn/program-mpc/
+    captured_on: '2026-12-18'
+    extracts:
+    - Mastère Professionnel en Comptabilité
+    - Le mastère professionnel en comptabilité en Tunisie proposé par l’ISB à Sfax est une formation de
+      deux ans, enseignée en français. Il approfondit les connaissances en comptabilité, audit, fiscalité,
+      finance et contrôle de gestion.
+  - url: https://isb.tn/program-mpc/
+    captured_on: '2026-12-18'
+    extracts:
+    - Cette formation de deux ans, dispensée en français et totalisant 120 crédits
+    fields:
+    - duration_years
+    - total_ects
+- code: MAS-FINANCE
+  institution: ISB
+  name_fr: Mastère Professionnel en Finance d’Entreprise et Ingénierie Financière, option Finance Digitale
+  programme_type: master
+  duration_years: 2
+  total_ects: 120
+  diploma_name_fr: null
+  description_fr: Le mastère finance d’entreprise et ingénierie financière de l’ISB à Sfax prépare les
+    étudiants aux métiers de la finance et à des fonctions à responsabilité. Cette formation en finance
+    et ingénierie financière associe enseignements académiques et applications pratiques. Elle propose
+    une option finance digitale .
+  sources:
+  - url: https://isb.tn/program-minf/
+    captured_on: '2026-12-18'
+    extracts:
+    - Mastère Professionnel en Finance d’Entreprise et Ingénierie Financière, option Finance Digitale
+    - Le mastère finance d’entreprise et ingénierie financière de l’ISB à Sfax prépare les étudiants aux
+      métiers de la finance et à des fonctions à responsabilité. Cette formation en finance et ingénierie
+      financière associe enseignements académiques et applications pratiques. Elle propose une option
+      finance digitale .
+  - url: https://isb.tn/program-minf/
+    captured_on: '2026-12-18'
+    extracts:
+    - Dispensée en français, cette formation de deux ans et 120 crédits
+    fields:
+    - duration_years
+    - total_ects
+- code: MAS-MSCFIN
+  institution: ISB
+  name_fr: Master of Science (MSc) in Finance
+  programme_type: master
+  duration_years: 2
+  total_ects: 120
+  diploma_name_fr: null
+  description_fr: Le Master of Science in Finance en Tunisie proposé par l’ISB à Sfax prépare aux métiers
+    de la finance. Ce master en finance enseigné en anglais dure deux ans et comprend une option finance
+    digitale.
+  sources:
+  - url: https://isb.tn/program-msf/
+    captured_on: '2026-12-18'
+    extracts:
+    - Master of Science (MSc) in Finance
+    - Le Master of Science in Finance en Tunisie proposé par l’ISB à Sfax prépare aux métiers de la finance.
+      Ce master en finance enseigné en anglais dure deux ans et comprend une option finance digitale.
+  - url: https://isb.tn/program-msf/
+    captured_on: '2026-12-18'
+    extracts:
+    - Cette formation de deux ans, dispensée en anglais et totalisant 120 crédits
+    fields:
+    - duration_years
+    - total_ects
+- code: MAS-DAFF
+  institution: ISB
+  name_fr: Master Professionnel Co-construit en Droit des Affaires
+  programme_type: master
+  duration_years: 2
+  total_ects: 120
+  diploma_name_fr: null
+  description_fr: Ce mastère professionnel co-construit en droit des affaires réunit universitaires, avocats,
+    juristes, experts-comptables, magistrats et dirigeants. Il associe ainsi les connaissances théoriques
+    aux pratiques du monde professionnel.
+  sources:
+  - url: https://isb.tn/master-in-business-law-english/
+    captured_on: '2026-12-18'
+    extracts:
+    - Master Professionnel Co-construit en Droit des Affaires
+    - Ce mastère professionnel co-construit en droit des affaires réunit universitaires, avocats, juristes,
+      experts-comptables, magistrats et dirigeants. Il associe ainsi les connaissances théoriques aux
+      pratiques du monde professionnel.
+  - url: https://isb.tn/master-in-business-law-english/
+    captured_on: '2026-12-18'
+    extracts:
+    - Cette formation de deux ans, totalisant 120 crédits
+    fields:
+    - duration_years
+    - total_ects
+specialities:
+- programme: LIC-INFO
+  code: GLSI
+  name_fr: Génie Logiciel & Systèmes Intelligents
+  description_fr: Cette licence prépare les étudiants à concevoir, développer, tester et déployer des
+    applications logicielles modernes répondant aux besoins des entreprises. Elle couvre l’ensemble du
+    cycle de développement logiciel en intégrant les technologies web, mobiles, cloud et les approches
+    de développement intelligent.
+  career_outcomes_fr: null
+  sources:
+  - url: https://iit.tn/genie-logiciel-systemes-intelligents/
+    captured_on: '2026-12-18'
+    extracts:
+    - Génie Logiciel & Systèmes Intelligents
+    - Cette licence prépare les étudiants à concevoir, développer, tester et déployer des applications
+      logicielles modernes répondant aux besoins des entreprises. Elle couvre l’ensemble du cycle de développement
+      logiciel en intégrant les technologies web, mobiles, cloud et les approches de développement intelligent.
+- programme: LIC-INFO
+  code: BDAD
+  name_fr: Big Data et Analyse de données
+  description_fr: La Licence Big Data & Intelligence Artificielle forme des spécialistes capables de collecter,
+    analyser et valoriser les données afin de développer des solutions d’intelligence artificielle répondant
+    aux besoins des entreprises. La formation combine programmation, data science, machine learning, cloud
+    computing et intelligence artificielle appliquée pour préparer les étudiants aux métiers de la transformation
+    numérique.
+  career_outcomes_fr:
+  - Data Scientist
+  - Data Analyst
+  - AI Engineer
+  - Machine Learning Engineer
+  - Data Engineer
+  - Business Intelligence Developer
+  - Computer Vision Engineer
+  - Consultant en Intelligence Artificielle
+  sources:
+  - url: https://iit.tn/big-data-et-analyse-de-donnees/
+    captured_on: '2026-12-18'
+    extracts:
+    - Big Data et Analyse de données
+    - La Licence Big Data & Intelligence Artificielle forme des spécialistes capables de collecter, analyser
+      et valoriser les données afin de développer des solutions d’intelligence artificielle répondant
+      aux besoins des entreprises. La formation combine programmation, data science, machine learning,
+      cloud computing et intelligence artificielle appliquée pour préparer les étudiants aux métiers de
+      la transformation numérique.
+    - Data Scientist
+    - Data Analyst
+    - AI Engineer
+    - Machine Learning Engineer
+    - Data Engineer
+    - Business Intelligence Developer
+    - Computer Vision Engineer
+    - Consultant en Intelligence Artificielle
+- programme: LIC-INFO
+  code: RC
+  name_fr: Réseaux et Cybersécurité
+  description_fr: La Licence Réseaux & Cybersécurité forme des experts capables de concevoir, administrer
+    et sécuriser les infrastructures informatiques modernes. Les étudiants développent des compétences
+    avancées en réseaux, cybersécurité, cloud computing et protection des systèmes d’information face
+    aux cybermenaces
+  career_outcomes_fr:
+  - Cybersecurity Analyst
+  - Administrateur Réseaux
+  - Administrateur Systèmes
+  - Security Engineer
+  - Consultant Cybersécurité
+  - Auditeur Sécurité
+  - Cloud Security Engineer
+  - DevSecOps Engineer
+  sources:
+  - url: https://iit.tn/reseaux-et-cybersecurite/
+    captured_on: '2026-12-18'
+    extracts:
+    - Réseaux et Cybersécurité
+    - La Licence Réseaux & Cybersécurité forme des experts capables de concevoir, administrer et sécuriser
+      les infrastructures informatiques modernes. Les étudiants développent des compétences avancées en
+      réseaux, cybersécurité, cloud computing et protection des systèmes d’information face aux cybermenaces
+    - Cybersecurity Analyst
+    - Administrateur Réseaux
+    - Administrateur Systèmes
+    - Security Engineer
+    - Consultant Cybersécurité
+    - Auditeur Sécurité
+    - Cloud Security Engineer
+    - DevSecOps Engineer
+- programme: LIC-INFO
+  code: SEIOT
+  name_fr: Systèmes Embarqués & Internet des Objets (IoT)
+  description_fr: Cette licence forme des ingénieurs techniciens spécialisés dans la conception de systèmes
+    embarqués et d’objets connectés. Les étudiants acquièrent des compétences en électronique, programmation
+    embarquée, Internet des Objets, systèmes temps réel et intelligence artificielle embarquée pour répondre
+    aux besoins de l’Industrie 4.0.
+  career_outcomes_fr:
+  - Embedded Systems Engineer
+  - IoT Engineer
+  - Firmware Developer
+  - Ingénieur Electronique Embarquée
+  - Automaticien
+  - Ingénieur Industrie 4.0
+  - Edge AI Engineer
+  - Consultant IoT
+  sources:
+  - url: https://iit.tn/systemes-embarques-internet-des-objets-iot/
+    captured_on: '2026-12-18'
+    extracts:
+    - Systèmes Embarqués & Internet des Objets (IoT)
+    - Cette licence forme des ingénieurs techniciens spécialisés dans la conception de systèmes embarqués
+      et d’objets connectés. Les étudiants acquièrent des compétences en électronique, programmation embarquée,
+      Internet des Objets, systèmes temps réel et intelligence artificielle embarquée pour répondre aux
+      besoins de l’Industrie 4.0.
+    - Embedded Systems Engineer
+    - IoT Engineer
+    - Firmware Developer
+    - Ingénieur Electronique Embarquée
+    - Automaticien
+    - Ingénieur Industrie 4.0
+    - Edge AI Engineer
+    - Consultant IoT
+- programme: ING-INFO
+  code: GLID
+  name_fr: Génie Logiciel et Informatique Décisionnelle
+  description_fr: conception et développement de logiciels, architecture logicielle, gestion des données,
+    informatique décisionnelle et systèmes d’aide à la décision.
+  career_outcomes_fr: null
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-informatique-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - GLID – Génie Logiciel et Informatique Décisionnelle
+    - conception et développement de logiciels, architecture logicielle, gestion des données, informatique
+      décisionnelle et systèmes d’aide à la décision.
+- programme: ING-INFO
+  code: ARSI
+  name_fr: Administration Réseau et Sécurité Informatique
+  description_fr: réseaux informatiques, administration des systèmes, infrastructures Cloud, cybersécurité
+    et protection des systèmes d’information.
+  career_outcomes_fr: null
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-informatique-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - ARSI – Administration Réseau et Sécurité Informatique
+    - réseaux informatiques, administration des systèmes, infrastructures Cloud, cybersécurité et protection
+      des systèmes d’information.
+- programme: ING-INFO
+  code: SDIA
+  name_fr: Science des Données et Intelligence Artificielle
+  description_fr: analyse des données, apprentissage automatique (Machine Learning), apprentissage profond
+    (Deep Learning) et développement de solutions intelligentes.
+  career_outcomes_fr: null
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-informatique-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - SDIA – Science des Données et Intelligence Artificielle
+    - analyse des données, apprentissage automatique (Machine Learning), apprentissage profond (Deep Learning)
+      et développement de solutions intelligentes.
+- programme: LIC-GESTION
+  code: COMPTA
+  name_fr: Comptabilité
+  description_fr: null
+  career_outcomes_fr: null
+  sources:
+  - url: https://isb.tn/lng/
+    captured_on: '2026-12-18'
+    extracts:
+    - Un parcours en Comptabilité dès la deuxième année .
+- programme: LIC-GESTION
+  code: FINANCE
+  name_fr: Finance
+  description_fr: null
+  career_outcomes_fr: null
+  sources:
+  - url: https://isb.tn/lng/
+    captured_on: '2026-12-18'
+    extracts:
+    - Un tronc commun en deuxième année , puis une spécialisation en Marketing, Finance, Management ou
+      Gestion des Ressources Humaines en troisième année.
+- programme: LIC-GESTION
+  code: MARKETING
+  name_fr: Marketing
+  description_fr: null
+  career_outcomes_fr: null
+  sources:
+  - url: https://isb.tn/lng/
+    captured_on: '2026-12-18'
+    extracts:
+    - Un tronc commun en deuxième année , puis une spécialisation en Marketing, Finance, Management ou
+      Gestion des Ressources Humaines en troisième année.
+- programme: LIC-GESTION
+  code: MANAGEMENT
+  name_fr: Management
+  description_fr: null
+  career_outcomes_fr: null
+  sources:
+  - url: https://isb.tn/lng/
+    captured_on: '2026-12-18'
+    extracts:
+    - Un tronc commun en deuxième année , puis une spécialisation en Marketing, Finance, Management ou
+      Gestion des Ressources Humaines en troisième année.
+- programme: LIC-GESTION
+  code: GRH
+  name_fr: Gestion des Ressources Humaines
+  description_fr: null
+  career_outcomes_fr: null
+  sources:
+  - url: https://isb.tn/lng/
+    captured_on: '2026-12-18'
+    extracts:
+    - Un tronc commun en deuxième année , puis une spécialisation en Marketing, Finance, Management ou
+      Gestion des Ressources Humaines en troisième année.
+admission_conditions:
+- programme: LIC-INFO
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections:
+  - mathematiques
+  - sciences_experimentales
+  - sciences_informatique
+  - economie_gestion
+  - sciences_techniques
+  requires_application_file: false
+  requires_test: false
+  requires_interview: false
+  summary_fr: 'Accès en 1re année : baccalauréat Mathématiques, Sciences expérimentales, Informatique,
+    Économie et Gestion ou Technique. Dossier, test et entretien : non mentionnés par la page.'
+  sources:
+  - url: https://iit.tn/genie-logiciel-systemes-intelligents/
+    captured_on: '2026-12-18'
+    extracts:
+    - BAC (Math – Sciences – Informatique – économie & Gestion – Technique)
+    - Accessible après un baccalauréat scientifique (Mathématiques, Sciences expérimentales, économie
+      & Gestion, Informatique ou Technique)
+- programme: LIC-MECATRO
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections:
+  - mathematiques
+  - sciences_experimentales
+  - sciences_informatique
+  - sciences_techniques
+  requires_application_file: false
+  requires_test: false
+  requires_interview: false
+  summary_fr: 'Accès en 1re année : baccalauréat Mathématiques, Sciences expérimentales, Informatique
+    ou Technique. Dossier, test et entretien : non mentionnés par la page.'
+  sources:
+  - url: https://iit.tn/licence-en-mecatronique-systemes-intelligents/
+    captured_on: '2026-12-18'
+    extracts:
+    - BAC (Math – Sciences – Informatique – Technique)
+    - baccalauréat scientifique (mathématiques, sciences expérimentales, informatique ou technique)
+- programme: LIC-SEIER
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections:
+  - mathematiques
+  - sciences_experimentales
+  - sciences_informatique
+  - sciences_techniques
+  requires_application_file: false
+  requires_test: false
+  requires_interview: false
+  summary_fr: 'Accès en 1re année : baccalauréat Mathématiques, Sciences expérimentales, Informatique
+    ou Technique. Dossier, test et entretien : non mentionnés par la page.'
+  sources:
+  - url: https://iit.tn/licence-en-systemes-electriques-intelligents-energies-renouvelables/
+    captured_on: '2026-12-18'
+    extracts:
+    - BAC (Math – Sciences – Informatique – Technique)
+    - baccalauréat scientifique (mathématiques, sciences expérimentales, informatique ou technique)
+- programme: PREPA
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections:
+  - mathematiques
+  - sciences_experimentales
+  - sciences_informatique
+  - sciences_techniques
+  requires_application_file: false
+  requires_test: false
+  requires_interview: false
+  summary_fr: 'Accès en 1re année : baccalauréat scientifique (mathématiques, sciences expérimentales,
+    informatique ou technique). Dossier, test et entretien : non mentionnés par la page.'
+  sources:
+  - url: https://iit.tn/prepa/
+    captured_on: '2026-12-18'
+    extracts:
+    - Accessible à partir d’un baccalauréat scientifique (mathématiques, sciences expérimentales, informatique
+      ou technique)
+- programme: ARCHI
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: false
+  requires_interview: true
+  summary_fr: 'Accès en 1re année : baccalauréat (aucune série précisée). Étapes : préinscription, entretien
+    avec un responsable du département, dossier de candidature auprès du service scolarité. Test : non
+    mentionné par la page.'
+  sources:
+  - url: https://iit.tn/architecture-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - doivent impérativement être titulaires d’un diplôme de baccalauréat
+    - 1- PRÉINSCRIPTION Remplir soigneusement le formulaire de préinscription
+    - 2- ENTRETIEN Faire un entretien avec un responsable du département
+    - 3- DOSSIER DE CANDIDATURE Déposer un dossier auprès du service scolarité
+- programme: ING-CIVIL
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: preparatory_cycle
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: true
+  requires_interview: true
+  summary_fr: 'Accès en 1re année du cycle ingénieur : diplôme de préparatoire ou licence dans l’une des
+    spécialités suivantes : Génie civil, Construction, Construction métallique, Planification et gestion
+    des travaux, Infrastructures, Travaux publics, Ponts et routes, Gestion des chantiers. Admission par
+    concours sur dossier, suivi d’un entretien de validation et d’un test d’admission. L’entretien vérifie
+    le champ et le niveau des formations antérieures.'
+  sources:
+  - url: https://iit.tn/wp-content/uploads/2026/10/Criteres_d_admission.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Avoir un diplôme de préparatoire, ou
+    - 'Avoir une licence dans l’une des spécialités suivantes :'
+    - Génie civil
+    - Construction
+    - Construction métallique
+    - Planification et gestion des travaux
+    - Infrastructures
+    - Travaux publics
+    - Ponts et routes
+    - Gestion des chantiers
+  - url: https://iit.tn/test/procedure-et-frais-dinscription/
+    captured_on: '2026-12-18'
+    extracts:
+    - l’admission est effectuée par concours sur dossier suivie d’un entretien de validation et d’un test
+      d’admission.
+    - Le but de cet entretien est la vérification du champ et du niveau des formations antérieures des
+      candidats.
+    fields:
+    - requires_application_file
+    - requires_test
+    - requires_interview
+  draft_reason: 'La page Génie Civil et le PDF des critères donnent des listes de licences différentes
+    : à trancher par l’école.'
+- programme: ING-INDUS
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: preparatory_cycle
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: true
+  requires_interview: true
+  summary_fr: 'Accès en 1re année du cycle ingénieur : diplôme de préparatoire (MP/PC/PT) ou licence dans
+    l’une des spécialités suivantes : Maintenance industrielle, Maîtrise et gestion de la qualité, Gestion
+    des systèmes industriels, Optimisation et recherche opérationnelle, Logistique industrielle, Mathématiques
+    et informatique, Mathématiques, Industries des plastiques, Mathématiques appliquées, Conception et
+    fabrication mécaniques, Physique et chimie, Mécanique et informatique industrielle, Physique, Énergie
+    et environnement, Logistique des opérations internationales, Logistique de la distribution. Admission
+    par concours sur dossier, suivi d’un entretien de validation et d’un test d’admission. L’entretien
+    vérifie le champ et le niveau des formations antérieures.'
+  sources:
+  - url: https://iit.tn/wp-content/uploads/2026/10/Criteres_d_admission.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Avoir un diplôme de préparatoire (MP/PC/PT), ou
+    - 'Avoir une licence dans l’une des spécialités suivantes :'
+    - Maintenance industrielle
+    - Maîtrise et gestion de la qualité
+    - Gestion des systèmes industriels
+    - Optimisation et recherche opérationnelle
+    - Logistique industrielle
+    - Mathématiques et informatique
+    - Mathématiques
+    - Industries des plastiques
+    - Mathématiques appliquées
+    - Conception et fabrication mécaniques
+    - Physique et chimie
+    - Mécanique et informatique industrielle
+    - Physique
+    - Énergie et environnement
+    - Logistique des opérations internationales
+    - Logistique de la distribution
+  - url: https://iit.tn/test/procedure-et-frais-dinscription/
+    captured_on: '2026-12-18'
+    extracts:
+    - l’admission est effectuée par concours sur dossier suivie d’un entretien de validation et d’un test
+      d’admission.
+    - Le but de cet entretien est la vérification du champ et du niveau des formations antérieures des
+      candidats.
+    fields:
+    - requires_application_file
+    - requires_test
+    - requires_interview
+- programme: ING-MECA
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: preparatory_cycle
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: true
+  requires_interview: true
+  summary_fr: 'Accès en 1re année du cycle ingénieur : diplôme de préparatoire (MP/PC/PT) ou licence dans
+    l’une des spécialités suivantes : Maintenance industrielle, Électromécanique, Conception et fabrication
+    mécaniques, Conception et production intégrées, Construction mécanique et fabrication, Industrie des
+    plastiques, Mécatronique, Construction métallique, Sciences et ingénierie des matériaux, Hydroélectromécanique,
+    Structures métalliques et forge, Énergie, Entretien automobile, Mécanique industrielle. Admission
+    par concours sur dossier, suivi d’un entretien de validation et d’un test d’admission. L’entretien
+    vérifie le champ et le niveau des formations antérieures.'
+  sources:
+  - url: https://iit.tn/wp-content/uploads/2026/10/Criteres_d_admission.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Avoir un diplôme de préparatoire (MP/PC/PT), ou
+    - 'Avoir une licence dans l’une des spécialités suivantes :'
+    - Maintenance industrielle
+    - Électromécanique
+    - Conception et fabrication mécaniques
+    - Conception et production intégrées
+    - Construction mécanique et fabrication
+    - Industrie des plastiques
+    - Mécatronique
+    - Construction métallique
+    - Sciences et ingénierie des matériaux
+    - Hydroélectromécanique
+    - Structures métalliques et forge
+    - Énergie
+    - Entretien automobile
+    - Mécanique industrielle
+  - url: https://iit.tn/test/procedure-et-frais-dinscription/
+    captured_on: '2026-12-18'
+    extracts:
+    - l’admission est effectuée par concours sur dossier suivie d’un entretien de validation et d’un test
+      d’admission.
+    - Le but de cet entretien est la vérification du champ et du niveau des formations antérieures des
+      candidats.
+    fields:
+    - requires_application_file
+    - requires_test
+    - requires_interview
+- programme: ING-PROC
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: preparatory_cycle
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: true
+  requires_interview: true
+  summary_fr: 'Accès en 1re année du cycle ingénieur : diplôme de préparatoire (MP/PC/PT) ou licence dans
+    l’une des spécialités suivantes : Génie des procédés industriels, Génie chimique, Procédés biotechnologiques,
+    Chimie industrielle, Génie des procédés chimiques, Génie des procédés alimentaires. Admission par
+    concours sur dossier, suivi d’un entretien de validation et d’un test d’admission. L’entretien vérifie
+    le champ et le niveau des formations antérieures.'
+  sources:
+  - url: https://iit.tn/wp-content/uploads/2026/10/Criteres_d_admission.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Avoir un diplôme de préparatoire (MP/PC/PT), ou
+    - 'Avoir une licence dans l’une des spécialités suivantes :'
+    - Génie des procédés industriels
+    - Génie chimique
+    - Procédés biotechnologiques
+    - Chimie industrielle
+    - Génie des procédés chimiques
+    - Génie des procédés alimentaires
+  - url: https://iit.tn/test/procedure-et-frais-dinscription/
+    captured_on: '2026-12-18'
+    extracts:
+    - l’admission est effectuée par concours sur dossier suivie d’un entretien de validation et d’un test
+      d’admission.
+    - Le but de cet entretien est la vérification du champ et du niveau des formations antérieures des
+      candidats.
+    fields:
+    - requires_application_file
+    - requires_test
+    - requires_interview
+- programme: ING-INFO
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: preparatory_cycle
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: true
+  requires_interview: true
+  summary_fr: 'Accès en 1re année du cycle ingénieur : diplôme de préparatoire (MP/PC/PT) ou licence dans
+    l’une des spécialités suivantes : Sciences de l’information, Ingénierie des systèmes d’information,
+    Technologies de l’information, Automatisation et informatique industrielle, Systèmes automatisés et
+    réseaux industriels, Ingénierie de l’information, Informatique de gestion, Mathématiques, Sciences
+    et technologies de l’information et de la communication, Mathématiques appliquées, Électronique et
+    électrotechnique, Informatique de précision et appareils mobiles, Informatique et multimédia, Ingénierie
+    logicielle et systèmes d’information, Ingénierie des réseaux et des systèmes, Systèmes mobiles et
+    Internet des objets, Développement des systèmes d’information, Systèmes portables et mobiles, Réseaux
+    et services informatiques, Multimédia et développement web, Intelligence d’affaires, Services électroniques
+    dans le monde des affaires, Systèmes d’information dans le monde des affaires, Mathématiques et informatique.
+    Admission par concours sur dossier, suivi d’un entretien de validation et d’un test d’admission. L’entretien
+    vérifie le champ et le niveau des formations antérieures.'
+  sources:
+  - url: https://iit.tn/wp-content/uploads/2026/10/Criteres_d_admission.pdf
+    captured_on: '2026-12-18'
+    extracts:
+    - Avoir un diplôme de préparatoire (MP/PC/PT), ou
+    - 'Avoir une licence dans l’une des spécialités suivantes :'
+    - Sciences de l’information
+    - Ingénierie des systèmes d’information
+    - Technologies de l’information
+    - Automatisation et informatique industrielle
+    - Systèmes automatisés et réseaux industriels
+    - Ingénierie de l’information
+    - Informatique de gestion
+    - Mathématiques
+    - Sciences et technologies de l’information et de la
+    - communication
+    - Mathématiques appliquées
+    - Électronique et électrotechnique
+    - Informatique de précision et appareils mobiles
+    - Informatique et multimédia
+    - Ingénierie logicielle et systèmes d’information
+    - Ingénierie des réseaux et des systèmes
+    - Systèmes mobiles et Internet des objets
+    - Développement des systèmes d’information
+    - Systèmes portables et mobiles
+    - Réseaux et services informatiques
+    - Multimédia et développement web
+    - Intelligence d’affaires
+    - Services électroniques dans le monde des affaires
+    - Systèmes d’information dans le monde des affaires
+    - Mathématiques et informatique
+  - url: https://iit.tn/test/procedure-et-frais-dinscription/
+    captured_on: '2026-12-18'
+    extracts:
+    - l’admission est effectuée par concours sur dossier suivie d’un entretien de validation et d’un test
+      d’admission.
+    - Le but de cet entretien est la vérification du champ et du niveau des formations antérieures des
+      candidats.
+    fields:
+    - requires_application_file
+    - requires_test
+    - requires_interview
+- programme: LIC-LBA
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections: null
+  requires_application_file: false
+  requires_test: false
+  requires_interview: false
+  summary_fr: 'Baccalauréat (aucune série précisée), avec de bons résultats aux épreuves d’anglais et
+    de mathématiques (aucun seuil chiffré publié). Admission soumise à l’approbation de la commission
+    d’admission. Dossier, test et entretien : non mentionnés par la page.'
+  sources:
+  - url: https://isb.tn/program-lba/
+    captured_on: '2026-12-18'
+    extracts:
+    - Avoir un diplôme d’études secondaires (baccalauréat).
+    - De bons résultats aux épreuves d’anglais et de mathématiques au baccalauréat et un bon niveau dans
+      ces deux domaines.
+    - L’admission de ce programme est soumise à l’approbation de la Commission d’admission du programme
+      de premier cycle.
+- programme: LIC-BI
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections: null
+  requires_application_file: false
+  requires_test: false
+  requires_interview: false
+  summary_fr: 'Baccalauréat (aucune série précisée), avec de bons résultats aux épreuves d’anglais et
+    de mathématiques (aucun seuil chiffré publié). Admission soumise à l’approbation de la commission
+    d’admission. Dossier, test et entretien : non mentionnés par la page.'
+  sources:
+  - url: https://isb.tn/business-intelligence/
+    captured_on: '2026-12-18'
+    extracts:
+    - Avoir un diplôme d’études secondaires (baccalauréat).
+    - De bons résultats aux épreuves d’anglais et de mathématiques au baccalauréat et un bon niveau dans
+      ces deux domaines.
+    - L’admission de ce programme est soumise à l’approbation de la Commission d’admission du programme
+      de premier cycle.
+- programme: LIC-GESTION
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections: null
+  requires_application_file: false
+  requires_test: false
+  requires_interview: false
+  summary_fr: 'Baccalauréat (aucune série précisée). Dossier, test et entretien : non mentionnés par la
+    page.'
+  sources:
+  - url: https://isb.tn/lng/
+    captured_on: '2026-12-18'
+    extracts:
+    - La Licence Nationale en Gestion est accessible aux titulaires du baccalauréat
+- programme: LIC-BECO
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections:
+  - economie_gestion
+  - mathematiques
+  - sciences_experimentales
+  requires_application_file: false
+  requires_test: false
+  requires_interview: false
+  summary_fr: 'Baccalauréat Économie et Gestion, Mathématiques ou Sciences expérimentales. Dossier, test
+    et entretien : non mentionnés par la page.'
+  sources:
+  - url: https://isb.tn/business-economics-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - accueille les candidats titulaires d’un baccalauréat Économie et Gestion, Mathématiques ou Sciences
+      Expérimentales.
+- programme: LIC-DPRIVE
+  entry_level: 1
+  applicant_category: new_bachelor
+  required_diploma: baccalaureate
+  accepted_bac_sections:
+  - sciences_experimentales
+  - mathematiques
+  - sciences_techniques
+  - economie_gestion
+  - lettres
+  - sciences_informatique
+  requires_application_file: false
+  requires_test: false
+  requires_interview: false
+  summary_fr: 'Baccalauréat Sciences expérimentales, Mathématiques, Techniques, Économie-Gestion, Lettres
+    ou Informatique. Dossier, test et entretien : non mentionnés par la page.'
+  sources:
+  - url: https://isb.tn/droit-prive-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - 'Pour suivre cette formation, les candidats doivent être titulaires d’un baccalauréat dans l’une
+      des spécialités suivantes :'
+    - Sciences expérimentales. Mathématiques. Techniques. Économie-Gestion. Lettres. Informatique.
+- programme: MAS-MBA
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: licence
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: false
+  requires_interview: true
+  summary_fr: 'Licence ou maîtrise en gestion ou en ingénierie, ou diplôme équivalent. Maîtrise du français
+    et de l’anglais requise. Examen du dossier par un comité et entretien de sélection. Test : non mentionné
+    par la page.'
+  sources:
+  - url: https://isb.tn/program-mba/
+    captured_on: '2026-12-18'
+    extracts:
+    - Ce programme est ouvert à tout titulaire d’un diplôme de licence ou de maîtrise en gestion ou en
+      ingénierie ou tout diplôme équivalent. La maîtrise du français et de l’anglais est requise. L’admission
+      à ce programme est basée sur un entretien de sélection et la demande d’admission est examinée par
+      un comité composé d’universitaires et de professionnels.
+- programme: MAS-MKDIG
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: licence
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: false
+  requires_interview: true
+  summary_fr: 'Licence ou maîtrise en gestion ou en ingénierie, ou diplôme équivalent. Maîtrise du français
+    et de l’anglais requise. Examen du dossier par un comité et entretien de sélection. Test : non mentionné
+    par la page.'
+  sources:
+  - url: https://isb.tn/mmd/
+    captured_on: '2026-12-18'
+    extracts:
+    - Le programme est ouvert aux titulaires d’une licence ou d’une maîtrise en gestion ou en ingénierie,
+      ou d’un diplôme équivalent. La maîtrise du français et de l’anglais est également requise.
+    - L’admission repose sur un entretien de sélection. De plus, un comité composé d’universitaires et
+      de professionnels examine chaque candidature.
+- programme: MAS-MKDIG-EN
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: licence
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: false
+  requires_interview: true
+  summary_fr: 'Licence ou maîtrise en gestion ou en ingénierie, ou diplôme équivalent. Maîtrise du français
+    et de l’anglais requise. Examen du dossier par un comité et entretien de sélection. Test : non mentionné
+    par la page.'
+  sources:
+  - url: https://isb.tn/mmd-en/
+    captured_on: '2026-12-18'
+    extracts:
+    - Ce programme est accessible aux titulaires d’une licence ou d’une maîtrise en gestion ou en ingénierie
+      , ou d’un diplôme équivalent. La maîtrise du français et de l’anglais est requise.
+    - Un comité composé d’universitaires et de professionnels examine le dossier de candidature. L’admission
+      repose également sur un entretien de sélection.
+- programme: MAS-COMPTA
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: licence
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: false
+  requires_interview: true
+  summary_fr: 'Licence en comptabilité. Examen du dossier par la commission du mastère, puis entretien
+    de sélection. Test : non mentionné par la page.'
+  sources:
+  - url: https://isb.tn/program-mpc/
+    captured_on: '2026-12-18'
+    extracts:
+    - Pour intégrer ce mastère, le candidat doit être titulaire d’une licence en comptabilité .
+    - la commission du mastère examine son dossier. Le candidat est ensuite invité à un entretien de sélection.
+- programme: MAS-FINANCE
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: licence
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: false
+  requires_interview: true
+  summary_fr: 'Licence ou maîtrise en gestion, finance ou comptabilité, ou diplôme jugé équivalent. Examen
+    du dossier par la commission du mastère, puis entretien de sélection. Test : non mentionné par la
+    page.'
+  sources:
+  - url: https://isb.tn/program-minf/
+    captured_on: '2026-12-18'
+    extracts:
+    - le candidat doit être titulaire d’une licence ou d’une maîtrise en gestion, finance ou comptabilité
+      , ou d’un diplôme jugé équivalent.
+    - la commission du mastère examine le dossier de candidature. Le candidat est ensuite invité à un
+      entretien de sélection.
+- programme: MAS-MSCFIN
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: licence
+  accepted_bac_sections: null
+  requires_application_file: true
+  requires_test: false
+  requires_interview: true
+  summary_fr: 'Licence ou maîtrise en gestion, finance ou comptabilité, ou diplôme jugé équivalent. Examen
+    du dossier par la commission du mastère, puis entretien de sélection. Test : non mentionné par la
+    page.'
+  sources:
+  - url: https://isb.tn/program-msf/
+    captured_on: '2026-12-18'
+    extracts:
+    - le candidat doit être titulaire d’une licence ou d’une maîtrise en gestion, finance ou comptabilité
+      , ou d’un diplôme jugé équivalent.
+    - la commission du mastère examine le dossier de candidature. Le candidat est ensuite invité à un
+      entretien de sélection.
+- programme: MAS-DAFF
+  entry_level: 1
+  applicant_category: higher_education_graduate
+  required_diploma: licence
+  accepted_bac_sections: null
+  requires_application_file: false
+  requires_test: false
+  requires_interview: true
+  summary_fr: 'Accès en 1re année : licence fondamentale ou appliquée, notamment en gestion, en économie,
+    en droit privé ou en droit public. Admission sur critères pédagogiques et entretien de sélection.
+    Entrée possible en 2e année après une première année de mastère équivalent validée, sous réserve de
+    l’examen de la candidature. Dossier et test : non mentionnés par la page.'
+  sources:
+  - url: https://isb.tn/master-in-business-law-english/
+    captured_on: '2026-12-18'
+    extracts:
+    - s’adresse aux titulaires d’une licence fondamentale ou appliquée, notamment en gestion, en économie,
+      en droit privé ou en droit public.
+    - L’admission repose sur des critères pédagogiques et un entretien de sélection.
+    - les étudiants ayant validé la première année d’un mastère équivalent peuvent accéder à la deuxième
+      année, sous réserve de l’examen de leur candidature.

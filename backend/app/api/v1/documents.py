@@ -136,7 +136,7 @@ def _too_large(limit: int, size: int | None = None) -> AppError:
         details["size_bytes"] = size
     return AppError(
         ErrorCode.PAYLOAD_TOO_LARGE,
-        message="La requête dépasse la taille maximale autorisée (fichier de 50 Mo).",
+        message="La requête dépasse la taille maximale autorisée.",
         details=details,
     )
 
@@ -170,13 +170,18 @@ class BoundedUploadRoute(APIRoute):
     Les autres routes du routeur (JSON) ne sont pas concernées.
     """
 
+    @staticmethod
+    def request_limit() -> int:
+        """Taille maximale de la requête ; redéfinie par les routes à limite plus basse."""
+        return max_request_bytes()
+
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         handler = super().get_route_handler()
         if not any(isinstance(p.field_info, params.Form) for p in self.dependant.body_params):
             return handler
 
         async def bounded_handler(request: Request) -> Response:
-            limit = max_request_bytes()
+            limit = self.request_limit()
             declared = request.headers.get("content-length")
             if declared is not None and declared.isdigit() and int(declared) > limit:
                 raise _too_large(limit, int(declared))
@@ -232,22 +237,24 @@ def check_form_parts(form: FormData) -> None:
 
 
 async def read_upload(
-    request: Request, file: UploadFile, metadata: str | None
+    request: Request, file: UploadFile, metadata: str | None, max_bytes: int | None = None
 ) -> tuple[bytes, str | None, str | None]:
     """Contenu du fichier (lecture bornée), nom d'origine et texte JSON de `metadata`.
 
     Le corps est déjà borné par `BoundedUploadRoute` ; le fichier est relu avec au plus
-    `MAX_FILE_BYTES + 1` octets : un fichier trop grand est refusé (413) sans être chargé
-    en entier. Le formulaire relu ici est celui déjà analysé par FastAPI (mis en cache).
+    `max_bytes + 1` octets (`MAX_FILE_BYTES` par défaut) : un fichier trop grand est refusé (413)
+    sans être chargé en entier. Le formulaire relu ici est celui déjà analysé par FastAPI (mis en
+    cache).
     """
     check_form_parts(await request.form())
     if metadata is not None:
         size = len(metadata.encode("utf-8"))
         if size > MAX_METADATA_BYTES:
             raise _too_large(MAX_METADATA_BYTES, size)
-    data = await file.read(MAX_FILE_BYTES + 1)
-    if len(data) > MAX_FILE_BYTES:
-        raise _too_large(MAX_FILE_BYTES)
+    limit = MAX_FILE_BYTES if max_bytes is None else max_bytes
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise _too_large(limit)
     return data, file.filename, metadata
 
 

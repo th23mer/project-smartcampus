@@ -108,6 +108,8 @@ services:
       CHROMA_TEST_URL: http://chroma-test:8000
       # Stockage des fichiers (SA-42) : MinIO par défaut ; identifiants lus dans .env uniquement.
       STORAGE_BACKEND: ${STORAGE_BACKEND:-minio}
+      # Extraction et embeddings (SA-44 / SA-45). `none` : aucun modèle, l'indexation attend.
+      RAG_COMPONENTS: ${RAG_COMPONENTS:-none}
       MINIO_ENDPOINT: minio:9000
       MINIO_TEST_ENDPOINT: minio-test:9000
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-smartcampus}
@@ -132,7 +134,8 @@ services:
 
   # SA-49 : worker de la file de jobs (ADR-06, table `job` + FOR UPDATE SKIP LOCKED), démarré par
   # défaut. Traite les jobs `vector_sync` (indexation / retrait des passages des documents) ;
-  # composants RAG choisis par RAG_COMPONENTS (`fake` par défaut tant que SA-44/45 manquent).
+  # composants RAG choisis par RAG_COMPONENTS (`none` tant que SA-44/45 manquent : l'indexation
+  # attend en file, les retraits sont traités).
   # Arrêt propre sur SIGTERM (le job en cours se termine). Une passe : `make worker-once`.
   worker:
     image: smartcampus-backend:dev
@@ -169,7 +172,6 @@ services:
       args: &next-public
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:${BACKEND_HOST_PORT:-8000}}
         NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-dev}
-        NEXT_PUBLIC_CHAT_MOCK: ${NEXT_PUBLIC_CHAT_MOCK:-false}
     image: smartcampus-frontend:dev
     container_name: smartcampus-frontend
     restart: unless-stopped

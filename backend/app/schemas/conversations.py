@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -61,13 +61,36 @@ class TextContent(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 
 
+class ActionContent(BaseModel):
+    """Clic sur un bouton proposé (ADR-07). Le serveur vérifie que `action_id` figure dans les
+    `suggested_actions` du dernier message assistant ; il utilise le type et le `payload`
+    **enregistrés**, jamais ceux envoyés par le navigateur (un bouton ne peut pas être forgé)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["action"]
+    action_id: str = Field(min_length=1, max_length=64)
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
 class ChatMessageCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     #: UUID créé par le front : un réessai avec le même identifiant ne duplique pas le message.
     client_message_id: uuid.UUID
-    content: TextContent
+    content: Annotated[TextContent | ActionContent, Field(discriminator="type")]
     language_hint: Language | None = None
+
+
+class SuggestedAction(BaseModel):
+    """Bouton proposé avec une réponse (SA-5 §3.2 ; ADR-07). `requires_confirmation` : action à
+    effet métier, jamais exécutée par l'agent seul."""
+
+    id: str
+    type: str
+    label: str
+    payload: dict[str, Any] = Field(default_factory=dict)
+    requires_confirmation: bool = False
 
 
 class MessageOut(BaseModel):
@@ -82,6 +105,10 @@ class MessageOut(BaseModel):
     audio_expires_at: datetime | None = None
     citations: list[dict[str, Any]] = Field(default_factory=list)
     finish_reason: str | None = None
+    #: Chemin suivi pour produire la réponse (ADR-07) : action, scenario_code, scenario_llm,
+    #: intent, agent, fallback. Null pour un message de l'utilisateur.
+    route: str | None = None
+    suggested_actions: list[SuggestedAction] = Field(default_factory=list)
     created_at: datetime
 
 

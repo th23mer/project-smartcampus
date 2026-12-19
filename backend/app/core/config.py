@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field, HttpUrl, SecretStr, computed_field, field_validator
+from pydantic import BaseModel, Field, HttpUrl, SecretStr, computed_field, field_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -33,6 +33,36 @@ AppEnv = Literal["dev", "test", "staging", "prod"]
 
 #: Environnements où l'authentification simulée par en-têtes `X-Dev-*` est permise.
 DEV_AUTH_ENVS: frozenset[str] = frozenset({"dev", "test"})
+
+
+class EquivalenceSettings(BaseModel):
+    """Comparaison des équivalences (SA-71) : poids et seuils du calcul fait par le code.
+
+    Valeurs dans `config/app.yaml`, **à valider par l'équipe pédagogique**.
+    """
+
+    weight_content: float = Field(gt=0)
+    weight_competencies: float = Field(ge=0)
+    weight_credits: float = Field(ge=0)
+    weight_hours: float = Field(ge=0)
+    #: Similarité (cosinus) minimale pour proposer une correspondance entre deux matières.
+    pair_min_similarity: float = Field(ge=0, le=1)
+    #: Contenus comparés mais plus éloignés que ce score : ni « equivalent » ni « partial ».
+    content_min_score: float = Field(ge=0, le=1)
+    #: Score minimal des propositions « equivalent » et « partial ».
+    equivalent_min_score: float = Field(ge=0, le=1)
+    partial_min_score: float = Field(ge=0, le=1)
+    #: Part des crédits d'une matière « partial » comptée dans le taux indicatif.
+    partial_credit_share: float = Field(ge=0, le=1)
+    #: Note sur 20 sous laquelle la ligne est signalée au responsable (alerte, pas un refus).
+    grade_alert_below: float = Field(ge=0, le=20)
+    #: Lecture des PDF : nombre de pages accepté et taille des extraits envoyés au LLM.
+    pdf_max_pages: int = Field(gt=0)
+    llm_segment_max_chars: int = Field(gt=0)
+    #: Délai d'un appel au LLM par le worker (remplace `llm_timeout_s`, réglé pour le chat).
+    llm_timeout_s: float = Field(gt=0, allow_inf_nan=False)
+    #: Modèle absent ou injoignable : délai avant de regarder à nouveau (secondes).
+    model_wait_s: int = Field(gt=0)
 
 
 class _YamlSource(PydanticBaseSettingsSource):
@@ -118,15 +148,18 @@ class Settings(BaseSettings):
     minio_root_password: SecretStr | None = None
 
     # --- Worker d'indexation (SA-49, SA-14 §5.3) ---
-    #: Composants extraction / découpage / embeddings du worker. `fake` (seul choix tant que
-    #: SA-44 / SA-45 ne sont pas livrés) : faux déterministes de `app/rag/fakes.py`.
-    rag_components: Literal["fake"] = "fake"
+    #: Composants extraction / découpage / embeddings du worker. `none` (seul choix tant que
+    #: SA-44 / SA-45 ne sont pas livrés) : aucun modèle, les jobs d'indexation attendent en file.
+    rag_components: Literal["none"] = "none"
     #: Attente entre deux passes quand la file est vide (secondes).
     worker_poll_interval_s: float = Field(default=2.0, gt=0)
     #: Bail d'un job pris par le worker (10 min, prolongé tant que le traitement avance).
     worker_lease_s: int = Field(default=600, gt=0)
     #: Base du délai de relance : run_after = now() + 2^attempts × base (30 s).
     worker_retry_base_s: int = Field(default=30, gt=0)
+
+    # --- Équivalences (SA-70 à SA-72) : valeurs dans config/app.yaml ---
+    equivalence: EquivalenceSettings
 
     # --- Authentification (SA-28, E3) : SA-5 §1.2, décision D3 ---
     #: Secret de signature HS256 des jetons d'accès (≥ 32 caractères, uniquement par l'env).
@@ -159,6 +192,13 @@ class Settings(BaseSettings):
     #: Mémoire de travail transmise à l'agent : N derniers messages de la conversation.
     memory_context_messages: int = Field(default=20, gt=0)
     message_max_chars: int = Field(default=2000, gt=0)
+    # --- Agent unique + scénarios guidés (ADR-07) ---
+    #: Passages au plus dans la boucle agent ⇄ outils pour un même tour.
+    agent_max_steps: int = Field(default=5, gt=0)
+    #: Délai total de la boucle de l'agent pour un tour (SA-5 §3.4 : 45 s au total).
+    agent_timeout_s: float = Field(default=45, gt=0, allow_inf_nan=False)
+    #: Formations recommandées au plus (SA-3 P2 : shortlist de 2 à 3 parcours).
+    orientation_max_recommendations: int = Field(default=3, ge=1, le=5)
     #: Durée de validité d'une offre de rattachement (SA-29).
     attach_offer_ttl_min: int = Field(default=30, gt=0)
 

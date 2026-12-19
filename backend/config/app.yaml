@@ -21,3 +21,30 @@ db_max_overflow: 10
 db_echo: false
 # Délai max (secondes) de la vérification de la base dans /health/ready.
 db_ready_timeout_s: 2.0
+
+# Agent unique + scénarios guidés (ADR-07) : limites de la boucle agent ⇄ outils.
+agent_max_steps: 5
+agent_timeout_s: 45
+
+# Orientation (SA-66) : formations recommandées au plus (SA-3 P2 : 2 à 3 parcours).
+orientation_max_recommendations: 3
+
+# Équivalences (SA-71) : poids et seuils du calcul, À VALIDER PAR L'ÉQUIPE PÉDAGOGIQUE.
+# Les seuils de similarité dépendent du modèle d'embedding : à recalibrer quand il sera livré.
+equivalence:
+  weight_content: 0.4
+  weight_competencies: 0.2
+  weight_credits: 0.2
+  weight_hours: 0.2
+  pair_min_similarity: 0.5
+  # Contenus sans rapport : jamais « equivalent » ni « partial » (à valider par l'équipe pédagogique).
+  content_min_score: 0.5
+  equivalent_min_score: 0.8
+  partial_min_score: 0.5
+  partial_credit_share: 0.5
+  grade_alert_below: 10
+  pdf_max_pages: 20
+  llm_segment_max_chars: 6000
+  # Travail de fond du worker : délai plus long que celui du chat (LLM_TIMEOUT_S).
+  llm_timeout_s: 180
+  model_wait_s: 60

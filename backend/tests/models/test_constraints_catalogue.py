@@ -162,6 +162,7 @@ def test_conditions_par_annee_universitaire(db: psycopg.Connection, seed: Seed) 
 def test_lignes_non_publiees_absentes_du_filtre_officiel(
     db: psycopg.Connection, seed: Seed
 ) -> None:
+    seed.fee("2024-2025", "published", valid_to="2026-09-01")  # publiée puis expirée
     seed.fee("2025-2026", "archived", valid_to="2026-09-01")
     seed.fee("2026-2027")  # brouillon
     published = seed.fee("2028-2029", "published")

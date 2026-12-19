@@ -97,7 +97,8 @@ class SyncJob(Timestamps, Base):
     )
     operation: Mapped[Str]
     trigger: Mapped[Str]
-    embedding_model_id: Mapped[uuid.UUID] = fk("embedding_model.id", nullable=False)
+    #: NULL : changement enregistré sans modèle actif ; le worker y inscrit le modèle utilisé.
+    embedding_model_id: Mapped[uuid.UUID | None] = fk("embedding_model.id")
     chunker_version: Mapped[Str]
     chunks_written: Mapped[int | None] = mapped_column(Integer)
 

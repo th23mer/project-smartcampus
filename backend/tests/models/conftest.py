@@ -124,20 +124,20 @@ def ok(conn: psycopg.Connection, sql: str, params: Any = None) -> list[tuple]:
 
 
 class Seed:
-    """Jeu de données synthétique minimal, inséré dans la transaction du test."""
+    """Lignes minimales exigées par les clés étrangères, insérées dans la transaction du test."""
 
     def __init__(self, conn: psycopg.Connection) -> None:
         self.conn = conn
         tag = uuid.uuid4().hex[:6].upper()
         self.tag = tag
         # R rédige et publie (publication directe, une seule personne).
-        self.r = self.user(f"redacteur-{tag}@demo.local")
+        self.r = self.user(f"redacteur-{tag}@example.tn")
         # Autre compte staff, hors catalogue (entretiens, décisions, clé par appelant).
-        self.u = self.user(f"staff2-{tag}@demo.local")
+        self.u = self.user(f"staff2-{tag}@example.tn")
         self.institution = self.one(
             "INSERT INTO institution (code, name_fr, city, publication_status, valid_from,"
             " created_by, published_by, published_at)"
-            " VALUES (%s, 'Institut de démo', 'Sfax', 'published', '2020-09-01',"
+            " VALUES (%s, 'Institut de test', 'Sfax', 'published', '2020-09-01',"
             " %s, %s, now()) RETURNING id",
             (f"I{tag}", self.r, self.r),
         )
@@ -154,14 +154,14 @@ class Seed:
     def user(self, email: str, account_type: str = "staff") -> uuid.UUID:
         return self.one(
             "INSERT INTO user_account (email, password_hash, full_name, account_type)"
-            " VALUES (%s, 'x', 'Compte fictif', %s) RETURNING id",
+            " VALUES (%s, 'x', 'Compte de test', %s) RETURNING id",
             (email, account_type),
         )
 
     def programme_row(self, code: str) -> uuid.UUID:
         return self.one(
             "INSERT INTO programme (institution_id, code, name_fr, programme_type,"
-            " duration_years, created_by) VALUES (%s, %s, 'Licence démo', 'licence', 3, %s)"
+            " duration_years, created_by) VALUES (%s, %s, 'Licence de test', 'licence', 3, %s)"
             " RETURNING id",
             (self.institution, code, self.r),
         )
@@ -188,7 +188,7 @@ class Seed:
         )
 
     def candidate(self) -> uuid.UUID:
-        user = self.user(f"candidat-{uuid.uuid4().hex[:8]}@demo.local", "candidate")
+        user = self.user(f"candidat-{uuid.uuid4().hex[:8]}@example.tn", "candidate")
         return self.one(
             "INSERT INTO candidate_profile (user_id, candidate_type) VALUES (%s, 'new_bachelor')"
             " RETURNING id",

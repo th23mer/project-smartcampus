@@ -1,0 +1,1 @@
+Je n'ai pas pu créer la préinscription : {error}. Un conseiller peut vous aider.

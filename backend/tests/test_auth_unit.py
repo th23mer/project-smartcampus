@@ -63,7 +63,7 @@ def test_argon2id():
     assert encoded.startswith("$argon2id$")
     assert verify_password("MotDePasse-2026", encoded)
     assert not verify_password("autre", encoded)
-    assert not verify_password("x", "!seed-sa18-pas-de-connexion")
+    assert not verify_password("x", "!compte-dev-sans-connexion")
     assert not verify_password("x", None)
 
 

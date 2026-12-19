@@ -4,7 +4,7 @@
 - période de validité `[valid_from, valid_to)` (valid_to **exclu**, SA-12 D3) ;
 - corps des actions `/archive`, `/publish`, `/new-version` et du rejet d'une révision (SA-5 §5.14) ;
 - carte source officielle (SA-5 §5.13 : `source`) ;
-- montants `{"amount": "6500.000", "currency": "TND"}` en chaîne décimale (SA-5 §1.1) ;
+- montants `{"amount": "1234.500", "currency": "TND"}` en chaîne décimale (SA-5 §1.1) ;
 - année universitaire `AAAA-AAAA` (deux années consécutives).
 """
 
@@ -66,9 +66,9 @@ AmountIn = Annotated[
 
 
 class Money(BaseModel):
-    """Montant rendu par l'API : `{"amount": "6500.000", "currency": "TND"}`."""
+    """Montant rendu par l'API : `{"amount": "1234.500", "currency": "TND"}`."""
 
-    amount: str = Field(examples=["6500.000"], description="Chaîne décimale, 3 décimales.")
+    amount: str = Field(examples=["1234.500"], description="Chaîne décimale, 3 décimales.")
     currency: str = Field(examples=["TND"], description="Devise ISO 4217.")
 
     @classmethod

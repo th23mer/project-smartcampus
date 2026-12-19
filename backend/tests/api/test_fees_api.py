@@ -440,3 +440,63 @@ async def test_validation_des_montants(api, world: World):
         headers=w.h_lead_a(),
     )
     assert r.status_code == 422  # libellé des autres frais obligatoire
+
+
+# --- Cohérence des échéanciers -------------------------------------------------------------------
+
+
+async def test_echeanciers_remise_et_nombre_de_tranches(api, world: World):
+    """La somme des tranches tient compte de la remise et leur nombre est celui du plan."""
+    w = world
+    rid, _ = await create_draft(api, w)  # total : 7100.000
+    plans = "/staff/catalogue/payment-plans"
+
+    def installments(*amounts: str) -> list[dict]:
+        return [
+            {"installment_no": n, "due_label_fr": f"Tranche {n}", "amount": amount}
+            for n, amount in enumerate(amounts, start=1)
+        ]
+
+    async def add_plan(code: str, count: int, amounts: tuple[str, ...], **kw) -> str:
+        body = {
+            "fee_schedule_id": rid,
+            "code": code,
+            "label_fr": f"Plan {code}",
+            "installment_count": count,
+            "installments": installments(*amounts),
+        }
+        r = await api.post(plans, json=body | kw, headers=w.h_lead_a())
+        assert r.status_code == 201, r.text
+        return r.json()["id"]
+
+    async def publish():
+        etag = await current_etag(api, w, rid)
+        return await api.post(
+            f"/staff/catalogue/fee-schedules/{rid}/publish",
+            headers=w.h_lead_a() | {"If-Match": etag},
+        )
+
+    async def fix(plan_id: str, body: dict) -> None:
+        etag = await current_etag(api, w, rid)
+        r = await api.patch(
+            f"{plans}/{plan_id}", json=body, headers=w.h_lead_a() | {"If-Match": etag}
+        )
+        assert r.status_code == 200, r.text
+
+    discounted = await add_plan("REMISE", 1, ("7100.000",), discount_rate="5.00")
+    short = await add_plan("TRANCHES", 3, ("4100.000", "3000.000"))
+    r = await publish()
+    assert r.status_code == 422, r.text
+    found = {
+        (d["field"], d["issue"], str(d["expected"]), str(d["actual"]))
+        for d in r.json()["error"]["details"]
+    }
+    assert found == {
+        ("payment_plans.REMISE.installments", "sum_mismatch", "6745.000", "7100.000"),
+        ("payment_plans.TRANCHES.installments", "count_mismatch", "3", "2"),
+    }
+
+    await fix(discounted, {"installments": installments("6745.000")})  # 7100 moins 5 %
+    await fix(short, {"installment_count": 2})
+    r = await publish()
+    assert r.status_code == 200, r.text

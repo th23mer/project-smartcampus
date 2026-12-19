@@ -46,6 +46,6 @@ async def read_my_profile(user: CurrentUserDep, session: SessionDep) -> Candidat
 async def replace_my_profile(
     data: CandidateProfileIn, user: CurrentUserDep, session: SessionDep
 ) -> CandidateProfileOut:
-    """Remplace les informations **déclarées** (bac, années d'études) ; les relevés vérifiés
-    par le staff restent intacts. Le profil enregistré ici est `confirmed`."""
+    """Remplace les informations **déclarées** (bac, années d'études, diplôme du supérieur) ;
+    les relevés vérifiés par le staff restent intacts. Le profil enregistré ici est `confirmed`."""
     return await svc.replace_mine(session, user, data)

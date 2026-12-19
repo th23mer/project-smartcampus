@@ -34,7 +34,7 @@ def make_settings(**overrides) -> Settings:
         "app_env": "test",
         "database_url": None,
         "log_json": False,
-        # Secret factice des tests (SA-28) : jamais utilisé hors de pytest.
+        # Secret propre aux tests (SA-28) : jamais utilisé hors de pytest.
         "jwt_secret": TEST_JWT_SECRET,
     }
     base.update(overrides)
@@ -135,11 +135,12 @@ def dev_headers(
 
 
 # --- Base de test partagée (SA-22, performance) -------------------------------------------------
-# Une seule remise à zéro du schéma par session, un seul chargement du seed de démo : les
-# modules qui en ont besoin demandent ces fixtures au lieu de refaire downgrade / upgrade / seed.
+# Le schéma est remis à zéro une fois par session. Les tests s'isolent par une transaction annulée ;
+# ceux qui ont besoin du catalogue officiel demandent `official_catalogue`.
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-SEED_SCRIPT = BACKEND_DIR / "scripts" / "seed.py"
+#: Import du catalogue officiel, le même que dans l'application (chemin relatif à backend/).
+IMPORT_SCRIPT = "scripts/import_official.py"
 
 
 def db_test_env(name: str) -> str:
@@ -157,7 +158,7 @@ def plain_url(url: str) -> str:
 
 
 def run_python(args: list[str], **env: str) -> subprocess.CompletedProcess[str]:
-    """Lance `python <args>` depuis backend/ (alembic, seed : réglages isolés)."""
+    """Lance `python <args>` depuis backend/ (alembic, import : réglages isolés)."""
     return subprocess.run(
         [sys.executable, *args],
         cwd=BACKEND_DIR,
@@ -197,30 +198,29 @@ def test_db_schema() -> str:
     return db_test_env("TEST_MIGRATION_DATABASE_URL")
 
 
-@pytest.fixture(scope="session")
-def demo_seed(test_db_schema: str) -> Iterator[dict]:
-    """Seed de démo SA-18 chargé **une fois par session** (deux passes pour l'idempotence).
+@pytest.fixture(scope="module")
+def empty_db(test_db_schema: str) -> Iterator[str]:
+    """db-test vide pour un module qui y valide vraiment des lignes ; URL du rôle applicatif.
 
-    Utilisé par `tests/test_seed.py` et `tests/verification/test_bout_en_bout_demo.py`. Les
-    lignes publiées étant figées, db-test est remise à vide en fin de session.
+    Les lignes publiées étant figées, la base est recréée à la fin du **module** : les autres
+    fichiers ne voient jamais ces lignes, quel que soit l'ordre d'exécution.
     """
     app_url = db_test_env("TEST_DATABASE_URL")
-    url = plain_url(app_url)
-    if any(table_counts(url).values()):  # base non vide (autre module) : on repart de zéro
+    if any(table_counts(plain_url(app_url)).values()):  # lignes laissées par un autre module
         reset_schema()
     try:
-        first = run_python([str(SEED_SCRIPT), "--database-url", app_url])
-        assert first.returncode == 0, first.stderr
-        counts_1 = table_counts(url)
-        second = run_python([str(SEED_SCRIPT), "--database-url", app_url])
-        assert second.returncode == 0, second.stderr
-        counts_2 = table_counts(url)
-        yield {
-            "first": first.stdout,
-            "second": second.stdout,
-            "counts_1": counts_1,
-            "counts_2": counts_2,
-            "url": url,
-        }
+        yield app_url
     finally:
         reset_schema()
+
+
+@pytest.fixture(scope="module")
+def official_catalogue(empty_db: str) -> str:
+    """Catalogue officiel IIT / ISB importé dans db-test, le temps du module.
+
+    Frais et conditions d'admission y sont en brouillon : un test qui a besoin d'une donnée
+    publiée la publie lui-même, dans sa transaction.
+    """
+    res = run_python([IMPORT_SCRIPT, "--quiet", "--database-url", empty_db])
+    assert res.returncode == 0, res.stderr
+    return empty_db

@@ -20,7 +20,9 @@ Règles (code déterministe, aucune IA, SA-14 §5.1 et §6.2) :
 3. **Ordre par document** : `concurrency_key = document:<uuid>` ; le worker ne traite jamais deux
    jobs du même document en parallèle (un `upsert` et un `delete` ne se croisent pas).
 4. La cible vectorielle est le **modèle d'embedding actif** (`embedding_model.is_active`) et la
-   version courante du découpeur (`CHUNKER_VERSION`).
+   version courante du découpeur (`CHUNKER_VERSION`). Sans modèle actif, le changement est quand
+   même enregistré, sans cible (`embedding_model_id` NULL) : un `upsert` attend en file qu'un
+   modèle soit activé, un `delete` est traité tout de suite.
 
 Correspondance événement → (opération, déclencheur) : voir `DocumentChange` et `CHANGE_SPECS`.
 """
@@ -35,7 +37,6 @@ from sqlalchemy import ColumnElement, Select, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import AppError, ErrorCode
 from app.models import enums
 from app.models.documents import Document, DocumentVersion, EmbeddingModel
 from app.models.jobs import Job, SyncJob
@@ -46,6 +47,9 @@ VECTOR_SYNC_JOB_TYPE = "vector_sync"
 #: Version du découpeur (taille, recouvrement) : fait partie de la clé de dédoublonnage.
 #: À incrémenter quand le découpage change (SA-45) pour forcer une réindexation.
 CHUNKER_VERSION = "chunker-v1"
+
+#: Cible d'un changement enregistré sans modèle d'embedding actif (clé de dédoublonnage).
+NO_MODEL_KEY = "no-model"
 
 #: Statuts « actifs » couverts par l'index unique partiel `uq_job_dedup_active`.
 ACTIVE_JOB_STATUSES: tuple[str, ...] = ("queued", "running", "retry_wait")
@@ -103,13 +107,13 @@ def build_dedup_key(
     *,
     document_version_id: uuid.UUID,
     operation: str,
-    embedding_model_id: uuid.UUID,
+    embedding_model_id: uuid.UUID | None,
     chunker_version: str = CHUNKER_VERSION,
 ) -> str:
     """Clé stable d'un changement : même version, même opération, même cible = même clé."""
     return (
         f"{VECTOR_SYNC_JOB_TYPE}:{document_version_id}:{operation}:"
-        f"{embedding_model_id}:{chunker_version}"
+        f"{embedding_model_id or NO_MODEL_KEY}:{chunker_version}"
     )
 
 
@@ -118,18 +122,9 @@ def concurrency_key_for(document_id: uuid.UUID) -> str:
     return f"document:{document_id}"
 
 
-async def get_active_embedding_model_id(session: AsyncSession) -> uuid.UUID:
-    """Identifiant du modèle d'embedding actif ; 503 SERVICE_UNAVAILABLE s'il n'y en a pas."""
-    model_id = await session.scalar(
-        select(EmbeddingModel.id).where(EmbeddingModel.is_active.is_(True))
-    )
-    if model_id is None:
-        raise AppError(
-            ErrorCode.SERVICE_UNAVAILABLE,
-            message="Aucun modèle d'embedding actif : synchronisation vectorielle impossible.",
-            details={"reason": "no_active_embedding_model"},
-        )
-    return model_id
+async def get_active_embedding_model_id(session: AsyncSession) -> uuid.UUID | None:
+    """Identifiant du modèle d'embedding actif ; `None` s'il n'y en a pas encore."""
+    return await session.scalar(select(EmbeddingModel.id).where(EmbeddingModel.is_active.is_(True)))
 
 
 def _check_enum(value: str, allowed: tuple[str, ...], field: str) -> str:
@@ -155,8 +150,8 @@ async def record_document_change(
 
     Écrit dans la transaction de l'appelant, **sans commit**. Si un job identique
     (même `dedup_key`) est déjà actif, aucune ligne n'est créée et ce job est renvoyé.
-    Lève `ValueError` sur une opération ou un déclencheur inconnu (erreur de programmation)
-    et `AppError(SERVICE_UNAVAILABLE)` si aucun modèle d'embedding n'est actif.
+    Sans modèle d'embedding actif, le job est enregistré sans cible et attend le modèle.
+    Lève `ValueError` sur une opération ou un déclencheur inconnu (erreur de programmation).
     """
     _check_enum(operation, enums.SYNC_OPERATION, "operation")
     _check_enum(trigger, enums.SYNC_TRIGGER, "trigger")

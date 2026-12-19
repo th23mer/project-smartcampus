@@ -9,8 +9,10 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
+import asyncpg
 import pytest
 from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 
 from app.core.errors import AppError, ErrorCode
 from app.core.security import CurrentUser, Role
@@ -206,7 +208,7 @@ async def test_perimetre_par_code_de_role(world: World, db_session):
     """Sans institution_id : le rôle iit_academic_lead vise l'institution de code IIT."""
     iit = await db_session.scalar(select(Institution).where(Institution.code == "IIT"))
     if iit is None:
-        iit = Institution(code="IIT", name_fr="IIT (fictif)", city="Sfax", **world._published())
+        iit = Institution(code="IIT", name_fr="IIT (test)", city="Sfax", **world._published())
         db_session.add(iit)
         await db_session.flush()
     user = CurrentUser(id=world.lead_a, roles=frozenset({Role.IIT_ACADEMIC_LEAD}))
@@ -235,11 +237,10 @@ async def test_nouvelle_version_copie_les_plans(world: World, db_session):
 
 
 async def test_traduction_inconnue_renvoie_none():
-    class FakeError(Exception):
-        sqlstate = "40001"
-
-    exc = Exception()
-    exc.orig = FakeError()  # type: ignore[attr-defined]
+    # Vraie erreur du pilote (40001), enveloppée comme le fait SQLAlchemy.
+    driver_error = asyncpg.exceptions.SerializationError("accès concurrent")
+    assert driver_error.sqlstate == "40001"
+    exc = DBAPIError("SELECT 1", None, driver_error)
     assert translate_db_error(exc) is None
 
 

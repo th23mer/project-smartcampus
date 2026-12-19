@@ -59,8 +59,11 @@ IDENTIFIED = [
             "/conversations",
             "/candidates/",
             "/preregistrations",
-            "/appointment",
-            "/notifications",
+            "/equivalence-requests",  # SA-70 à SA-72
+            "/orientation/",  # SA-66
+            "/admin/",  # SA-67
+            "/appointment",  # SA-75
+            "/notifications",  # SA-75
         )
     )
     and (m, p) not in _OPEN_E3

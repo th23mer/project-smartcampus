@@ -1,0 +1,18 @@
+# Où on en est
+
+> État au 19/12/2026. À mettre à jour dans chaque pull request qui change l'avancement.
+
+| Bloc | Fait | Reste |
+|---|---|---|
+| Documents (SA-41, 42, 46, 48 à 50) | API, stockage, file, synchronisation | écran staff |
+| Extraction et embeddings (SA-44, 45) | SA-44 en pull request | intégrer SA-44, choisir et brancher le modèle |
+| Recherche documentaire (SA-53 à 58) | filtre « citable » | outil de l'agent, réponses avec sources, évaluation |
+| Agent (SA-61 à 63) | graphe, outils, cartes sources, droits | essai avec le vrai modèle, vérificateur de chiffres, langue et repli |
+| Orientation (SA-65 à 67) | outils, orientation, réglages admin | page Profil, effet de l'objectif |
+| Équivalence (SA-70 à 72) | dossier, calcul, rapport, décision | cursus officiels publiés, embeddings ; aucun résultat réel avant |
+| Pré-inscription et rendez-vous (SA-74 à 76) | pré-inscription guidée, API des rendez-vous | relier les rendez-vous au chat |
+| Entretien (SA-78 à 80) | | tout |
+
+## À ne pas oublier
+- **Retirer le sélecteur de rôle** et les en-têtes `X-Dev-*` dès que la connexion couvre tous les rôles : voir `02-architecture.md`.
+- Tarifs et conditions d'admission sont en brouillon : un responsable doit les confirmer avant que l'agent puisse les donner.

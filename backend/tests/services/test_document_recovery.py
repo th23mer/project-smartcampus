@@ -2,7 +2,7 @@
 
 Base réelle db-test, transaction annulée à la fin de chaque test (fixtures de `tests/api`),
 sauf le test de concurrence qui valide ses données sur des connexions séparées puis les
-efface. Documents fictifs (aucun contenu réel).
+efface. Documents de test (aucun contenu réel).
 """
 
 from __future__ import annotations
@@ -52,14 +52,14 @@ async def docs(world: World, db_session: AsyncSession) -> Docs:
 
 
 async def fail(session: AsyncSession, job: Job, status: str = "failed") -> Job:
-    """Simule la fin d'un job par le worker (échec définitif par défaut)."""
+    """Pose en base l'état final d'un job, sans lancer le worker (échec définitif par défaut)."""
     await session.execute(
         update(Job)
         .where(Job.id == job.id)
         .values(
             status=status,
             attempts=5,
-            last_error="Délai dépassé (fictif)",
+            last_error="Délai dépassé (test)",
             # `now()` est l'heure de la transaction : on date chaque job comme s'il venait
             # d'une transaction distincte (ordre réel de l'historique).
             created_at=func.clock_timestamp(),
@@ -353,15 +353,15 @@ def _owner_url() -> str:
 
 @pytest.fixture
 def committed_failure(api_migrated: str):
-    """Document commun fictif + version + job `failed`, **validés** (vus par deux connexions),
+    """Document commun de test + version + job `failed`, **validés** (vus par deux connexions),
     effacés à la fin (rôle propriétaire)."""
     owner = _owner_url()
     tag = uuid.uuid4().hex[:8]
     with psycopg.connect(owner, autocommit=True) as db:
         user = db.execute(
             "INSERT INTO user_account (email, password_hash, full_name, account_type,"
-            " account_status) VALUES (%s, 'x', 'Compte fictif', 'staff', 'active') RETURNING id",
-            (f"sa50-{tag}@demo.local",),
+            " account_status) VALUES (%s, 'x', 'Compte de test', 'staff', 'active') RETURNING id",
+            (f"sa50-{tag}@test.local",),
         ).fetchone()[0]
         model = db.execute("SELECT id FROM embedding_model WHERE is_active").fetchone()
         created_model = model is None
@@ -373,7 +373,7 @@ def committed_failure(api_migrated: str):
             ).fetchone()
         document = db.execute(
             "INSERT INTO document (code, document_type, title_fr, owner_user_id, created_by)"
-            " VALUES (%s, 'faq', 'FAQ fictive', %s, %s) RETURNING id",
+            " VALUES (%s, 'faq', 'FAQ de test', %s, %s) RETURNING id",
             (f"SA50-{tag.upper()}", user, user),
         ).fetchone()[0]
         version = db.execute(

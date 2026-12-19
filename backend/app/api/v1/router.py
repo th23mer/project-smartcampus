@@ -8,6 +8,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
     agent_config,
+    appointments,
     auth,
     candidate_profile,
     catalogue_admission,
@@ -51,3 +52,6 @@ api_router.include_router(message_feedback.router)  # ADR-07 §6 : retours 👍/
 api_router.include_router(orientation.router)  # SA-66
 api_router.include_router(agent_config.router)  # SA-67
 api_router.include_router(consents.router)  # consentements (dont model_improvement)
+api_router.include_router(appointments.slots_router)  # SA-75
+api_router.include_router(appointments.router)  # SA-75
+api_router.include_router(appointments.notifications_router)  # SA-75

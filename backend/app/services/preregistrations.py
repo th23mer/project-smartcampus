@@ -41,7 +41,6 @@ from app.core.security import CurrentUser, Role
 from app.models import (
     AcademicRecord,
     AdmissionCondition,
-    Appointment,
     CandidateProfile,
     Consent,
     Institution,
@@ -109,7 +108,6 @@ STAFF_TRANSITIONS: dict[str, frozenset[str]] = {
 }
 #: Statuts « ouverts » annulés par le code quand le candidat se retire (SA-3 P3 n° 16).
 OPEN_QCM = ("generated", "assigned", "in_progress")
-OPEN_APPOINTMENT = ("proposed", "scheduled", "confirmed")
 OPEN_INTERVIEW = ("awaiting_scheduling", "scheduled", "complement_requested")
 APPLICANT_CATEGORY = {"new_bachelor": "new_bachelor", "transfer": "transfer_student"}
 SOURCE_RANK = {"staff_verified": 0, "extracted_from_document": 1, "declared": 2}
@@ -750,14 +748,12 @@ async def _withdraw(session: AsyncSession, user: CurrentUser, prereg: Preregistr
     prereg.status = "withdrawn"
     _history(session, prereg, previous, "withdrawn", "candidate", user.id)
     now = now_utc()
+    # Rendez-vous : annulés et créneaux libérés par le service des rendez-vous (SA-75).
+    from app.services import appointments
+
+    await appointments.release_for_preregistration(session, prereg.id)
     cascades = (
         (McqAttempt, "mcq_attempt", OPEN_QCM, {}),
-        (
-            Appointment,
-            "appointment",
-            OPEN_APPOINTMENT,
-            {"cancelled_at": now, "cancel_reason": "Pré-inscription retirée par le candidat."},
-        ),
         (Interview, "interview", OPEN_INTERVIEW, {}),
     )
     for model, entity, open_statuses, extra in cascades:
@@ -880,3 +876,14 @@ async def eligibility(
         bac_profile(profile, prereg.entry_level),
         speciality_id=prereg.speciality_id,
     )
+
+
+async def get_accessible(
+    session: AsyncSession,
+    user: CurrentUser,
+    preregistration_id: uuid.UUID,
+    *,
+    lock: bool = False,
+) -> Preregistration:
+    """Dossier visible de l'appelant (404 sinon) ; pour les rendez-vous (SA-75) et l'agent."""
+    return await _get_accessible(session, user, preregistration_id, lock=lock)

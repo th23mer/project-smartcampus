@@ -1,6 +1,6 @@
 # `app/agents/` — agent unique + scénarios guidés (ADR-07, LangGraph)
 
-Décision : `sprints/sprint-2-services-ia/docs-src/ADR-07-agent-unique-scenarios.md`.
+Décision : ADR-07 (16/12/2026), un seul agent et quatre scénarios guidés, orchestrés avec LangGraph.
 Règle : **le code d'abord, le LLM quand il le faut**. Schéma : `docs/agent-graph.mmd`
 (régénéré par `uv run python scripts/export_agent_graph.py`).
 

@@ -32,7 +32,7 @@ from app.models import (
 )
 from tests.api.conftest import World, _session
 from tests.conftest import make_settings
-from tests.rag.fakes import fake_components
+from tests.rag.doubles import double_components
 
 ALGO = "Structures de données, tri, récursivité et complexité des algorithmes"
 ALGO_SKILLS = "Concevoir un algorithme et analyser sa complexité"
@@ -81,7 +81,7 @@ def make_pdf(*pages: list[str]) -> bytes:
     return out
 
 
-TRANSCRIPT = make_pdf(["Faculté fictive", "Algorithmique 1 42h 5 crédits 13,50/20", "Réseaux 30h"])
+TRANSCRIPT = make_pdf(["Faculté de test", "Algorithmique 1 42h 5 crédits 13,50/20", "Réseaux 30h"])
 
 
 @dataclass
@@ -155,7 +155,7 @@ class Scene:
                 session_factory=lambda: _session(self.conn),
                 store=None,  # type: ignore[arg-type]  (aucune écriture vectorielle ici)
                 storage=self.storage,
-                components=(components or fake_components()) if embedder else None,
+                components=(components or double_components()) if embedder else None,
                 config=WorkerConfig(worker_id="worker-test"),
                 settings=settings,
                 http=http,
@@ -166,8 +166,8 @@ class Scene:
             "target_programme_id": str(self.world.programme),
             "target_level": 2,
             "origin": {
-                "institution_name": "Faculté fictive",
-                "programme_name": "Licence fictive",
+                "institution_name": "Faculté de test",
+                "programme_name": "Licence de test",
                 "completed_years": 1,
             },
             **over,
@@ -297,7 +297,7 @@ async def _use_engineering_programme(world: World) -> None:
     programme = Programme(
         institution_id=world.iit,
         code=f"ING-{world.tag}",
-        name_fr="Ingénieur informatique (fictif)",
+        name_fr="Ingénieur informatique (test)",
         programme_type="engineering",
         duration_years=3,
         **world._published(),
@@ -307,7 +307,7 @@ async def _use_engineering_programme(world: World) -> None:
     speciality = Speciality(
         programme_id=programme.id,
         code="GL",
-        name_fr="Génie logiciel (fictif)",
+        name_fr="Génie logiciel (test)",
         **world._published(),
     )
     s.add(speciality)

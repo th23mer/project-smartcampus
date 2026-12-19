@@ -136,7 +136,7 @@ async def test_carte_source_enregistree_et_relue(
     monkeypatch.setattr(
         chat, "AsyncClient", lambda: httpx.AsyncClient(transport=httpx.MockTransport(provider))
     )
-    settings = make_settings(llm_base_url="https://llm.test/v1", llm_model="fake-model")
+    settings = make_settings(llm_base_url="https://llm.test/v1", llm_model="doublure-llm")
     chat.set_chat_responder(chat.GraphResponder(settings))
     try:
         _, conv = await visitor_with_messages(api, ())

@@ -1,7 +1,7 @@
 """SA-49 : traitement et indexation automatiques (worker de la file `job`, SA-14 §5.3).
 
 - Tests unitaires : délai de relance, classement des erreurs.
-- Tests `db` + `chroma` : documents synthétiques, changements enregistrés par SA-48, passes du
+- Tests `db` + `chroma` : documents de test, changements enregistrés par SA-48, passes du
   worker sur la connexion du test (transaction annulée à la fin).
 - Test de concurrence : deux sessions réelles (deux connexions) sur des jobs **validés**,
   supprimés à la fin du test.
@@ -75,7 +75,7 @@ class FlakyStorage(FileStorage):
     async def get(self, key: str) -> bytes:
         self.reads += 1
         if self.reads <= self.failures:
-            raise ConnectionError("MinIO injoignable (simulé)")
+            raise ConnectionError("MinIO injoignable (panne provoquée)")
         return await self.inner.get(key)
 
     async def delete(self, key: str) -> None:
@@ -391,7 +391,7 @@ async def test_upserts_en_file_si_composants_differents_du_modele_actif(
         update(EmbeddingModel).where(EmbeddingModel.is_active).values(is_active=False)
     )
     env.session.add(
-        EmbeddingModel(name="modele-reel-fictif", revision="r1", dimension=1024, is_active=True)
+        EmbeddingModel(name="autre-modele-test", revision="r1", dimension=1024, is_active=True)
     )
     await env.session.commit()
     _, upsert = await env.version(await env.document(), guide_text("APRES"))

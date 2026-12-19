@@ -15,7 +15,7 @@ from tests.api.test_programmes import add_programme, err
 
 pytestmark = pytest.mark.db
 
-NEW_DESC = "Texte officiel révisé (fictif)."
+NEW_DESC = "Texte officiel révisé (test)."
 
 
 def rev_url(w: World, rev_id: str | None = None, path: str = "programmes", eid=None) -> str:
@@ -26,7 +26,7 @@ def rev_url(w: World, rev_id: str | None = None, path: str = "programmes", eid=N
 async def propose(api: httpx.AsyncClient, w: World, changes: dict, **kw) -> httpx.Response:
     return await api.post(
         rev_url(w, path=kw.get("path", "programmes"), eid=kw.get("eid")),
-        json={"changes": changes, "reason_fr": "Mise à jour (fictive)"},
+        json={"changes": changes, "reason_fr": "Mise à jour (test)"},
         headers=kw.get("headers") or w.h_lead_a(),
     )
 
@@ -41,12 +41,12 @@ async def test_revision_cycle_complet_publication_directe(
     assert resp.status_code == 201, resp.text
     rev = resp.json()
     assert rev["status"] == "draft" and rev["entity_type"] == "programme"
-    assert rev["current"] == {"description_fr": None, "name_fr": "Licence informatique (fictive)"}
+    assert rev["current"] == {"description_fr": None, "name_fr": "Licence informatique (test)"}
     rid, etag = rev["id"], resp.headers["ETag"]
 
     # Lecture publique inchangée tant que la révision n'est pas publiée.
     public = (await api.get(f"/catalogue/programmes/{w.programme}")).json()
-    assert public["name"] == "Licence informatique (fictive)" and public["description"] is None
+    assert public["name"] == "Licence informatique (test)" and public["description"] is None
 
     # Plus de route /submit.
     resp = await api.post(f"{rev_url(w, rid)}/submit", headers={**w.h_lead_a(), "If-Match": etag})
@@ -146,7 +146,7 @@ async def test_rejet_abandonne_la_revision(api: httpx.AsyncClient, world: World)
     assert resp.status_code == 412  # ETag périmé : la révision a changé (rejetée)
 
     # Après rejet, une nouvelle révision est possible ; l'auteur peut aussi l'abandonner.
-    again = await propose(api, w, {"description_fr": "Autre texte (fictif)."})
+    again = await propose(api, w, {"description_fr": "Autre texte (test)."})
     assert again.status_code == 201
     resp = await api.post(
         f"{rev_url(w, again.json()['id'])}/reject",

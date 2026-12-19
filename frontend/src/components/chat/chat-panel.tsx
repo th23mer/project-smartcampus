@@ -20,7 +20,6 @@ import { ApiError, apiErrorFromException, userMessage } from "@/lib/api/errors";
 import { currentConversationId, sendChatAction, sendChatMessage } from "@/lib/chat/transport";
 import { LINK_ACTIONS, actionMode, confirmationText } from "@/lib/chat/actions";
 import { cn } from "@/lib/utils";
-import { isDev } from "@/lib/config";
 
 interface Turn {
   key: number;
@@ -234,17 +233,6 @@ export function ChatPanel({ className }: { className?: string }) {
       setBusy(false);
     }
   }
-
-  // Dev uniquement : `?demo=<message>` envoie un message au chargement (captures, démos).
-  // Le minuteur annulé au démontage évite un double envoi en mode strict de React.
-  useEffect(() => {
-    if (!isDev) return;
-    const demo = new URLSearchParams(window.location.search).get("demo");
-    if (!demo) return;
-    const timer = setTimeout(() => void send(demo), 0);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();

@@ -22,7 +22,7 @@ def cond_body(w: World, year: str = "2027-2028", **kw) -> dict:
         "min_average": "12.00",
         "average_basis": "bac_average",
         "requires_test": True,
-        "summary_fr": "Bac Mathématiques ou Informatique, moyenne 12 (fictif).",
+        "summary_fr": "Bac Mathématiques ou Informatique, moyenne 12 (test).",
         "subject_requirements": [
             {"subject_key": "mathematiques", "subject_name_fr": "Mathématiques", "min_grade": "11"}
         ],

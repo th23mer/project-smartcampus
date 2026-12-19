@@ -99,7 +99,7 @@ def _client(content: str) -> httpx.AsyncClient:
     )
 
 
-SETTINGS = make_settings(llm_base_url="https://llm.test/v1", llm_model="fake-model")
+SETTINGS = make_settings(llm_base_url="https://llm.test/v1", llm_model="doublure-llm")
 TURNS = [{"role": "user", "content": "Bonjour"}]
 
 

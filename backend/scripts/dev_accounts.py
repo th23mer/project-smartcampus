@@ -13,7 +13,7 @@ from __future__ import annotations
 import uuid
 
 #: Marqueur non vérifiable : aucune connexion par mot de passe possible avec ces comptes.
-NO_LOGIN_HASH = "!seed-sa18-pas-de-connexion"
+NO_LOGIN_HASH = "!compte-dev-sans-connexion"
 
 
 def seed_uuid(n: int) -> uuid.UUID:

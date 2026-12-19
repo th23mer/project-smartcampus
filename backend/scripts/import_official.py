@@ -64,7 +64,7 @@ IMPORT_REASON = "Import des données officielles"
 INSTITUTION_IDS = {"IIT": accounts.IIT_ID, "ISB": accounts.ISB_ID}
 
 
-class SyntheticDataError(RuntimeError):
+class LegacyCatalogueError(RuntimeError):
     """La base contient encore l'ancien catalogue fictif."""
 
 
@@ -185,11 +185,11 @@ class OfficialImporter:
         return row.id
 
     # --- étapes -------------------------------------------------------------------------------
-    def check_no_synthetic_data(self) -> None:
+    def check_no_legacy_catalogue(self) -> None:
         """Refuse une base qui contient l'ancien catalogue de démonstration (codes communs)."""
         urls = self.s.scalars(select(Institution.website_url)).all()
         if any(url and url.rstrip("/").endswith("example.tn") for url in urls):
-            raise SyntheticDataError(
+            raise LegacyCatalogueError(
                 "la base contient l'ancien catalogue fictif ; ses lignes publiées sont figées. "
                 "Lancez : make reset-db && make up && make migrate && make seed"
             )
@@ -354,7 +354,7 @@ class OfficialImporter:
         self.s.flush()
 
     def run(self) -> None:
-        self.check_no_synthetic_data()
+        self.check_no_legacy_catalogue()
         self.import_accounts()
         self.import_institutions()
         self.import_roles()
@@ -395,7 +395,7 @@ def main(argv: list[str] | None = None) -> int:
         with Session(engine) as session, session.begin():
             importer = OfficialImporter(session)
             importer.run()
-    except (SQLAlchemyError, SyntheticDataError) as exc:
+    except (SQLAlchemyError, LegacyCatalogueError) as exc:
         print(f"ERREUR pendant l'import (aucune donnée écrite) : {exc}", file=sys.stderr)
         return 1
     finally:

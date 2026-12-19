@@ -38,7 +38,7 @@ async def seeded(world: World, db_session: AsyncSession) -> dict:
     await db_session.execute(
         update(Job)
         .where(Job.id.in_([out["iit_job"], out["isb_job"]]))
-        .values(status="failed", attempts=5, last_error="Chroma injoignable (fictif)")
+        .values(status="failed", attempts=5, last_error="Chroma injoignable (test)")
     )
     await db_session.commit()
     return out

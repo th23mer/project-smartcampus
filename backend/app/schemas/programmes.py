@@ -143,7 +143,7 @@ class ProgrammeCreate(_Validity):
     model_config = _FORBID
 
     institution_id: uuid.UUID
-    code: str = Field(pattern=CODE_PATTERN, examples=["IIT-LIC-INFO"])
+    code: str = Field(pattern=CODE_PATTERN, examples=["LIC-INFO"])
     name_fr: str = Field(min_length=2, max_length=300)
     name_ar: str | None = Field(default=None, max_length=300)
     programme_type: ProgrammeType
@@ -193,7 +193,7 @@ class SpecialityCreate(_Validity):
     model_config = _FORBID
 
     programme_id: uuid.UUID
-    code: str = Field(pattern=CODE_PATTERN, examples=["GL"])
+    code: str = Field(pattern=CODE_PATTERN, examples=["GLSI"])
     name_fr: str = Field(min_length=2, max_length=300)
     name_ar: str | None = Field(default=None, max_length=300)
     description_fr: str | None = None
@@ -229,7 +229,7 @@ class SubjectCreate(BaseModel):
     model_config = _FORBID
 
     institution_id: uuid.UUID
-    code: str = Field(pattern=CODE_PATTERN, examples=["ASD1"])
+    code: str = Field(pattern=CODE_PATTERN, examples=["INFO-S1-01"])
     name_fr: str = Field(min_length=2, max_length=300)
     name_ar: str | None = Field(default=None, max_length=300)
     domain: str | None = Field(default=None, max_length=100)
@@ -344,7 +344,7 @@ class RevisionCreate(BaseModel):
     model_config = _FORBID
 
     changes: dict[str, Any] = Field(
-        min_length=1, examples=[{"description_fr": "Nouveau texte officiel (fictif)."}]
+        min_length=1, examples=[{"description_fr": "Nouvelle description de la formation."}]
     )
     reason_fr: str | None = Field(default=None, max_length=2000, examples=["Débouchés mis à jour"])
 

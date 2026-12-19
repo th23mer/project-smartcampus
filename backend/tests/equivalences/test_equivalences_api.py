@@ -1,6 +1,6 @@
 """Équivalences de bout en bout (SA-70 à SA-72) : API, worker, PostgreSQL et stockage réels.
 
-Seuls le LLM et l'embedder sont des doublures (`helpers.ScriptedLlm`, `tests/rag/fakes.py`).
+Seuls le LLM et l'embedder sont des doublures (`helpers.ScriptedLlm`, `tests/rag/doubles.py`).
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from tests.equivalences.helpers import (
     make_pdf,
     subject,
 )
-from tests.rag.fakes import FakeEmbedder, fake_components
+from tests.rag.doubles import WordHashEmbedder, double_components
 
 pytestmark = pytest.mark.db
 
@@ -72,7 +72,7 @@ async def test_creation_sans_programme_publie_ni_niveau(scene: Scene) -> None:
     empty = Programme(
         institution_id=scene.world.iit,
         code=f"VIDE-{scene.world.tag}",
-        name_fr="Ingénieur sans cursus (fictif)",
+        name_fr="Ingénieur sans cursus (test)",
         programme_type="engineering",
         duration_years=3,
         **scene.world._published(),
@@ -404,7 +404,7 @@ async def test_rapport_enregistre_et_vue_candidat(scene: Scene) -> None:
 
     staff = (await scene.get(rid, "/report", scene.lead)).json()["details"]
     assert staff["llm_model"] == "doublure-llm"
-    assert staff["embedding_model"] == "fake-hash-embedder@v1"
+    assert staff["embedding_model"] == "test-word-hash-embedder@v1"
     assert staff["prompt_version"] == "equivalence_rationale_v1"
     [line] = (await scene.get(rid, "/lines", scene.lead)).json()["items"]
     proposal = line["proposal"]
@@ -618,7 +618,7 @@ async def test_calcul_perime_refait(scene: Scene) -> None:
             storage=scene.storage,
             settings=make_settings(llm_base_url="http://llm.test/v1", llm_model="doublure-llm"),
             http=http,
-            embedder=fake_components().embedder,
+            embedder=double_components().embedder,
         )
         write = await prepare(ctx, (await scene.job(f"equivalence_comparison:{rid}")).id)
     async with _session(scene.conn) as session:
@@ -733,14 +733,14 @@ async def test_dossier_incomplet_et_retrait(scene: Scene) -> None:
 async def test_echec_definitif_passe_en_revue_manuelle_puis_relance(
     scene: Scene, with_models: None
 ) -> None:
-    class BrokenEmbedder(FakeEmbedder):
+    class BrokenEmbedder(WordHashEmbedder):
         def embed(self, texts, *, is_query=False):
             raise RuntimeError("modèle en panne (test)")
 
     rid = await scene.submitted()
     async with scene.conn.begin_nested():
         await scene.conn.exec_driver_sql("UPDATE job SET max_attempts = 1")
-    broken = replace(fake_components(), embedder=BrokenEmbedder())
+    broken = replace(double_components(), embedder=BrokenEmbedder())
     await scene.worker(ScriptedLlm(), components=broken)
     body = (await scene.get(rid)).json()
     assert body["status"] == "under_review" and body["analysis"]["state"] == "failed"

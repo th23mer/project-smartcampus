@@ -8,7 +8,7 @@ savepoint. Rien ne reste en base après le test.
 Lancement (une seule session pytest à la fois sur db-test) :
 
     set -a; . ../.env; set +a
-    flock <scratchpad>/db-test.lock ~/.local/bin/uv run pytest tests/api tests/services
+    flock /tmp/smartcampus-db-test.lock ~/.local/bin/uv run pytest tests/api tests/services
 """
 
 from __future__ import annotations
@@ -131,11 +131,11 @@ async def api_raw(db_conn: AsyncConnection) -> AsyncIterator[httpx.AsyncClient]:
         yield client
 
 
-# --- Jeu de données synthétique ------------------------------------------------------------------
+# --- Jeu de données de test -----------------------------------------------------------------------
 
 
 def headers(*roles: str, user: uuid.UUID, institution: uuid.UUID | None = None) -> dict[str, str]:
-    """En-têtes de l'auth simulée (SA-7)."""
+    """En-têtes de l'authentification de développement `X-Dev-*` (SA-7)."""
     out = {"X-Dev-User-Id": str(user), "X-Dev-Roles": ",".join(roles)}
     if institution:
         out["X-Dev-Institution-Id"] = str(institution)
@@ -144,7 +144,7 @@ def headers(*roles: str, user: uuid.UUID, institution: uuid.UUID | None = None) 
 
 @dataclass
 class World:
-    """Données fictives : 2 institutions, 2 responsables IIT, 1 ISB, direction, admin,
+    """Données de test : 2 institutions, 2 responsables IIT, 1 ISB, direction, admin,
     candidat ; une formation IIT publiée avec une spécialité publiée."""
 
     session: AsyncSession
@@ -180,9 +180,9 @@ class World:
     # --- Fabriques ---------------------------------------------------------------------------
     async def user(self, label: str, account_type: str = "staff") -> uuid.UUID:
         account = UserAccount(
-            email=f"{label}-{self.tag}@demo.local",
+            email=f"{label}-{self.tag}@test.local",
             password_hash="x",
-            full_name=f"Compte fictif {label}",
+            full_name=f"Compte de test {label}",
             account_type=account_type,
             account_status="active",
         )
@@ -303,7 +303,7 @@ class World:
             requires_test=True,
             requires_interview=False,
             academic_year=academic_year,
-            summary_fr="Bac scientifique avec 12 de moyenne (fictif).",
+            summary_fr="Bac scientifique avec 12 de moyenne (test).",
             **self.publication(status, **pub),
         )
         self.session.add(row)
@@ -336,8 +336,8 @@ async def world(db_session: AsyncSession) -> World:
     w.admin = await w.user("admin")
     w.candidate = await w.user("candidat", "candidate")
 
-    iit = Institution(code=f"T{w.tag}", name_fr="IIT (fictif)", city="Sfax", **w._published())
-    isb = Institution(code=f"S{w.tag}", name_fr="ISB (fictif)", city="Sfax", **w._published())
+    iit = Institution(code=f"T{w.tag}", name_fr="IIT (test)", city="Sfax", **w._published())
+    isb = Institution(code=f"S{w.tag}", name_fr="ISB (test)", city="Sfax", **w._published())
     s.add_all([iit, isb])
     await s.flush()
     w.iit, w.isb = iit.id, isb.id
@@ -345,7 +345,7 @@ async def world(db_session: AsyncSession) -> World:
     prog = Programme(
         institution_id=iit.id,
         code=f"LIC-{w.tag}",
-        name_fr="Licence informatique (fictive)",
+        name_fr="Licence informatique (test)",
         programme_type="licence",
         duration_years=3,
         **w._published(),
@@ -353,7 +353,7 @@ async def world(db_session: AsyncSession) -> World:
     isb_prog = Programme(
         institution_id=isb.id,
         code=f"ISB-{w.tag}",
-        name_fr="Licence gestion (fictive)",
+        name_fr="Licence gestion (test)",
         programme_type="licence",
         duration_years=3,
         **w._published(),
@@ -363,7 +363,7 @@ async def world(db_session: AsyncSession) -> World:
     w.programme, w.programme_code, w.isb_programme = prog.id, prog.code, isb_prog.id
 
     spec = Speciality(
-        programme_id=prog.id, code="GL", name_fr="Génie logiciel (fictif)", **w._published()
+        programme_id=prog.id, code="GL", name_fr="Génie logiciel (test)", **w._published()
     )
     s.add(spec)
     await s.flush()

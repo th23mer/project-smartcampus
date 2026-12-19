@@ -140,7 +140,7 @@ class Programme(UUIDPrimaryKey, PublicationBlock, Timestamps, Base):
 
 
 class Speciality(UUIDPrimaryKey, PublicationBlock, Timestamps, Base):
-    """Spécialité d'une formation (ex. GL de la Licence informatique)."""
+    """Spécialité d'une formation (ex. GLSI de la Licence informatique)."""
 
     __tablename__ = "speciality"
 

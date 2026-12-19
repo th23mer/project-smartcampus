@@ -26,7 +26,7 @@ def register_body(email: str, **over: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
         "email": email,
         "password": PASSWORD,
-        "full_name": "Candidat Fictif",
+        "full_name": "Candidat Testeur",
         "consents": {"terms_accepted": True, "data_processing": True},
     }
     body.update(over)
@@ -102,7 +102,7 @@ async def create_account(
         await conn.execute(
             text(
                 "INSERT INTO user_account (email, password_hash, full_name, account_type,"
-                " account_status) VALUES (:e, :h, 'Compte Fictif', :t, :s) RETURNING id"
+                " account_status) VALUES (:e, :h, 'Compte de test', :t, :s) RETURNING id"
             ),
             {"e": email, "h": hash_password(PASSWORD), "t": account_type, "s": status},
         )

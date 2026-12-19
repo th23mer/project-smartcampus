@@ -211,7 +211,7 @@ def test_purge_d_une_piece_ne_bloque_pas_le_dossier(db: psycopg.Connection, seed
     eq = db.execute(
         "INSERT INTO equivalence_request (candidate_profile_id, target_curriculum_id,"
         " target_level, origin_institution_name, origin_programme_label,"
-        " transcript_attachment_id) VALUES (%s, %s, 2, 'Fac démo', 'L1 Info', %s) RETURNING id",
+        " transcript_attachment_id) VALUES (%s, %s, 2, 'Faculté', 'L1 Info', %s) RETURNING id",
         (cand, cur, att),
     ).fetchone()[0]
     ok(db, "DELETE FROM candidate_attachment WHERE id = %s", (att,))

@@ -1,5 +1,5 @@
 /**
- * Suites d'événements SSE (contrat SA-5 §3.3) pour les tests du lecteur de flux. Contenus fictifs,
+ * Suites d'événements SSE (contrat SA-5 §3.3) pour les tests du lecteur de flux. Textes neutres,
  * réservés aux tests : l'application n'affiche que les réponses de l'API.
  *
  * - « frais » : réponse sourcée avec 2 citations ; « panne » : `fallback` puis `error` ;
@@ -19,7 +19,7 @@ const FEES_CITATIONS: Citation[] = [
   {
     id: "S1",
     kind: "catalogue",
-    title: "Frais de scolarité 2026-2027 – Licence en génie logiciel (fictif)",
+    title: "Grille de frais de test",
     institution: "iit",
     source: {
       entity_type: "fee_schedule",
@@ -31,13 +31,13 @@ const FEES_CITATIONS: Citation[] = [
     },
     document_version_id: null,
     page: null,
-    excerpt: "Frais annuels : 6 500,000 TND ; inscription : 300,000 TND.",
+    excerpt: "Extrait de test de la grille de frais.",
     url: "/api/v1/catalogue/programmes/9b8a8c62-420a-54bb-9a69-0b920d20ccb7/fees",
   },
   {
     id: "S2",
     kind: "document",
-    title: "Guide des admissions IIT 2026 (fictif), v2",
+    title: "Document de test, v2",
     institution: "iit",
     source: {
       entity_type: "document_version",
@@ -49,7 +49,7 @@ const FEES_CITATIONS: Citation[] = [
     },
     document_version_id: "67157c63-a214-5098-a348-85513bccf099",
     page: 4,
-    excerpt: "Le paiement peut être échelonné en trois tranches…",
+    excerpt: "Extrait de test du document.",
     url: null,
   },
 ];
@@ -104,7 +104,7 @@ export function buildStreamEvents(userText: string): ChatStreamEvent[] {
         message_id: uuid(),
         text: "Je ne peux pas répondre pour le moment. Voici les informations officielles qui peuvent t'aider, et tu peux prendre rendez-vous avec un conseiller.",
         links: [
-          { title: "FAQ des admissions IIT (fictive)", url: "#", kind: "faq", source: null },
+          { title: "FAQ de test", url: "#", kind: "faq", source: null },
         ],
         suggested_actions: [
           { id: "act_fb_1", type: "contact_human", label: "Être recontacté", requires_confirmation: true, payload: {} },
@@ -127,7 +127,7 @@ export function buildStreamEvents(userText: string): ChatStreamEvent[] {
 
   const isFees = /frais|9adech|prix|co[uû]t/.test(lower);
   const text = isFees
-    ? "Pour l'année 2026-2027, les frais de la Licence en génie logiciel sont de 6 500,000 TND par an, plus 300,000 TND d'inscription [S1]. Le paiement peut se faire en trois tranches [S2]. Tu veux que je compare avec le cycle préparatoire ?"
+    ? "Réponse de test sur les frais, avec une première source officielle [S1] et une seconde source [S2], envoyée en plusieurs morceaux."
     : "Je n'ai pas trouvé d'information officielle publiée sur ce point. Je peux te mettre en relation avec un conseiller des admissions, et ta question est transmise à l'équipe.";
   const tools = isFees
     ? FEES_TOOLS

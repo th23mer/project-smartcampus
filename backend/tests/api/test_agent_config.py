@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.tools_registry import REGISTRY, execute_tool
 from app.core.security import CurrentUser, Role
-from tests.agents.test_agent_graph import FakeLLM, make_ctx, text_msg, tool_msg, turn
+from tests.agents.test_agent_graph import ScriptedChatLlm, make_ctx, text_msg, tool_msg, turn
 from tests.api.conftest import World, headers
 from tests.api.test_preregistrations import put_profile
 
@@ -128,15 +128,15 @@ async def test_effet_au_message_suivant(
 ) -> None:
     """Outil désactivé : absent de la liste du LLM, et refusé s'il est demandé quand même."""
 
-    def shown(llm: FakeLLM) -> set[str]:
+    def shown(llm: ScriptedChatLlm) -> set[str]:
         return {t["function"]["name"] for t in llm.requests[0].get("tools", [])}
 
-    first = FakeLLM(text_msg("ok"))
+    first = ScriptedChatLlm(text_msg("ok"))
     await turn(make_ctx(first, session=db_session), "Quels sont les frais ?")
     assert "get_fees" in shown(first)
 
     assert (await switch(api, world, "get_fees", False)).status_code == 200
-    second = FakeLLM(tool_msg("get_fees", {}), text_msg("Je ne peux pas vérifier."))
+    second = ScriptedChatLlm(tool_msg("get_fees", {}), text_msg("Je ne peux pas vérifier."))
     ctx = make_ctx(second, session=db_session)
     await turn(ctx, "Quels sont les frais ?")
     assert "get_fees" not in shown(second) and "search_catalogue" in shown(second)
@@ -146,7 +146,7 @@ async def test_effet_au_message_suivant(
     assert ("guardrail", "refused") in [(s.step_type, s.status) for s in ctx.steps]
 
     assert (await switch(api, world, "get_fees", True)).status_code == 200
-    third = FakeLLM(text_msg("ok"))
+    third = ScriptedChatLlm(text_msg("ok"))
     await turn(make_ctx(third, session=db_session), "Quels sont les frais ?")
     assert "get_fees" in shown(third)
 
@@ -170,7 +170,7 @@ async def test_outil_coupe_coupe_aussi_l_orientation(
     assert orientation["is_enabled"] and not orientation["is_effective"]
     assert tools["get_fees"]["is_effective"]
     user = CurrentUser(id=world.candidate, roles=frozenset({Role.CANDIDATE}))
-    llm = FakeLLM(text_msg("ok"))
+    llm = ScriptedChatLlm(text_msg("ok"))
     ctx = make_ctx(llm, session=db_session, user=user)
     await turn(ctx, "Quelle formation me conseillez-vous ?")
     shown = {t["function"]["name"] for t in llm.requests[0]["tools"]}
@@ -211,7 +211,7 @@ async def test_source_desactivee_coupe_tous_ses_outils(
     tools = {t["name"]: t for t in (await overview(api, world))["tools"]}
     assert tools["get_fees"]["is_enabled"] and not tools["get_fees"]["is_effective"]
     assert tools["create_preregistration"]["is_effective"]
-    llm = FakeLLM(text_msg("Je ne peux pas vérifier."))
+    llm = ScriptedChatLlm(text_msg("Je ne peux pas vérifier."))
     await turn(make_ctx(llm, session=db_session), "Quels sont les frais ?")
     assert "tools" not in llm.requests[0]
 

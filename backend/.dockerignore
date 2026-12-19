@@ -7,7 +7,7 @@
 .mypy_cache/
 .coverage
 htmlcov/
-# Tests et jeux fictifs : jamais dans l'image (en dev, le volume monté les fournit).
+# Tests et doublures : jamais dans l'image (en dev, le volume monté les fournit).
 tests/
 # Secrets : jamais dans l'image (les variables arrivent par docker-compose.yml).
 .env

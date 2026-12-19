@@ -1,6 +1,6 @@
 """SA-65 / SA-66 : recommandation d'orientation et tarifs publiés (PostgreSQL réel, sans LLM).
 
-Le catalogue et les profils sont des données de test fictives créées dans la transaction du test.
+Le catalogue et les profils sont des données de test créées dans la transaction du test.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from app.models import (
     Prerequisite,
     Programme,
 )
-from tests.agents.test_agent_graph import FakeLLM, make_ctx, text_msg, tool_msg, turn
+from tests.agents.test_agent_graph import ScriptedChatLlm, make_ctx, text_msg, tool_msg, turn
 from tests.api.conftest import World
 from tests.api.test_preregistrations import put_profile
 
@@ -59,7 +59,7 @@ async def higher_condition(
         min_average=Decimal(average),
         average_basis="last_year_average",
         academic_year=YEAR,
-        summary_fr="Admission en transfert (fictif).",
+        summary_fr="Admission en transfert (test).",
         **world.publication("published"),
     )
     world.session.add(row)
@@ -166,7 +166,7 @@ async def test_bachelier_recommande_avec_raisons_criteres_et_tarif(
     assert fee["source"]["entity_type"] == "fee_schedule"
     assert any("informatique" in r for r in item["reasons"])
     # Le texte officiel de la condition accompagne les critères calculés.
-    assert any("Bac scientifique avec 12 de moyenne (fictif)." in r for r in item["reasons"])
+    assert any("Bac scientifique avec 12 de moyenne (test)." in r for r in item["reasons"])
 
 
 async def test_note_absente_a_verifier(api: httpx.AsyncClient, ready: World) -> None:
@@ -245,7 +245,7 @@ async def test_pertinence_avant_le_code(
     other = Programme(
         institution_id=ready.iit,
         code=f"AAA-{ready.tag}",
-        name_fr="Arts appliqués (fictive)",
+        name_fr="Arts appliqués (test)",
         description_fr="Contient un cours d'informatique.",
         programme_type="licence",
         duration_years=3,
@@ -295,7 +295,7 @@ async def test_condition_propre_a_une_specialite(api: httpx.AsyncClient, world: 
 # --- Niveau d'entrée déduit du dossier -----------------------------------------------------------
 
 
-LICENCE = {"diploma": "licence", "label": "Licence fictive", "year": 2025}
+LICENCE = {"diploma": "licence", "label": "Licence de test", "year": 2025}
 
 
 def transfer_profile(
@@ -307,7 +307,7 @@ def transfer_profile(
         "interests": ["informatique"],
         "goals": "Un métier",
         "university_years": [
-            {"year": 2024 + i, "institution_name": "Faculté fictive", "average": average}
+            {"year": 2024 + i, "institution_name": "Faculté de test", "average": average}
             for i in range(years)
         ],
     }
@@ -420,10 +420,10 @@ async def test_outil_tient_dans_le_message_du_llm(
         extra = Programme(
             institution_id=ready.iit,
             code=f"INFO{i}-{ready.tag}",
-            name_fr=f"Formation informatique {i} (fictive)",
+            name_fr=f"Formation informatique {i} (test)",
             programme_type="licence",
             duration_years=3,
-            career_outcomes_fr="Débouché fictif. " * 150,
+            career_outcomes_fr="Débouché de test. " * 150,
             **ready.publication("published"),
         )
         db_session.add(extra)
@@ -445,7 +445,7 @@ async def test_une_seule_formation_trop_longue_reste_presentee(
     await db_session.execute(
         update(Programme)
         .where(Programme.id == ready.programme)
-        .values(career_outcomes_fr="Débouché fictif. " * 400)
+        .values(career_outcomes_fr="Débouché de test. " * 400)
     )
     await ready.commit()
     ctx = make_ctx(session=db_session, user=candidate(ready)).caller
@@ -464,7 +464,7 @@ async def test_boutons_proposes_par_le_code(
     await world.condition(YEAR)
     await world.commit()
     for user, expected in ((None, "create_account"), (candidate(world), "complete_profile")):
-        llm = FakeLLM(tool_msg("recommend_orientation", {}), text_msg("Voici la suite."))
+        llm = ScriptedChatLlm(tool_msg("recommend_orientation", {}), text_msg("Voici la suite."))
         ctx = make_ctx(llm, session=db_session, user=user)
         result = await turn(ctx, "Quelle formation me conseillez-vous ?")
         assert [a["type"] for a in result.reply["suggested_actions"]] == [expected]

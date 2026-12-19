@@ -299,7 +299,7 @@ export async function consumeChatStream(
   return state;
 }
 
-/** Sérialise un événement au format SSE (utile pour le faux flux et les tests). */
+/** Sérialise un événement au format SSE (utilisé par les tests). */
 export function formatSseEvent(ev: { id?: string | number; event: string; data: unknown }): string {
   const lines: string[] = [];
   if (ev.id !== undefined) lines.push(`id: ${ev.id}`);

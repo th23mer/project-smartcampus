@@ -1,7 +1,8 @@
-# Documents de test synthétiques (SA-46)
+# Documents de test (SA-46)
 
-Petits fichiers **fictifs**, écrits pour les tests : aucun document officiel réel, aucune donnée
-personnelle. Format texte/Markdown lu par `FakeTextExtractor` (`tests/rag/fakes.py`) ; le
+Petits fichiers écrits pour les tests, **sans valeur officielle** : ce ne sont pas des documents de
+l'établissement, leurs montants et leurs dates ne sont pas réels, et ils ne contiennent aucune donnée
+personnelle. Leur titre commence par « DOCUMENT DE TEST ». Format texte/Markdown lu par `Utf8TextExtractor` (`tests/rag/doubles.py`) ; le
 caractère saut de page (`\f`) sépare les pages. Chaque fichier parle des « frais
 d'inscription » pour qu'une même question les touche tous : seul le filtre « publié et
 autorisé » doit faire la différence. Un mot-repère en majuscules identifie chaque cas.

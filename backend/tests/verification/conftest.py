@@ -4,7 +4,7 @@ Réutilise la base réelle et le jeu `World` de `tests/api/conftest.py` (transac
 annulée à la fin de chaque test). Lancement (une seule session pytest à la fois sur db-test) :
 
     set -a; . ../.env; set +a
-    flock <scratchpad>/db-test.lock ~/.local/bin/uv run pytest tests/verification
+    flock /tmp/smartcampus-db-test.lock ~/.local/bin/uv run pytest tests/verification
 """
 
 from __future__ import annotations

@@ -64,7 +64,7 @@ class SearchCatalogueInput(BaseModel):
         examples=["licence"],
     )
     speciality: str | None = Field(
-        default=None, max_length=100, description="Code ou nom de spécialité (ex. GL)."
+        default=None, max_length=100, description="Code ou nom de spécialité (ex. GLSI)."
     )
     on_date: date | None = Field(
         default=None, description="Date de référence (défaut : aujourd'hui à Tunis)."
@@ -180,7 +180,7 @@ class ExplorePathsInput(BaseModel):
 
     programme_id: uuid.UUID | None = Field(default=None, description="Formation de départ.")
     programme_code: str | None = Field(
-        default=None, max_length=32, description="Ou son code officiel (ex. IIT-PREPA)."
+        default=None, max_length=32, description="Ou son code officiel (ex. PREPA)."
     )
     speciality_id: uuid.UUID | None = Field(
         default=None,

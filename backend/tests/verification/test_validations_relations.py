@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 
+from app.models import Curriculum
 from app.tools.catalogue_tools import GetFeesInput, get_fees
 from tests.api.conftest import World
 from tests.conftest import shared_app
@@ -103,7 +104,7 @@ async def test_types_et_bornes(api, world: World):
     body = {
         "institution_id": str(w.iit),
         "code": "LIC-X",
-        "name_fr": "Licence (fictive)",
+        "name_fr": "Licence de test",
         "programme_type": SECRET,
         "duration_years": 12,
     }
@@ -204,7 +205,7 @@ async def test_specialite_d_une_autre_formation(api, world: World, db_session):
     other = Programme(
         institution_id=w.iit,
         code=f"AUT-{w.tag}",
-        name_fr="Autre formation (fictive)",
+        name_fr="Autre formation",
         programme_type="licence",
         duration_years=3,
         **w._published(),
@@ -230,7 +231,7 @@ async def test_specialite_d_une_autre_formation(api, world: World, db_session):
             "programme_id": str(w.programme),
             "speciality_id": str(spec.id),
             "academic_year": "2027-2028",
-            "summary_fr": "Conditions (fictives).",
+            "summary_fr": "Conditions de test.",
         },
         headers=w.h_lead_a(),
     )
@@ -256,7 +257,7 @@ async def test_specialite_d_une_autre_formation(api, world: World, db_session):
             "target_programme_id": str(other.id),
             "target_entry_level": 1,
             "access_mode": "application",
-            "conditions_summary_fr": "Sur dossier (fictif).",
+            "conditions_summary_fr": "Sur dossier.",
         },
         headers=w.h_lead_a(),
     )
@@ -271,7 +272,7 @@ async def test_code_en_double_conflit(api, world: World):
     body = {
         "institution_id": str(w.iit),
         "code": w.programme_code,
-        "name_fr": "Doublon (fictif)",
+        "name_fr": "Doublon",
         "programme_type": "licence",
         "duration_years": 3,
     }
@@ -404,3 +405,31 @@ async def test_academic_year_required_api_et_outil(api, world: World, db_session
     assert out.ok is False
     assert out.code == "ACADEMIC_YEAR_REQUIRED"
     assert out.details == {"available_academic_years": ["2026-2027"]}
+
+
+# --- Fin de validité -------------------------------------------------------------------------
+
+
+async def test_condition_et_cursus_expires_invisibles(api, world: World, db_session):
+    """Publiés puis expirés : officiels jusqu'à la veille de `valid_to`, plus rien ensuite."""
+    w = world
+    end = "2026-09-01"
+    condition = await w.condition("2026-2027", "published", valid_to=end)
+    curriculum = Curriculum(
+        programme_id=w.programme,
+        version_label="v2022",
+        academic_year="2026-2027",
+        **w.publication("published", valid_to=end),
+    )
+    db_session.add(curriculum)
+    await w.commit()
+    base = f"/catalogue/programmes/{w.programme}"
+    for day, visible in (("2026-08-31", True), (end, False), (D, False)):
+        r = await api.get(
+            f"{base}/admission-conditions", params={"academic_year": "2026-2027", "date": day}
+        )
+        assert r.status_code == 200, r.text
+        assert [c["id"] for c in r.json()["conditions"]] == [str(condition.id)] * visible, day
+        r = await api.get(f"{base}/curricula", params={"date": day})
+        assert r.status_code == 200, r.text
+        assert [c["id"] for c in r.json()["items"]] == [str(curriculum.id)] * visible, day

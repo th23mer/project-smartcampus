@@ -1,20 +1,13 @@
-"""Doublures déterministes de la chaîne d'indexation, **réservées aux tests**.
+"""Doublures de test de la chaîne d'indexation : extraction, découpage, embedding.
 
-Jamais importables par `app/` ou `scripts/` : sans modèle réel, l'application attend.
+Elles ne servent qu'aux tests : l'application n'en contient aucune et attend un vrai modèle.
+Elles respectent les contrats de `app/rag/pipeline.py` :
 
-Ils respectent les contrats de `app/rag/pipeline.py` sans aucun modèle ni dépendance :
-
-- `FakeTextExtractor` : décode le fichier comme du texte UTF-8 ; le caractère `\\f` (saut de
-  page) sépare les pages. Il ne sait **pas** lire un vrai PDF/DOCX : les documents de test sont
-  des fichiers texte synthétiques (`tests/rag/fixtures/`) déclarés avec un type MIME officiel ;
-- `FakeChunker` : un passage par paragraphe (lignes séparées par une ligne vide) ; une ligne
-  `# Titre` / `## Sous-titre` donne la section (`Titre > Sous-titre`) des paragraphes suivants ;
-- `FakeEmbedder` : « sac de mots haché » : chaque mot (minuscules, sans accents) incrémente
-  une coordonnée choisie par SHA-256, puis le vecteur est normalisé (norme L2 = 1). Deux textes
-  qui partagent des mots sont proches en cosinus : suffisant pour vérifier le filtrage, sans
-  prétendre à une quelconque qualité sémantique.
-
-Les implémentations réelles sont livrées par SA-44 / SA-45.
+- `Utf8TextExtractor` lit du texte UTF-8, pages séparées par `\\f`. Il ne lit **pas** un vrai
+  PDF/DOCX : les tests déposent du texte sous un type MIME officiel ;
+- `ParagraphChunker` fait un passage par paragraphe ; les titres `#` donnent la section ;
+- `WordHashEmbedder` hache les mots : deux textes qui partagent des mots sont proches. Cela
+  suffit pour vérifier le filtrage et ne mesure **aucune** qualité sémantique.
 """
 
 from __future__ import annotations
@@ -41,26 +34,25 @@ _PARAGRAPH_BREAK = re.compile(r"\n[ \t]*\n")
 
 
 def _words(text: str) -> list[str]:
-    """Mots en minuscules, sans accents (é → e), pour le faux embedder."""
+    """Mots en minuscules, sans accents (é → e), pour `WordHashEmbedder`."""
     flat = unicodedata.normalize("NFKD", text.lower())
     flat = "".join(c for c in flat if not unicodedata.combining(c))
     return _WORD.findall(flat)
 
 
-class FakeTextExtractor:
-    """Extracteur factice : fichier texte UTF-8, pages séparées par `\\f`."""
+class Utf8TextExtractor:
+    """Fichier texte UTF-8, pages séparées par `\\f`."""
 
-    extractor_version = "fake-extractor-v1"
+    extractor_version = "test-utf8-extractor-v1"
 
     def extract(self, data: bytes, mime_type: str) -> ExtractedDocument:
         if mime_type not in enums.DOCUMENT_MIME_TYPE:
             raise UnsupportedMimeTypeError(f"Type de fichier non pris en charge : {mime_type}.")
         try:
-            raw = data.decode("utf-8")
+            raw = data.decode("utf-8").replace("\r\n", "\n")  # copie de travail Windows
         except UnicodeDecodeError as exc:
-            raise PipelineContractError("Fichier illisible par l'extracteur factice.") from exc
-        raw = unicodedata.normalize("NFC", raw.replace("\r\n", "\n"))
-        parts = raw.split("\f")
+            raise PipelineContractError("Fichier illisible : texte UTF-8 attendu.") from exc
+        parts = unicodedata.normalize("NFC", raw).split("\f")
         text_parts: list[str] = []
         pages: list[PageSpan] = []
         offset = 0
@@ -75,14 +67,13 @@ class FakeTextExtractor:
             text="".join(text_parts),
             mime_type=mime_type,
             pages=tuple(pages) if len(parts) > 1 else (),
-            metadata={"method": "fake-utf8", "page_count": len(parts)},
         )
 
 
-class FakeChunker:
-    """Découpage factice : un passage par paragraphe, section donnée par les titres `#`."""
+class ParagraphChunker:
+    """Un passage par paragraphe, section donnée par les titres `#`."""
 
-    chunker_version = "fake-chunker-v1"
+    chunker_version = "test-paragraph-chunker-v1"
 
     def chunk(self, doc: ExtractedDocument) -> list[ChunkDraft]:
         chunks: list[ChunkDraft] = []
@@ -118,10 +109,10 @@ class FakeChunker:
         return chunks
 
 
-class FakeEmbedder:
-    """Embedder factice : sac de mots haché (SHA-256), vecteurs normalisés."""
+class WordHashEmbedder:
+    """Sac de mots haché (SHA-256), vecteurs normalisés."""
 
-    model_name = "fake-hash-embedder"
+    model_name = "test-word-hash-embedder"
     model_revision = "v1"
     max_input_tokens = 512
 
@@ -134,18 +125,18 @@ class FakeEmbedder:
             digest = hashlib.sha256(word.encode()).digest()
             vector[int.from_bytes(digest[:4], "big") % self.dimension] += 1.0
         norm = math.sqrt(sum(x * x for x in vector))
-        if norm == 0:  # texte sans mot : vecteur unitaire fixe (jamais de NaN)
-            vector[0], norm = 1.0, 1.0
+        if norm == 0:  # texte sans aucun mot : vecteur unitaire arbitraire
+            vector[0] = norm = 1.0
         return [x / norm for x in vector]
 
     def embed(self, texts: Sequence[str], *, is_query: bool = False) -> list[list[float]]:
         return [self._vector(t) for t in texts]
 
 
-def fake_components(dimension: int = 64) -> RagComponents:
+def double_components(dimension: int = 64) -> RagComponents:
     """Les trois doublures, sous la forme attendue par le worker."""
     return RagComponents(
-        extractor=FakeTextExtractor(),
-        chunker=FakeChunker(),
-        embedder=FakeEmbedder(dimension=dimension),
+        extractor=Utf8TextExtractor(),
+        chunker=ParagraphChunker(),
+        embedder=WordHashEmbedder(dimension=dimension),
     )

@@ -17,6 +17,7 @@ from app.agents.tools_registry import REGISTRY, execute_tool
 from app.core.security import CurrentUser, Role
 from tests.agents.test_agent_graph import FakeLLM, make_ctx, text_msg, tool_msg, turn
 from tests.api.conftest import World, headers
+from tests.api.test_preregistrations import put_profile
 
 pytestmark = pytest.mark.db
 
@@ -148,6 +149,58 @@ async def test_effet_au_message_suivant(
     third = FakeLLM(text_msg("ok"))
     await turn(make_ctx(third, session=db_session), "Quels sont les frais ?")
     assert "get_fees" in shown(third)
+
+
+ORIENTATION_ARGS = {
+    "domain_keywords": ["informatique"],
+    "goal": "Un métier",
+    "academic_year": "2026-2027",
+}
+
+
+@pytest.mark.parametrize(
+    "name", ["search_catalogue", "get_admission_conditions", "check_eligibility"]
+)
+async def test_outil_coupe_coupe_aussi_l_orientation(
+    api: httpx.AsyncClient, world: World, db_session: AsyncSession, name: str
+) -> None:
+    assert (await switch(api, world, name, False)).status_code == 200
+    tools = {t["name"]: t for t in (await overview(api, world))["tools"]}
+    orientation = tools["recommend_orientation"]
+    assert orientation["is_enabled"] and not orientation["is_effective"]
+    assert tools["get_fees"]["is_effective"]
+    user = CurrentUser(id=world.candidate, roles=frozenset({Role.CANDIDATE}))
+    llm = FakeLLM(text_msg("ok"))
+    ctx = make_ctx(llm, session=db_session, user=user)
+    await turn(ctx, "Quelle formation me conseillez-vous ?")
+    shown = {t["function"]["name"] for t in llm.requests[0]["tools"]}
+    assert "get_fees" in shown and not shown & {name, "recommend_orientation"}
+    out = await execute_tool("recommend_orientation", ORIENTATION_ARGS, ctx.caller)
+    assert out.error_code == "TOOL_DISABLED"
+
+
+async def test_tarifs_coupes_orientation_sans_montant(
+    api: httpx.AsyncClient, world: World, db_session: AsyncSession
+) -> None:
+    await world.condition("2026-2027")
+    fee = await world.fee("2026-2027")
+    await world.commit()
+    await put_profile(api, world.h_candidate(), interests=["informatique"], goals="Un métier")
+    assert (await switch(api, world, "get_fees", False)).status_code == 200
+    user = CurrentUser(id=world.candidate, roles=frozenset({Role.CANDIDATE}))
+    ctx = make_ctx(session=db_session, user=user).caller
+    out = await execute_tool("recommend_orientation", ORIENTATION_ARGS, ctx)
+    [item] = out.result["data"]["recommendations"]
+    assert item["fees"] == [] and "désactivée" in item["fees_notice"]
+    sent = out.for_llm()
+    assert "6800" not in sent and str(fee.id) not in sent and "Tarif officiel non" not in sent
+    # L'API du candidat n'est pas l'agent : elle garde les tarifs.
+    r = await api.get(
+        "/orientation/recommendations",
+        params={"academic_year": "2026-2027"},
+        headers=world.h_candidate(),
+    )
+    assert r.json()["recommendations"][0]["fees"]["published"] is True
 
 
 async def test_source_desactivee_coupe_tous_ses_outils(

@@ -11,7 +11,10 @@ from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services import candidate_profile as profiles
+from app.services.preregistrations import bac_profile
 from tests.api.conftest import World, headers
 
 pytestmark = pytest.mark.db
@@ -97,6 +100,40 @@ async def test_profil_cree_puis_remplace(world: World, api: httpx.AsyncClient) -
     assert types == ["bac", "university_year"]  # remplacement, pas de doublon
     r = await api.get("/candidates/me/profile", headers=h)
     assert r.json()["candidate_type"] == "transfer"
+
+
+async def test_profil_diplome_du_superieur(world: World, api: httpx.AsyncClient) -> None:
+    h = world.h_candidate()
+    assert (await put_profile(api, h))["higher_diploma"] is None
+    for kind in ("licence", "preparatory_cycle", "other_higher_education"):
+        diploma = {"diploma": kind, "label": "Licence fictive", "year": 2025}
+        body = await put_profile(api, h, higher_diploma=diploma)
+        assert body["higher_diploma"] == diploma
+        types = [r["record_type"] for r in body["academic_records"]]
+        assert types.count("other_diploma") == 1  # remplacé, pas ajouté
+    # « aucun » est une réponse : elle est gardée, sans relevé inventé.
+    body = await put_profile(api, h, higher_diploma={"diploma": "none"})
+    assert body["higher_diploma"] == {"diploma": "none", "label": None, "year": None}
+    assert [r["record_type"] for r in body["academic_records"]] == ["bac"]
+    r = await api.get("/candidates/me/profile", headers=h)
+    assert r.json()["higher_diploma"]["diploma"] == "none"
+    for bad in ({"diploma": "licence"}, {"diploma": "none", "year": 2025}, {"diploma": "bts"}):
+        r = await api.put(
+            "/candidates/me/profile", json={**FULL_PROFILE, "higher_diploma": bad}, headers=h
+        )
+        assert r.status_code == 422, bad
+
+
+async def test_diplome_du_superieur_dans_le_calcul_d_eligibilite(
+    world: World, api: httpx.AsyncClient, db_session: AsyncSession
+) -> None:
+    await put_profile(
+        api,
+        world.h_candidate(),
+        higher_diploma={"diploma": "licence", "label": "Licence fictive", "year": 2025},
+    )
+    profile = await profiles.load(db_session, world.candidate)
+    assert bac_profile(profile, 1).highest_diploma == "licence"
 
 
 async def test_profil_refuse_au_staff_et_valide_les_cles(

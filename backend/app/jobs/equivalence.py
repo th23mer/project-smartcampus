@@ -2,15 +2,18 @@
 
 Chaque tâche se fait en deux temps, comme l'indexation : `prepare_*` (lecture du fichier, LLM,
 embeddings) **hors transaction**, puis une fonction d'écriture que le worker exécute dans une
-transaction courte avec la fin du job. Sans LLM ou sans embedder, `ModelUnavailableError` remet
-le job en file : aucun résultat de remplacement n'est écrit.
+transaction courte avec la fin du job. Sans LLM configuré ou sans embedder,
+`ModelUnavailableError` remet le job en file : aucun résultat de remplacement n'est écrit. Un LLM
+qui échoue pendant une justification ne bloque pas la comparaison : le calcul est enregistré et la
+justification reste vide.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -46,10 +49,14 @@ from app.services.equivalences.queue import (
     EXTRACTION,
     JOB_TYPE,
     LLM_UNREACHABLE,
+    LlmOutputError,
+    LlmTimeoutError,
     ModelUnavailableError,
     missing_model,
 )
 from app.services.preregistrations import now_utc
+
+logger = logging.getLogger("app.jobs.equivalence")
 
 #: (statut final du job, résultat enregistré sur le job).
 JobResult = tuple[str, dict[str, Any]]
@@ -69,6 +76,10 @@ class EquivalenceContext:
     embedder: Embedder | None
 
 
+class StaleAnalysisError(Exception):
+    """La demande a changé pendant le calcul : nouvel essai avec les lignes à jour."""
+
+
 def _skip(reason: str) -> Writer:
     async def write(_: AsyncSession) -> JobResult:
         return "skipped", {"reason": reason}
@@ -77,10 +88,10 @@ def _skip(reason: str) -> Writer:
 
 
 def _model_error(exc: AppError) -> Exception:
-    """Serveur injoignable ou muet → attendre ; requête refusée ou réponse vide → erreur."""
-    if exc.code == ErrorCode.LLM_TIMEOUT:
-        return ModelUnavailableError(LLM_UNREACHABLE)
+    """Serveur injoignable → attendre ; délai dépassé, requête refusée ou réponse vide → erreur."""
     cause = exc.__context__
+    if exc.code == ErrorCode.LLM_TIMEOUT and not isinstance(cause, httpx.ConnectTimeout):
+        return LlmTimeoutError()
     if isinstance(cause, httpx.HTTPStatusError):
         refused = cause.response.status_code in REFUSED_STATUSES
         return exc if refused else ModelUnavailableError(LLM_UNREACHABLE)
@@ -117,16 +128,20 @@ async def _prepare_extraction(ctx: EquivalenceContext, document_id: uuid.UUID) -
     if document is None:
         return _skip("document_deleted")
     data = await ctx.storage.get(document.storage_path)
-    pages = await asyncio.to_thread(pdf_pages, data, ctx.settings.equivalence.pdf_max_pages)
+    pages, unread = await asyncio.to_thread(pdf_pages, data, ctx.settings.equivalence.pdf_max_pages)
     result = await extraction.extract_subjects(
-        ctx.settings, ctx.http, pages, DOCUMENT_LABELS[document.attachment_type]
+        ctx.settings,
+        ctx.http,
+        pages,
+        DOCUMENT_LABELS[document.attachment_type],
+        spans_pages=document.attachment_type == "syllabus",
     )
 
     async def write(session: AsyncSession) -> JobResult:
         row = await session.get(CandidateAttachment, document_id, with_for_update=True)
         if row is None:
             return "skipped", {"reason": "document_deleted"}
-        row.extraction = result.to_json()
+        row.extraction = {**result.to_json(), "unread_pages": unread}
         row.extraction_error = None
         row.extraction_model = result.model
         row.extraction_prompt_version = extraction.PROMPT_VERSION
@@ -135,6 +150,7 @@ async def _prepare_extraction(ctx: EquivalenceContext, document_id: uuid.UUID) -
             "task": EXTRACTION,
             "subjects": len(result.subjects),
             "rejected": len(result.rejected),
+            "unread_pages": len(unread),
         }
 
     return write
@@ -155,6 +171,43 @@ def _origin(item: EquivalenceItem) -> SubjectFacts:
     )
 
 
+async def _items(session: AsyncSession, request_id: uuid.UUID) -> list[EquivalenceItem]:
+    return list(
+        await session.scalars(
+            select(EquivalenceItem)
+            .where(EquivalenceItem.equivalence_request_id == request_id)
+            .order_by(EquivalenceItem.position, EquivalenceItem.id)
+        )
+    )
+
+
+def _state(items: Sequence[EquivalenceItem]) -> set[tuple[Any, ...]]:
+    """Lignes et décisions prises en compte par le calcul."""
+    return {(i.id, i.decision, i.final_target_subject_id, i.final_credits) for i in items}
+
+
+async def _rationales(
+    ctx: EquivalenceContext, result: ComparisonResult
+) -> dict[uuid.UUID, str | None]:
+    """Justifications par ligne ; un échec du LLM laisse la ligne sans texte."""
+    texts: dict[uuid.UUID, str | None] = {}
+    for line in result.lines:
+        if line.target is None:
+            continue
+        try:
+            texts[line.origin.id] = await rationale.write_rationale(ctx.settings, ctx.http, line)
+        except LlmOutputError as exc:
+            logger.warning("Justification écartée : %s", exc)
+        except AppError as exc:
+            if exc.code not in (ErrorCode.LLM_UNAVAILABLE, ErrorCode.LLM_TIMEOUT):
+                raise
+            error = _model_error(exc)
+            logger.warning("Justification impossible : %s", error)
+            if isinstance(error, ModelUnavailableError | LlmTimeoutError):
+                break  # serveur absent ou trop lent : inutile d'insister pour chaque ligne
+    return texts
+
+
 async def _embed(embedder: Embedder, texts: Sequence[str]) -> dict[str, list[float]]:
     vectors = await asyncio.to_thread(embedder.embed, texts)
     check_embeddings(texts, vectors, dimension=embedder.dimension, normalized=False)
@@ -170,46 +223,36 @@ async def _prepare_comparison(
             return _skip("request_not_waiting")
         if ctx.embedder is None:
             raise ModelUnavailableError(EMBEDDER_MISSING)
-        items = await session.scalars(
-            select(EquivalenceItem)
-            .where(EquivalenceItem.equivalence_request_id == request_id)
-            .order_by(EquivalenceItem.position, EquivalenceItem.id)
-        )
-        origins = [_origin(item) for item in items]
+        items = await _items(session, request_id)
+        # Lignes déjà décidées : une ligne refusée sort du calcul, une ligne accordée y est fixée.
+        origins = [_origin(item) for item in items if item.decision == "proposed"]
+        granted = {
+            item.final_target_subject_id: item.final_credits or Decimal(0)
+            for item in items
+            if item.final_target_subject_id is not None
+        }
+        state = _state(items)
         targets = await official_subjects(
             session, request.target_curriculum_id, request.target_level
         )
     embedder = ctx.embedder
     vectors = await _embed(embedder, texts_to_embed(origins, targets))
-    result = compare(origins, targets, vectors, ctx.settings.equivalence)
-
-    rationales: dict[uuid.UUID, str | None] = {}
+    result = compare(origins, targets, vectors, ctx.settings.equivalence, granted)
+    rationales = await _rationales(ctx, result)
     model = ctx.settings.llm_model
-    for line in result.lines:
-        if line.target is not None:
-            text, answer = await rationale.write_rationale(ctx.settings, ctx.http, line)
-            rationales[line.origin.id] = text
-            model = answer.model or model
     assert model is not None  # LLM configuré, vérifié dans prepare()
-    content = report_content(result, ctx.settings.equivalence)
+    content = report_content(result, ctx.settings.equivalence, rationales)
 
     async def write(session: AsyncSession) -> JobResult:
         locked = await session.get(EquivalenceRequest, request_id, with_for_update=True)
         if locked is None or locked.status != "analysis_in_progress":
             return "skipped", {"reason": "request_not_waiting"}
-        rows = {
-            row.id: row
-            for row in await session.scalars(
-                select(EquivalenceItem).where(
-                    EquivalenceItem.equivalence_request_id == request_id,
-                    EquivalenceItem.decision == "proposed",
-                )
-            )
-        }
+        current = await _items(session, request_id)
+        if _state(current) != state:
+            raise StaleAnalysisError("Lignes modifiées pendant l'analyse : calcul à refaire.")
+        rows = {row.id: row for row in current}
         for line in result.lines:
-            row = rows.get(line.origin.id)
-            if row is None:  # déjà décidée par un responsable : on n'y touche pas
-                continue
+            row = rows[line.origin.id]
             row.ai_target_subject_id = line.target.id if line.target else None
             row.ai_verdict = line.verdict
             row.ai_confidence = line.score
@@ -250,8 +293,12 @@ async def _prepare_comparison(
     return write
 
 
-def report_content(result: ComparisonResult, config: EquivalenceSettings) -> dict[str, Any]:
-    """Contenu figé du rapport : résultat, détail du calcul et réglages utilisés."""
+def report_content(
+    result: ComparisonResult,
+    config: EquivalenceSettings,
+    rationales: Mapping[uuid.UUID, str | None],
+) -> dict[str, Any]:
+    """Contenu figé du rapport : résultat, justifications, détail du calcul et réglages utilisés."""
 
     def official(subject: SubjectFacts) -> dict[str, Any]:
         return {
@@ -262,6 +309,7 @@ def report_content(result: ComparisonResult, config: EquivalenceSettings) -> dic
         }
 
     return {
+        "rate_reason": result.rate_reason,
         "total_credits": str(result.total_credits),
         "covered_credits": str(result.covered_credits),
         "missing_subjects": [official(s) for s in result.missing_subjects],
@@ -273,6 +321,7 @@ def report_content(result: ComparisonResult, config: EquivalenceSettings) -> dic
                 "target": official(line.target) if line.target else None,
                 "score": line.score,
                 "verdict": line.verdict,
+                "rationale": rationales.get(line.origin.id),
                 **line.criteria_json(),
             }
             for line in result.lines

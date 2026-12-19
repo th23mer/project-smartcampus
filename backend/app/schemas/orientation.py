@@ -25,7 +25,15 @@ Origin = Literal["profile", "conversation"]
 class MissingInformation(BaseModel):
     """Information absente : le code choisit la question, jamais une valeur par défaut."""
 
-    field: Literal["diploma", "bac_average", "education_level", "domain", "goal", "academic_year"]
+    field: Literal[
+        "diploma",
+        "bac_average",
+        "education_level",
+        "higher_diploma",
+        "domain",
+        "goal",
+        "academic_year",
+    ]
     question: str
     provide_via: Literal["profile", "answer"] = Field(
         description="`profile` : à enregistrer dans le dossier ; `answer` : simple réponse."
@@ -87,7 +95,10 @@ class ProgrammeAssessment(BaseModel):
     entry_level: int
     applicant_category: str
     compatibility_level: Literal["high", "medium"] = Field(
-        description="high : tous les critères publiés satisfaits ; medium : certains à vérifier."
+        description=(
+            "high : tous les critères comparés par le code sont satisfaits ; medium : certains à "
+            "vérifier. Le texte officiel de la condition est dans `reasons`."
+        )
     )
     reasons: list[str]
     criteria: list[OrientationCriterion]

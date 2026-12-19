@@ -55,9 +55,13 @@ checkpointer Postgres (`thread_id` = conversation, tables de la migration `0008`
 - Formations, conditions, tarifs, éligibilité et passerelles passent par les outils du registre, qui
   ne lisent que le **publié et valide**. Les tarifs ne passent jamais par le RAG. Rien de publié :
   `published = false` et une consigne (`prompts/catalogue/`), jamais d'estimation.
+- Résultat trop long pour le LLM (`tool_results.py`) : des éléments **entiers** sont retirés en fin
+  de liste (`not_shown_count`) et les cartes sources ne citent que ce qu'il a reçu.
 - `recommend_orientation` (candidat connecté) appelle `app/services/orientation.py`, comme
   `GET /orientation/recommendations`. Diplôme, notes et années d'études viennent **du dossier** ; le
   LLM ne transmet que le domaine, l'objectif et l'année cités dans la conversation.
+- Études supérieures sans diplôme renseigné (`higher_diploma` du profil, « aucun » compris) : la
+  question est posée avant toute recommandation.
 - Information manquante : le code renvoie la question (`prompts/orientation/questions/`) et aucune
   recommandation. Résultat indicatif, non enregistré.
 
@@ -68,6 +72,8 @@ checkpointer Postgres (`thread_id` = conversation, tables de la migration `0008`
 - Tables `agent_tool_config` (aucune ligne = actif) et `agent_tool_config_history` (append-only).
 - L'état est relu à chaque étape : il vaut dès le message suivant, pour la liste montrée au LLM
   **et** pour l'exécution (`TOOL_DISABLED`). Désactiver une source coupe tous ses outils.
+- `ToolDef.depends_on` : un outil est coupé avec ceux dont il réutilise les données
+  (`recommend_orientation`). `get_fees` coupé : l'orientation reste, sans aucun tarif, et le dit.
 - `official_documents` est déclarée mais **indisponible** tant qu'aucun outil ne la lit (SA-53).
 
 ## Pour les propriétaires des scénarios (Yosr SA-75/76 et SA-78–80, Mariem SA-70–72)

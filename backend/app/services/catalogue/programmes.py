@@ -16,6 +16,7 @@ Aucune règle n'est confiée à un LLM : tout est du code déterministe.
 from __future__ import annotations
 
 import math
+import re
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -99,9 +100,33 @@ def _like_pattern(token: str) -> str:
     return f"%{escaped}%"
 
 
+#: Jusqu'à cette longueur, un mot (« ia », « gl ») doit être un mot entier du texte.
+SHORT_TOKEN_CHARS = 3
+#: Mots-outils sans valeur de recherche : « licence en informatique » ne doit pas exiger « en ».
+_STOP_WORDS = frozenset(fold("à au aux de des du en et la le les ou par sur un une في من").split())
+
+
+def _contains(column: Any, token: str) -> ColumnElement[bool]:
+    if len(token) <= SHORT_TOKEN_CHARS:
+        word = re.escape(token)
+        return folded(column).op("~")(f"(^|[^[:alnum:]]){word}($|[^[:alnum:]])")
+    return folded(column).like(_like_pattern(token), escape="\\")
+
+
 def _matches(columns: Iterable[Any], token: str) -> ColumnElement[bool]:
-    pattern = _like_pattern(token)
-    return or_(*(folded(c).like(pattern, escape="\\") for c in columns))
+    return or_(*(_contains(c, token) for c in columns))
+
+
+def text_matches(text: str, token: str) -> bool:
+    """Équivalent Python de `_matches` sur un texte déjà replié."""
+    if len(token) <= SHORT_TOKEN_CHARS:
+        return re.search(rf"(?<![^\W_]){re.escape(token)}(?![^\W_])", text) is not None
+    return token in text
+
+
+def significant(tokens: list[str]) -> list[str]:
+    """Mots de recherche sans les mots-outils (tous gardés s'il n'y a rien d'autre)."""
+    return [t for t in tokens if t not in _STOP_WORDS] or tokens
 
 
 def tokens_of(query: str | None, *, max_tokens: int = 8) -> list[str]:
@@ -332,7 +357,7 @@ def _keyword_clause(d: date, tokens: list[str]) -> ColumnElement[bool]:
                 _matches(_PROGRAMME_TEXT, tok),
                 _official_speciality_of(d, _matches(_SPECIALITY_TEXT, tok)),
             )
-            for tok in tokens
+            for tok in significant(tokens)
         )
     )
 
@@ -358,7 +383,7 @@ def _programme_order(sort: str, tokens: list[str]) -> list[Any]:
         phrase = " ".join(tokens)
         rank = case(
             (name_key.like(_like_pattern(phrase)[1:], escape="\\"), 0),
-            (name_key.like(_like_pattern(phrase), escape="\\"), 1),
+            (_contains(Programme.name_fr, phrase), 1),
             else_=2,
         )
         return [rank, name_key, Programme.code]
@@ -515,7 +540,9 @@ async def list_specialities(
     inst_clause = _institution_clause(institution, Institution)
     if inst_clause is not None:
         where.append(inst_clause)
-    where.extend(_matches((*_SPECIALITY_TEXT, Programme.name_fr), tok) for tok in tokens_of(q))
+    where.extend(
+        _matches((*_SPECIALITY_TEXT, Programme.name_fr), tok) for tok in significant(tokens_of(q))
+    )
     base = (
         select(Speciality, Programme, Institution.code)
         .join(Programme, Programme.id == Speciality.programme_id)
@@ -722,7 +749,7 @@ async def staff_list(
         for c in ("code", "name_fr", "name_ar", "version_label", "conditions_summary_fr")
         if hasattr(model, c)
     ]
-    where.extend(_matches(text_cols, tok) for tok in tokens_of(q))
+    where.extend(_matches(text_cols, tok) for tok in significant(tokens_of(q)))
     stmt = select(model).where(*where)
     total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     sort = sort or "-updated_at"

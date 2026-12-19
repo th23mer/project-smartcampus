@@ -172,7 +172,7 @@ async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
         if outcome.error_code in _CALL_ERRORS:
             errors += 1
         if outcome.ok:
-            citations = merge_citations(citations, collect_citations(outcome.result))
+            citations = merge_citations(citations, collect_citations(outcome.shown_result()))
         button = _follow_up_button(outcome, ctx.caller)
         if button and all(a["id"] != button["id"] for a in pending):
             pending.append(button)

@@ -165,6 +165,8 @@ async def test_bachelier_recommande_avec_raisons_criteres_et_tarif(
     assert fee["annual_total"] == {"amount": "6800.000", "currency": "TND"}
     assert fee["source"]["entity_type"] == "fee_schedule"
     assert any("informatique" in r for r in item["reasons"])
+    # Le texte officiel de la condition accompagne les critères calculés.
+    assert any("Bac scientifique avec 12 de moyenne (fictif)." in r for r in item["reasons"])
 
 
 async def test_note_absente_a_verifier(api: httpx.AsyncClient, ready: World) -> None:
@@ -293,9 +295,15 @@ async def test_condition_propre_a_une_specialite(api: httpx.AsyncClient, world: 
 # --- Niveau d'entrée déduit du dossier -----------------------------------------------------------
 
 
-def transfer_profile(years: int, average: str = "13") -> dict[str, Any]:
+LICENCE = {"diploma": "licence", "label": "Licence fictive", "year": 2025}
+
+
+def transfer_profile(
+    years: int, average: str = "13", diploma: dict[str, Any] | None = None
+) -> dict[str, Any]:
     return {
         "candidate_type": "transfer",
+        "higher_diploma": diploma or {"diploma": "none"},
         "interests": ["informatique"],
         "goals": "Un métier",
         "university_years": [
@@ -340,18 +348,46 @@ async def test_annee_verifiee_et_declaree_comptee_une_fois(
     assert (await ask(api, ready))["situation"]["higher_education_years"] == 1
 
 
-async def test_diplome_du_superieur_non_etabli_reste_inconnu(
+async def test_diplome_du_superieur_inconnu_est_demande(
     api: httpx.AsyncClient, ready: World
 ) -> None:
     """Après trois années d'études, le bac seul ne prouve pas l'absence de licence."""
     await higher_condition(ready, 1, diploma="licence")
     await ready.commit()
-    await put_profile(api, ready.h_candidate(), **transfer_profile(3))
+    profile = transfer_profile(3) | {"higher_diploma": None}
+    await put_profile(api, ready.h_candidate(), **profile)
     body = await ask(api, ready)
+    assert body["status"] == "incomplete" and body["recommendations"] == []
+    assert [(m["field"], m["provide_via"]) for m in body["missing"]] == [
+        ("higher_diploma", "profile")
+    ]
+    assert "aucun" in body["next_question"]
     assert body["situation"]["highest_diploma"] is None
-    [item] = body["recommendations"]
-    diploma = next(c for c in item["criteria"] if c["criterion"] == "required_diploma")
-    assert diploma["assessment"] == "unknown" and item["compatibility_level"] == "medium"
+
+
+@pytest.mark.parametrize(
+    ("diploma", "highest", "assessment"),
+    [(LICENCE, "licence", "met"), (None, "baccalaureate", "not_met")],
+)
+async def test_diplome_du_superieur_declare_compare(
+    api: httpx.AsyncClient,
+    ready: World,
+    diploma: dict[str, Any] | None,
+    highest: str,
+    assessment: str,
+) -> None:
+    await higher_condition(ready, 1, diploma="licence")
+    await ready.commit()
+    await put_profile(api, ready.h_candidate(), **transfer_profile(3, diploma=diploma))
+    body = await ask(api, ready)
+    assert body["situation"]["highest_diploma"] == highest
+    if assessment == "met":
+        [item] = body["recommendations"]
+        criterion = next(c for c in item["criteria"] if c["criterion"] == "required_diploma")
+        assert criterion["assessment"] == "met"
+    else:
+        assert body["recommendations"] == []
+        assert "ne satisfait pas" in body["set_aside"][0]["reasons"][0]
 
 
 # --- Outil de l'agent ----------------------------------------------------------------------------
@@ -370,6 +406,7 @@ async def test_outil_mots_cles_de_la_conversation(
     assert out.ok and data["status"] == "ready"
     assert data["recommendations"][0]["programme_code"] == ready.programme_code
     assert data["recommendations"][0]["fees"][0]["annual_total"] == "6800.000 TND"
+    assert any("Bac scientifique" in r for r in data["recommendations"][0]["reasons"])
     # Le dossier ne vient jamais du LLM : une note dans les arguments est refusée.
     forged = await execute_tool("recommend_orientation", args | {"bac_average": "19"}, ctx)
     assert forged.error_code == "INVALID_ARGUMENTS"
@@ -401,6 +438,25 @@ async def test_outil_tient_dans_le_message_du_llm(
     assert len(data["recommendations"]) + data["not_shown_count"] == 4
 
 
+async def test_une_seule_formation_trop_longue_reste_presentee(
+    api: httpx.AsyncClient, ready: World, db_session: AsyncSession
+) -> None:
+    """Ses débouchés sont retirés en entier, le reste (raisons, tarif) est gardé."""
+    await db_session.execute(
+        update(Programme)
+        .where(Programme.id == ready.programme)
+        .values(career_outcomes_fr="Débouché fictif. " * 400)
+    )
+    await ready.commit()
+    ctx = make_ctx(session=db_session, user=candidate(ready)).caller
+    out = await execute_tool("recommend_orientation", {"academic_year": YEAR}, ctx)
+    sent = out.for_llm()
+    [item] = json.loads(sent)["data"]["recommendations"]
+    assert len(sent) <= MAX_RESULT_CHARS
+    assert item["career_outcomes"] is None and item["career_outcomes_not_shown"] is True
+    assert item["reasons"] and item["fees"]
+
+
 async def test_boutons_proposes_par_le_code(
     api: httpx.AsyncClient, world: World, db_session: AsyncSession
 ) -> None:
@@ -422,9 +478,14 @@ async def test_outils_frais_et_conditions_non_publies(
 ) -> None:
     ctx = make_ctx(session=db_session).caller
     target = {"programme_code": world.programme_code}
-    for tool in ("get_fees", "get_admission_conditions"):
+    profile = {"profile": {"applicant_category": "new_bachelor", "entry_level": 1}}
+    for tool, extra in (
+        ("get_fees", {}),
+        ("get_admission_conditions", {}),
+        ("check_eligibility", profile),
+    ):
         # Aucune année publiée : demander l'année n'aurait pas de sens.
-        out = await execute_tool(tool, target, ctx)
+        out = await execute_tool(tool, target | extra, ctx)
         assert out.error_code == "NOT_FOUND"
         assert out.result["details"]["reason"] == "not_published"
     await world.fee("2025-2026")
@@ -433,6 +494,8 @@ async def test_outils_frais_et_conditions_non_publies(
     assert out.ok and out.result["published"] is False
     assert "Aucun tarif officiel" in out.result["notice"]
     assert out.summary == "Aucune donnée officielle publiée"
+    out = await execute_tool("check_eligibility", target | profile | {"academic_year": YEAR}, ctx)
+    assert out.ok and out.summary == "Aucune condition officielle publiée"
 
 
 async def test_frais_publies_par_specialite(world: World, db_session: AsyncSession) -> None:

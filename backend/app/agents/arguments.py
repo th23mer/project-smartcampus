@@ -9,8 +9,8 @@ Ce module corrige **uniquement l'écriture** des valeurs, avant la validation Py
 casse, accents, espaces et quelques synonymes courants (fonctions pures). Il ne devine rien :
 une valeur qu'il ne reconnaît pas est laissée telle quelle, et la validation la rejette comme
 avant. Seul `resolve_programme_code` lit la base : il retire un préfixe d'établissement
-(`IIT-PREPA` → `PREPA`) seulement si le code complet n'existe pas, que le préfixe est le code
-d'un établissement et que le reste est le code d'une formation.
+(`IIT-PREPA` → `PREPA`) seulement si le code complet n'existe pas et que le reste est le code d'une
+formation de cet établissement.
 """
 
 from __future__ import annotations
@@ -121,8 +121,12 @@ def _normalize_profile(profile: dict[str, Any]) -> dict[str, Any]:
             out[name] = normalize_grade(out[name])
     grades = out.get("subject_grades")
     if isinstance(grades, dict):
+        keys = [normalize_subject(k) for k in grades]
+        # Deux écritures de la même matière : aucune note n'est choisie, la validation refuse.
+        if len(set(keys)) < len(keys):
+            keys = list(grades)
         out["subject_grades"] = {
-            normalize_subject(k): normalize_grade(v) for k, v in grades.items()
+            k: normalize_grade(v) for k, v in zip(keys, grades.values(), strict=True)
         }
     return out
 
@@ -148,14 +152,14 @@ async def resolve_programme_code(
     prefix, rest = code.split("-", 1)
     if not rest:
         return arguments
-    known = set(
-        (
-            await session.scalars(select(Programme.code).where(Programme.code.in_([code, rest])))
-        ).all()
+    rows = await session.execute(
+        select(Programme.code, Institution.code)
+        .join(Institution, Institution.id == Programme.institution_id)
+        .where(Programme.code.in_([code, rest]))
     )
-    if code in known or rest not in known:
-        return arguments
-    institution = await session.scalar(select(Institution.id).where(Institution.code == prefix))
-    if institution is None:
+    owners = {programme: institution for programme, institution in rows}
+    # La formation doit appartenir à l'établissement cité : « ISB-PREPA » ne devient pas la PREPA
+    # de l'IIT.
+    if code in owners or owners.get(rest) != prefix:
         return arguments
     return {**arguments, "programme_code": rest}

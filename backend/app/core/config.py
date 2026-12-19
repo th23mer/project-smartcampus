@@ -47,6 +47,8 @@ class EquivalenceSettings(BaseModel):
     weight_hours: float = Field(ge=0)
     #: Similarité (cosinus) minimale pour proposer une correspondance entre deux matières.
     pair_min_similarity: float = Field(ge=0, le=1)
+    #: Contenus comparés mais plus éloignés que ce score : ni « equivalent » ni « partial ».
+    content_min_score: float = Field(ge=0, le=1)
     #: Score minimal des propositions « equivalent » et « partial ».
     equivalent_min_score: float = Field(ge=0, le=1)
     partial_min_score: float = Field(ge=0, le=1)
@@ -57,6 +59,8 @@ class EquivalenceSettings(BaseModel):
     #: Lecture des PDF : nombre de pages accepté et taille des extraits envoyés au LLM.
     pdf_max_pages: int = Field(gt=0)
     llm_segment_max_chars: int = Field(gt=0)
+    #: Délai d'un appel au LLM par le worker (remplace `llm_timeout_s`, réglé pour le chat).
+    llm_timeout_s: float = Field(gt=0, allow_inf_nan=False)
     #: Modèle absent ou injoignable : délai avant de regarder à nouveau (secondes).
     model_wait_s: int = Field(gt=0)
 

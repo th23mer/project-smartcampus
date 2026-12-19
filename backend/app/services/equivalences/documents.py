@@ -10,7 +10,7 @@ import asyncio
 import logging
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,7 +18,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, ErrorCode
 from app.core.security import CurrentUser
 from app.core.storage import FileStorage
-from app.models import CandidateAttachment, EquivalenceRequest
+from app.models import CandidateAttachment, EquivalenceItem, EquivalenceRequest
 from app.schemas.equivalences import DocType, EquivalenceDocumentOut, ExtractionOut
 from app.services.documents.core import PDF_MIME, check_file
 from app.services.equivalences import queue
@@ -31,6 +31,12 @@ logger = logging.getLogger("app.equivalences")
 MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 STORAGE_PREFIX = "candidates"
 ATTACHMENT_TYPES: dict[DocType, str] = {"transcript": "grade_transcript", "syllabus": "syllabus"}
+#: Échec de lecture : code (`extraction_error`) → message montré au candidat.
+READ_ERRORS: dict[str, str] = PDF_ERRORS | {
+    queue.LLM_TIMEOUT: (
+        "Le modèle a mis trop de temps à lire ce document. Saisissez vos matières à la main."
+    ),
+}
 DOC_TYPES: dict[str, DocType] = {v: k for k, v in ATTACHMENT_TYPES.items()}
 
 
@@ -40,7 +46,7 @@ async def document_out(
     extraction = row.extraction or {}
     error = None
     if row.extraction_error is not None:
-        error = PDF_ERRORS.get(
+        error = READ_ERRORS.get(
             row.extraction_error,
             "La lecture automatique a échoué. Saisissez vos matières à la main.",
         )
@@ -63,6 +69,7 @@ async def document_out(
             extracted_at=row.extracted_at,
             subjects=extraction.get("subjects", []),
             rejected=extraction.get("rejected", []),
+            unread_pages=extraction.get("unread_pages", []),
         ),
     )
 
@@ -229,6 +236,15 @@ async def delete_document(
         raise AppError(ErrorCode.DOCUMENT_LOCKED)
     key = row.storage_path
     await queue.cancel_pending(session, queue.EXTRACTION, row.id)
+    # Sans la pièce, plus rien ne prouve que ces lignes en viennent.
+    await session.execute(
+        update(EquivalenceItem)
+        .where(
+            EquivalenceItem.origin_attachment_id == row.id,
+            EquivalenceItem.origin_source == "extracted_from_document",
+        )
+        .values(origin_source="declared")
+    )
     await session.delete(row)
     await session.commit()
     await _remove_file(storage, key)

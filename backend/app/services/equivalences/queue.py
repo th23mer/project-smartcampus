@@ -1,8 +1,8 @@
 """Jobs `equivalence_analysis` : mise en file et état visible (SA-70, SA-71).
 
 Deux tâches (`payload.task`) : `extraction` (lire une pièce) et `comparison` (comparer une
-demande au programme officiel). Si un modèle manque ou ne répond pas, le job **attend en file**
-sans consommer d'essai, et l'API montre l'attente avec sa raison.
+demande au programme officiel). Si un modèle manque, ou si le LLM est injoignable pendant une
+lecture, le job **attend en file** sans consommer d'essai, et l'API montre l'attente avec sa raison.
 """
 
 from __future__ import annotations
@@ -27,11 +27,17 @@ ACTIVE = (*PENDING, "running")
 LLM_NOT_CONFIGURED = "llm_not_configured"
 LLM_UNREACHABLE = "llm_unreachable"
 EMBEDDER_MISSING = "embedder_missing"
+LLM_TIMEOUT = "llm_timeout"
 #: Raisons d'attente : code (`job.last_error_code`) → message affiché.
 WAITING_REASONS: dict[str, str] = {
     LLM_NOT_CONFIGURED: "En attente du modèle : aucun LLM n'est configuré.",
     LLM_UNREACHABLE: "En attente du modèle : le LLM ne répond pas.",
     EMBEDDER_MISSING: "En attente du modèle : le modèle d'embeddings n'est pas encore livré.",
+}
+
+#: Causes d'échec connues (`job.last_error_code`) → message affiché.
+FAILURE_REASONS: dict[str, str] = {
+    LLM_TIMEOUT: "Le modèle a mis trop de temps à répondre.",
 }
 
 
@@ -45,6 +51,20 @@ class ModelUnavailableError(Exception):
 
 class LlmOutputError(Exception):
     """Le LLM a répondu hors du format demandé (nouvel essai, puis échec)."""
+
+
+class LlmTimeoutError(Exception):
+    """Le LLM a dépassé le délai : l'essai est consommé (nouvel essai, puis échec)."""
+
+    code = LLM_TIMEOUT
+
+    def __init__(self) -> None:
+        super().__init__(FAILURE_REASONS[LLM_TIMEOUT])
+
+
+def llm_settings(settings: Settings) -> Settings:
+    """Réglages du LLM avec le délai du worker au lieu de celui du chat."""
+    return settings.model_copy(update={"llm_timeout_s": settings.equivalence.llm_timeout_s})
 
 
 def dedup_key(task: str, target_id: uuid.UUID) -> str:
@@ -125,5 +145,7 @@ async def state(
             )
     elif job.status == "failed":
         out.reason_code = job.last_error_code
-        out.reason = "Analyse automatique impossible."
+        out.reason = FAILURE_REASONS.get(
+            job.last_error_code or "", "Analyse automatique impossible."
+        )
     return out

@@ -190,7 +190,12 @@ class ExtractionOut(BaseModel):
     extracted_at: datetime | None = None
     subjects: list[ExtractedSubject] = Field(default_factory=list)
     rejected: list[RejectedValue] = Field(
-        default_factory=list, description="Valeurs écartées : absentes du texte du document."
+        default_factory=list,
+        description="Valeurs écartées : absentes du texte du document ou refusées par le "
+        "formulaire.",
+    )
+    unread_pages: list[int] = Field(
+        default_factory=list, description="Numéros des pages sans texte (scannées), non lues."
     )
 
 
@@ -300,7 +305,14 @@ class LineDecisionIn(_Input):
     decided_credits: Decimal | None = Field(
         default=None, ge=0, le=60, max_digits=4, decimal_places=1
     )
-    comment: Reason | None = Field(default=None, description="Obligatoire pour `rejected`.")
+    verdict: Literal["equivalent", "partial"] | None = Field(
+        default=None,
+        description="Obligatoire seulement si les crédits officiels de la matière ne sont pas "
+        "renseignés ; sinon déduit des crédits.",
+    )
+    comment: Reason | None = Field(
+        default=None, description="Motif obligatoire pour `modified` et `rejected`."
+    )
 
 
 # --- Rapport -------------------------------------------------------------------------------------
@@ -325,19 +337,23 @@ class ReportDetails(BaseModel):
 
 
 class ReportOut(BaseModel):
-    """Rapport enregistré avec la demande ; le plus récent est renvoyé."""
+    """Rapport du dernier envoi. Sans analyse (`analysis_available = false`) : examen manuel,
+    la partie calculée est vide."""
 
-    id: uuid.UUID
+    id: uuid.UUID | None = None
     request_id: uuid.UUID
+    analysis_available: bool
     review_state: ReviewState | None = Field(description="`null` si la demande est retirée.")
     indicative: Literal[True] = True
     notice: str
     indicative_rate: Decimal | None = Field(
-        description="En %, `null` si aucune correspondance n'a pu être évaluée."
+        default=None, description="En %, `null` s'il ne peut pas être calculé (`rate_reason`)."
     )
-    missing_subjects: list[OfficialSubject]
-    unassessed_subjects: list[OfficialSubject]
+    rate_reason_code: str | None = None
+    rate_reason: str | None = None
+    missing_subjects: list[OfficialSubject] = Field(default_factory=list)
+    unassessed_subjects: list[OfficialSubject] = Field(default_factory=list)
     decision_summary: DecisionSummary | None
     decision_note: str | None
     details: ReportDetails | None = None
-    created_at: datetime
+    created_at: datetime | None = None

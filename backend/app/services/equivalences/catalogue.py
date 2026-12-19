@@ -11,7 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, ErrorCode
 from app.models import Curriculum, CurriculumSubject, Subject
-from app.services.catalogue.publication import ensure_official_programme, official_filter
+from app.services.catalogue.publication import (
+    ensure_official_programme,
+    official_filter,
+    today_tunis,
+)
 from app.services.equivalences.comparison import SubjectFacts
 
 
@@ -21,8 +25,19 @@ async def official_curriculum(
     speciality_id: uuid.UUID | None,
     as_of: date,
 ) -> Curriculum:
-    """Cursus publié et valide : celui de la spécialité demandée, sinon le tronc commun."""
-    await ensure_official_programme(session, programme_id, as_of, speciality_id)
+    """Cursus publié et valide : celui de la spécialité demandée, sinon le tronc commun.
+
+    Seuls les programmes d'ingénieur sont comparés (SA-71).
+    """
+    programme = await ensure_official_programme(session, programme_id, as_of, speciality_id)
+    if programme.programme_type != "engineering":
+        raise AppError(
+            ErrorCode.VALIDATION_ERROR,
+            message="Les équivalences concernent seulement les formations d'ingénieur.",
+            details=[
+                {"field": "target_programme_id", "issue": "not_engineering", "location": "body"}
+            ],
+        )
     scope = Curriculum.speciality_id.is_(None)
     if speciality_id is not None:
         scope = or_(scope, Curriculum.speciality_id == speciality_id)
@@ -44,15 +59,37 @@ async def official_curriculum(
 async def official_subjects(
     session: AsyncSession, curriculum_id: uuid.UUID, target_level: int
 ) -> list[SubjectFacts]:
-    """Matières des années qui précèdent l'année visée (2 semestres par an)."""
-    rows = await session.execute(
+    """Matières des années qui précèdent l'année visée (2 semestres par an).
+
+    Pour le cursus d'une spécialité, le tronc commun publié de la formation s'y ajoute ; une
+    matière présente dans les deux garde les valeurs de la spécialité.
+    """
+    curriculum = await session.get_one(Curriculum, curriculum_id)
+    scope = Curriculum.id == curriculum_id
+    if curriculum.speciality_id is not None:
+        scope |= (
+            (Curriculum.programme_id == curriculum.programme_id)
+            & Curriculum.speciality_id.is_(None)
+            & official_filter(Curriculum, today_tunis())
+        )
+    found = await session.execute(
         select(CurriculumSubject, Subject)
         .join(Subject, Subject.id == CurriculumSubject.subject_id)
-        .where(
-            CurriculumSubject.curriculum_id == curriculum_id,
-            CurriculumSubject.semester <= 2 * (target_level - 1),
+        .join(Curriculum, Curriculum.id == CurriculumSubject.curriculum_id)
+        .where(scope)
+        .order_by(
+            Curriculum.speciality_id.is_(None),
+            CurriculumSubject.semester,
+            Subject.name_fr,
+            Subject.id,
         )
-        .order_by(CurriculumSubject.semester, Subject.name_fr, Subject.id)
+    )
+    unique: dict[uuid.UUID, tuple[CurriculumSubject, Subject]] = {}
+    for line, subject in found:
+        unique.setdefault(subject.id, (line, subject))
+    rows = sorted(
+        (r for r in unique.values() if r[0].semester <= 2 * (target_level - 1)),
+        key=lambda r: r[0].semester,
     )
     return [
         SubjectFacts(

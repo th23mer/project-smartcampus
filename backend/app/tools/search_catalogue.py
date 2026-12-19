@@ -101,7 +101,7 @@ async def _matched_specialities(
     session: AsyncSession, programme_id: uuid.UUID, d: date, params: SearchCatalogueInput
 ) -> list[dict]:
     """Spécialités officielles de la formation qui correspondent à la requête ou au filtre."""
-    terms = svc.tokens_of(params.query)
+    terms = svc.significant(svc.tokens_of(params.query))
     spec_filter = params.speciality.strip() if params.speciality else None
     if not terms and not spec_filter:
         return []
@@ -120,9 +120,10 @@ async def _matched_specialities(
             )
         )
         by_filter = spec_filter is not None and (
-            s.code.upper() == spec_filter.upper() or svc.fold(spec_filter) in svc.fold(s.name_fr)
+            s.code.upper() == spec_filter.upper()
+            or svc.text_matches(svc.fold(s.name_fr), svc.fold(spec_filter))
         )
-        by_terms = bool(terms) and any(t in text for t in terms)
+        by_terms = bool(terms) and any(svc.text_matches(text, t) for t in terms)
         if by_filter or by_terms:
             out.append({"id": s.id, "code": s.code, "name": s.name_fr})
     return out

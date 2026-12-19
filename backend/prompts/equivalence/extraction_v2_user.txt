@@ -1,0 +1,7 @@
+Type de document : {document_label}
+Matière en cours à la fin de l'extrait précédent : {current_subject}
+
+Texte du document :
+<<<
+{text}
+>>>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.arguments import (
@@ -14,6 +15,7 @@ from app.agents.arguments import (
     resolve_programme_code,
 )
 from app.agents.tools_registry import execute_tool
+from app.models import Institution, Programme
 from app.models.enums import BAC_SECTION, BAC_SUBJECT_KEY
 from app.tools.catalogue_tools import CheckEligibilityInput
 from tests.agents.test_agent_graph import make_ctx
@@ -66,6 +68,8 @@ def test_profile_is_normalized_and_validates() -> None:
         "programme_code": "prepa",
         "academic_year": "2026-2027",
         "profile": {
+            "applicant_category": "new_bachelor",
+            "entry_level": 1,
             "bac_section": "sciences expérimentales",
             "bac_average": "12,5",
             "subject_grades": {"Maths": "15", "physique": 12, "SVT": "13,75"},
@@ -82,6 +86,22 @@ def test_profile_is_normalized_and_validates() -> None:
     assert raw["profile"]["bac_section"] == "sciences expérimentales"  # l'entrée n'est pas modifiée
 
 
+def test_same_subject_written_twice_is_rejected() -> None:
+    raw = {
+        "programme_code": "prepa",
+        "academic_year": "2026-2027",
+        "profile": {
+            "applicant_category": "new_bachelor",
+            "entry_level": 1,
+            "subject_grades": {"Maths": "8", "mathematiques": "15"},
+        },
+    }
+    fixed = normalize_arguments(raw)
+    assert fixed["profile"]["subject_grades"] == {"Maths": "8", "mathematiques": "15"}
+    with pytest.raises(ValidationError, match="Maths"):
+        CheckEligibilityInput.model_validate(fixed)
+
+
 # --- Préfixe d'établissement (base réelle) -----------------------------------------------------
 
 
@@ -93,6 +113,22 @@ async def test_institution_prefix_is_removed_when_unambiguous(
     args = {"programme_code": f"T{world.tag}-{world.programme_code}"}
     resolved = await resolve_programme_code(db_session, args)
     assert resolved["programme_code"] == world.programme_code
+
+
+@pytest.mark.db
+async def test_prefix_of_another_institution_is_kept(
+    db_session: AsyncSession, world: World
+) -> None:
+    # « ISB-PREPA » ne doit pas donner la PREPA de l'IIT.
+    owner = await db_session.scalar(
+        select(Institution.code)
+        .join(Programme, Programme.institution_id == Institution.id)
+        .where(Programme.code == world.programme_code)
+    )
+    other = await db_session.scalar(select(Institution.code).where(Institution.code != owner))
+    assert other is not None
+    args = {"programme_code": f"{other}-{world.programme_code}"}
+    assert await resolve_programme_code(db_session, args) == args
 
 
 @pytest.mark.db
@@ -120,7 +156,12 @@ async def test_execute_tool_accepts_the_model_spellings(
         {
             "programme_code": f"t{world.tag}-{world.programme_code.lower()}",
             "academic_year": "2026-2027",
-            "profile": {"bac_section": "technique", "bac_average": "13"},
+            "profile": {
+                "applicant_category": "new_bachelor",
+                "entry_level": 1,
+                "bac_section": "technique",
+                "bac_average": "13",
+            },
         },
         ctx.caller,
     )

@@ -11,11 +11,11 @@ from typing import Any
 
 import httpx
 
-from app.agents.llm import LLMResult, chat_with_tools, json_object
+from app.agents.llm import chat_with_tools, json_object
 from app.agents.prompts import load_prompt, render_prompt
 from app.core.config import Settings
 from app.services.equivalences.comparison import LineResult, SubjectFacts
-from app.services.equivalences.queue import LlmOutputError
+from app.services.equivalences.queue import LlmOutputError, llm_settings
 
 PROMPT_VERSION = "equivalence_rationale_v1"
 SYSTEM_PROMPT = "equivalence/rationale_v1_system.txt"
@@ -89,11 +89,11 @@ def grounded(text: str, facts: str) -> bool:
 
 async def write_rationale(
     settings: Settings, http: httpx.AsyncClient, line: LineResult
-) -> tuple[str | None, LLMResult]:
-    """Texte vérifié (ou `None` s'il n'est pas fondé sur les faits) et appel au LLM."""
+) -> str | None:
+    """Texte vérifié, ou `None` s'il n'est pas fondé sur les faits."""
     facts = user_message(line)
     answer = await chat_with_tools(
-        settings,
+        llm_settings(settings),
         [
             {"role": "system", "content": load_prompt(SYSTEM_PROMPT)},
             {"role": "user", "content": facts},
@@ -106,5 +106,5 @@ async def write_rationale(
         raise LlmOutputError("Réponse du LLM hors du format demandé (justification).")
     text = " ".join(data["rationale"].split())
     if not text or len(text) > MAX_CHARS or not grounded(text, facts):
-        return None, answer
-    return text, answer
+        return None
+    return text

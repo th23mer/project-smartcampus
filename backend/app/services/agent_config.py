@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -37,6 +38,15 @@ class ToolAvailability:
         return tool_name not in self.disabled_tools and source not in self.disabled_sources
 
 
+def availability_of(disabled: Iterable[ConfigKey]) -> ToolAvailability:
+    """Disponibilité déduite des éléments désactivés `(type, nom)`."""
+    keys = list(disabled)
+    return ToolAvailability(
+        disabled_tools=frozenset(name for kind, name in keys if kind == "tool"),
+        disabled_sources=frozenset(name for kind, name in keys if kind == "source"),
+    )
+
+
 async def load_availability(session: AsyncSession) -> ToolAvailability:
     rows = (
         await session.execute(
@@ -45,10 +55,7 @@ async def load_availability(session: AsyncSession) -> ToolAvailability:
             )
         )
     ).all()
-    return ToolAvailability(
-        disabled_tools=frozenset(name for kind, name in rows if kind == "tool"),
-        disabled_sources=frozenset(name for kind, name in rows if kind == "source"),
-    )
+    return availability_of((kind, name) for kind, name in rows)
 
 
 async def load_rows(session: AsyncSession) -> dict[ConfigKey, AgentToolConfig]:

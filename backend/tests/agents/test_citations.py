@@ -59,6 +59,39 @@ def test_fusion_ordre_numerotation_et_plafond() -> None:
     assert cards[-1]["id"] == f"S{MAX_CITATIONS}"
 
 
+def test_titre_precise_annee_categorie_et_formation() -> None:
+    fees = {
+        "data": {
+            "fee_schedules": [
+                {
+                    "academic_year": "2026-2027",
+                    "student_category": "foreign",
+                    "source": ref("fee_schedule", "f1"),
+                }
+            ],
+            "conditions": [
+                {"academic_year": "2026-2027", "source": ref("admission_condition", "c1")}
+            ],
+        }
+    }
+    assert [c["title"] for c in collect_citations(fees)] == [
+        "Grille des frais : 2026-2027, étudiants étrangers",
+        "Conditions d'admission : 2026-2027",
+    ]
+    # Formation et année portées par l'élément parent (recommandation).
+    advice = {
+        "academic_year": "2026-2027",
+        "recommendations": [
+            {
+                "programme": "Licence Info",
+                "fees": [{"student_category": "tunisian", "source": ref("fee_schedule", "f2")}],
+            }
+        ],
+    }
+    [card] = collect_citations(advice)
+    assert card["title"] == "Grille des frais : Licence Info, 2026-2027, étudiants tunisiens"
+
+
 def _client(content: str) -> httpx.AsyncClient:
     body = {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
     return httpx.AsyncClient(

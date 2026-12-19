@@ -359,7 +359,7 @@ async def index_document_version(
     chunker: Chunker,
     embedder: Embedder,
 ) -> IndexResult:
-    """Raccourci (tests, démonstration) : modèle actif, chaîne complète puis écriture.
+    """Raccourci utilisé par les tests : modèle actif, chaîne complète puis écriture.
 
     Le worker de production enchaîne plutôt `prepare_chunks` hors transaction puis
     `write_version_index` dans une transaction courte (SA-14 §5.3).

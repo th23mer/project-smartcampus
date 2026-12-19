@@ -1,7 +1,7 @@
 """Base vectorielle Chroma (`app/rag/vector_store.py`, décision du 2026-11-29).
 
 Les tests marqués `chroma` utilisent le serveur jetable `chroma-test` (CHROMA_TEST_URL) ;
-ils sont ignorés s'il ne répond pas. Vecteurs synthétiques de petite dimension.
+ils sont ignorés s'il ne répond pas. Vecteurs écrits dans le test, de petite dimension.
 """
 
 from __future__ import annotations

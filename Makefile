@@ -21,7 +21,7 @@ help: ## Affiche cette aide
 	@echo "SmartCampus AI : environnement de dev (SA-9)"
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
 
-env: ## Crée .env depuis .env.example s'il n'existe pas (valeurs factices de dev)
+env: ## Crée .env depuis .env.example s'il n'existe pas (valeurs de dev à adapter)
 	@if [ -f .env ]; then echo ".env existe déjà : rien à faire."; \
 	else cp .env.example .env && echo ".env créé depuis .env.example. Adaptez les ports si besoin."; fi
 

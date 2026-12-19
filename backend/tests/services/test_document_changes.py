@@ -1,7 +1,7 @@
 """SA-48 : enregistrement des changements de documents (`job` + `sync_job`).
 
 Base réelle db-test, transaction annulée à la fin de chaque test (fixtures de `tests/api`).
-Documents et fichiers **fictifs** (aucun contenu réel ; seul le hachage est stocké).
+Documents et fichiers **de test** (aucun contenu réel ; seul le hachage est stocké).
 """
 
 from __future__ import annotations
@@ -30,11 +30,11 @@ pytestmark = pytest.mark.db
 
 
 async def ensure_active_model(session: AsyncSession) -> uuid.UUID:
-    """Modèle d'embedding actif (celui de la base s'il existe, sinon un modèle fictif)."""
+    """Modèle d'embedding actif (celui de la base s'il existe, sinon une ligne de test)."""
     model_id = await session.scalar(select(EmbeddingModel.id).where(EmbeddingModel.is_active))
     if model_id is None:
         model = EmbeddingModel(
-            name=f"modele-fictif-{uuid.uuid4().hex[:6]}",
+            name=f"modele-test-{uuid.uuid4().hex[:6]}",
             revision="test",
             dimension=8,
             is_active=True,
@@ -47,7 +47,7 @@ async def ensure_active_model(session: AsyncSession) -> uuid.UUID:
 
 @dataclass
 class Docs:
-    """Fabrique de documents et de versions fictifs."""
+    """Fabrique de documents et de versions de test."""
 
     world: World
     session: AsyncSession
@@ -56,7 +56,7 @@ class Docs:
         doc = Document(
             code=f"DOC-{uuid.uuid4().hex[:8].upper()}",
             document_type="official_guide",
-            title_fr="Guide fictif",
+            title_fr="Guide de test",
             institution_id=institution or self.world.iit,
             owner_user_id=self.world.lead_a,
             created_by=self.world.lead_a,
@@ -72,7 +72,7 @@ class Docs:
             version_number=number,
             content_sha256=sha,
             storage_path=f"documents/{doc.id}/{uuid.uuid4()}",
-            original_filename="guide-fictif.pdf",
+            original_filename="guide-de-test.pdf",
             mime_type="application/pdf",
             size_bytes=1024,
             language="fr",

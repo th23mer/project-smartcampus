@@ -5,7 +5,7 @@ import { ApiError } from "../errors";
 
 type Call = { url: string; init: RequestInit };
 
-function fakeFetch(response: () => Response | Promise<Response>, calls: Call[] = []): typeof fetch {
+function fetchReturning(response: () => Response | Promise<Response>, calls: Call[] = []): typeof fetch {
   return async (url, init) => {
     calls.push({ url: String(url), init: init ?? {} });
     return response();
@@ -26,7 +26,7 @@ describe("createApiClient", () => {
     const client = createApiClient({
       baseUrl: "http://h/",
       devAuth: false,
-      fetchImpl: fakeFetch(() => Response.json({ status: "ok", version: "0.1.0", time: "2026-11-16T10:15:00Z" }), calls),
+      fetchImpl: fetchReturning(() => Response.json({ status: "ok", version: "0.1.0", time: "2026-11-16T10:15:00Z" }), calls),
     });
     await expect(client.getHealth()).resolves.toEqual({ status: "ok", version: "0.1.0", time: "2026-11-16T10:15:00Z" });
     expect(calls[0].url).toBe("http://h/api/v1/health");
@@ -39,13 +39,13 @@ describe("createApiClient", () => {
       baseUrl: "http://h",
       devAuth: true,
       authHeaders: () => devAuthHeaders(staff),
-      fetchImpl: fakeFetch(() => Response.json({}), calls),
+      fetchImpl: fetchReturning(() => Response.json({}), calls),
     });
     const off = createApiClient({
       baseUrl: "http://h",
       devAuth: false,
       authHeaders: () => devAuthHeaders(staff),
-      fetchImpl: fakeFetch(() => Response.json({}), calls),
+      fetchImpl: fetchReturning(() => Response.json({}), calls),
     });
     await on.get("/x");
     await off.get("/x");
@@ -65,7 +65,7 @@ describe("createApiClient", () => {
     const client = createApiClient({
       baseUrl: "http://h",
       devAuth: false,
-      fetchImpl: fakeFetch(() => new Response(null, { status: 204 }), calls),
+      fetchImpl: fetchReturning(() => new Response(null, { status: 204 }), calls),
     });
     await expect(client.post("/a", { b: 1 }, { idempotencyKey: "k-1" })).resolves.toBeUndefined();
     const h = calls[0].init.headers as Record<string, string>;
@@ -78,7 +78,7 @@ describe("createApiClient", () => {
     const client = createApiClient({
       baseUrl: "http://h",
       devAuth: false,
-      fetchImpl: fakeFetch(
+      fetchImpl: fetchReturning(
         () =>
           new Response(
             JSON.stringify({
@@ -106,7 +106,7 @@ describe("createApiClient", () => {
     const client = createApiClient({
       baseUrl: "http://h",
       devAuth: false,
-      fetchImpl: fakeFetch(() => new Response("<html>Bad gateway</html>", { status: 502, headers: { "X-Request-ID": "r" } })),
+      fetchImpl: fetchReturning(() => new Response("<html>Bad gateway</html>", { status: 502, headers: { "X-Request-ID": "r" } })),
     });
     await expect(client.get("/a")).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE", status: 502, requestId: "r" });
   });

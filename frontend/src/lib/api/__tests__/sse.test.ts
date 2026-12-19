@@ -95,7 +95,7 @@ describe("readChatStream", () => {
 });
 
 describe("applyChatEvent / consumeChatStream", () => {
-  it("rejoue un tour complet sourcé (frais) depuis le faux flux", async () => {
+  it("rejoue un tour complet sourcé (frais) depuis le flux de test", async () => {
     const seen: string[] = [];
     const state = await consumeChatStream(createTestChatStream("slm, 9adech el frais ?", 0), {
       onEvent: (ev) => seen.push(ev.event),

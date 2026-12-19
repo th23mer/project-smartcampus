@@ -6,7 +6,8 @@ services du cycle de vie (SA-41 `workflow.py`, SA-42 `core.py`) → changements 
 → ce qui est citable (`v_searchable_chunk`). Relance et expiration : SA-50 (`recovery.py`).
 
 Base db-test (transaction annulée), Chroma de test (préfixe unique, collections supprimées),
-stockage local temporaire, faux composants déterministes ; documents synthétiques générés.
+stockage local temporaire ; extraction, découpage et embedding remplacés par les doublures de
+`tests/rag/doubles.py` ; documents de test générés.
 """
 
 from __future__ import annotations

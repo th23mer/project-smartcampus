@@ -14,18 +14,18 @@ pytestmark = pytest.mark.db
 
 
 class Docs:
-    """Petit jeu de données documentaire synthétique (dans la transaction du test)."""
+    """Document, versions et modèle minimaux, dans la transaction du test."""
 
     def __init__(self, db: psycopg.Connection, seed: Seed) -> None:
         self.db = db
         self.seed = seed
-        # Un seul modèle actif (`uq_embedding_model_active`) : le seed de démo (test_seed) en
-        # laisse un en base ; on le désactive dans la transaction du test (annulée à la fin).
+        # Un seul modèle actif (`uq_embedding_model_active`) : s'il y en a déjà un en base, il est
+        # désactivé dans la transaction du test (annulée à la fin).
         db.execute("UPDATE embedding_model SET is_active = false WHERE is_active")
         self.model = db.execute(
             "INSERT INTO embedding_model (name, revision, dimension, is_active)"
             " VALUES (%s, 'r1', 1024, true) RETURNING id",
-            (f"modele-demo-{uuid.uuid4().hex[:6]}",),
+            (f"modele-test-{uuid.uuid4().hex[:6]}",),
         ).fetchone()[0]
         self.document = db.execute(
             "INSERT INTO document (code, document_type, title_fr, institution_id,"

@@ -54,7 +54,7 @@ def _idem_router(counter: Counter) -> APIRouter:
     @router.post("/boom")
     async def boom() -> None:
         counter.calls += 1
-        raise RuntimeError("panne simulée")
+        raise RuntimeError("panne provoquée")
 
     @router.post("/forbidden")
     async def forbidden() -> None:

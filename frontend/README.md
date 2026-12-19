@@ -32,4 +32,4 @@ npm run lint && npm run build
 - `chat/transport.ts` : au premier message, session visiteur (`POST /visitor-sessions`, cookie `sc_visitor`) puis conversation ; réponse JSON aujourd'hui, SSE quand E4 l'aura branché ; secours affiché si le LLM est indisponible ; quota visiteur affiché (30 messages / 24 h).
 - `components/auth/require-role.tsx` : les espaces `/candidat` et `/staff` demandent une connexion (ou, en dev, l'identité simulée du même espace). Ce n'est qu'un affichage : le backend vérifie les droits.
 
-Outils de dev (seulement si `NEXT_PUBLIC_APP_ENV=dev`) : sélecteur de rôle en bas à droite, `?dev_role=<rôle>` et `?demo=<message>` dans l'URL.
+Outils de dev (seulement si `NEXT_PUBLIC_APP_ENV=dev`) : sélecteur de rôle en bas à droite, ou `?dev_role=<rôle>` dans l'URL.

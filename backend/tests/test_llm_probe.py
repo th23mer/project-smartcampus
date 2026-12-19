@@ -1,4 +1,4 @@
-"""Tests de la sonde LLM via ASGI et un fournisseur simulé."""
+"""Tests de la sonde LLM via ASGI et un fournisseur LLM remplacé au niveau HTTP."""
 
 import asyncio
 import json
@@ -33,7 +33,7 @@ def probe_settings() -> Settings:
 
 
 @pytest.fixture
-def mock_provider(
+def llm_provider(
     monkeypatch: pytest.MonkeyPatch,
 ) -> Callable[[Callable[[httpx.Request], Awaitable[httpx.Response]]], None]:
     def install(handler: Callable[[httpx.Request], Awaitable[httpx.Response]]) -> None:
@@ -59,7 +59,7 @@ async def post_probe(settings: Settings, text: str) -> httpx.Response:
         return await client.post(PROBE_PATH, json={"text": text})
 
 
-async def test_probe_success(probe_settings, mock_provider):
+async def test_probe_success(probe_settings, llm_provider):
     async def provider(request: httpx.Request) -> httpx.Response:
         assert request.method == "POST"
         assert str(request.url) == f"{PROVIDER_URL}/chat/completions"
@@ -70,26 +70,26 @@ async def test_probe_success(probe_settings, mock_provider):
         }
         return httpx.Response(200, json={"choices": [{"message": {"content": "Bienvenue"}}]})
 
-    mock_provider(provider)
+    llm_provider(provider)
     response = await post_probe(probe_settings, "  Bonjour  ")
 
     assert response.status_code == 200
     assert response.json() == {"text": "Bienvenue"}
 
 
-async def test_probe_rejects_blank_text(probe_settings, mock_provider):
+async def test_probe_rejects_blank_text(probe_settings, llm_provider):
     response = await post_probe(probe_settings, "  \t\n ")
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == ErrorCode.VALIDATION_ERROR
 
 
-async def test_probe_timeout(probe_settings, mock_provider):
+async def test_probe_timeout(probe_settings, llm_provider):
     async def provider(request: httpx.Request) -> httpx.Response:
         await asyncio.Event().wait()
         pytest.fail("Le délai total devait interrompre l'appel fournisseur.")
 
-    mock_provider(provider)
+    llm_provider(provider)
     async with asyncio.timeout(2):
         response = await post_probe(probe_settings, "Bonjour")
 
@@ -97,11 +97,11 @@ async def test_probe_timeout(probe_settings, mock_provider):
     assert response.json()["error"]["code"] == ErrorCode.LLM_TIMEOUT
 
 
-async def test_probe_provider_unavailable(probe_settings, mock_provider):
+async def test_probe_provider_unavailable(probe_settings, llm_provider):
     async def provider(request: httpx.Request) -> httpx.Response:
         return httpx.Response(503, text=PROVIDER_DETAIL)
 
-    mock_provider(provider)
+    llm_provider(provider)
     response = await post_probe(probe_settings, "Bonjour")
 
     assert response.status_code == 503
@@ -110,7 +110,7 @@ async def test_probe_provider_unavailable(probe_settings, mock_provider):
 
 
 @pytest.mark.parametrize("app_env", ["test", "prod"], ids=["default", "prod-enabled"])
-async def test_probe_inaccessible(app_env, monkeypatch, mock_provider):
+async def test_probe_inaccessible(app_env, monkeypatch, llm_provider):
     monkeypatch.delenv("LLM_PROBE_ENABLED", raising=False)
     options = {"llm_probe_enabled": True} if app_env == "prod" else {}
     settings = make_settings(app_env=app_env, api_prefix="/api/v1", **options)

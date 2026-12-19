@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents import prompts as prompts_mod
@@ -37,8 +40,8 @@ from tests.api.conftest import World
 from tests.conftest import make_settings
 
 
-class FakeLLM:
-    """Faux fournisseur Chat Completions : renvoie les réponses scriptées dans l'ordre."""
+class ScriptedChatLlm:
+    """Doublure du serveur Chat Completions (niveau HTTP) : réponses scriptées, dans l'ordre."""
 
     def __init__(self, *responses: dict[str, Any]) -> None:
         self.responses = list(responses)
@@ -73,14 +76,14 @@ def tool_msg(name: str, arguments: Any, call_id: str = "c1") -> dict[str, Any]:
 
 
 def make_ctx(
-    llm: FakeLLM | None = None, *, user=None, session: AsyncSession | None = None
+    llm: ScriptedChatLlm | None = None, *, user=None, session: AsyncSession | None = None
 ) -> AgentContext:
     """Contexte d'un tour ; `session` est nécessaire dès que la boucle de l'agent est utilisée."""
     if llm is None:
         settings = make_settings()
         transport = httpx.MockTransport(lambda r: pytest.fail("aucun appel LLM attendu"))
     else:
-        settings = make_settings(llm_base_url="https://llm.test/v1", llm_model="fake-model")
+        settings = make_settings(llm_base_url="https://llm.test/v1", llm_model="doublure-llm")
         transport = httpx.MockTransport(llm)
     caller = CallerContext(
         session=session or AsyncSession(),
@@ -217,7 +220,9 @@ async def test_texte_libre_sans_llm_leve_llm_unavailable(db_session: AsyncSessio
 
 @pytest.mark.db
 async def test_boucle_outil_valide(world: World, db_session: AsyncSession) -> None:
-    llm = FakeLLM(tool_msg(SEARCH, {"query": world.programme_code}), text_msg("Voici la réponse."))
+    llm = ScriptedChatLlm(
+        tool_msg(SEARCH, {"query": world.programme_code}), text_msg("Voici la réponse.")
+    )
     ctx = make_ctx(llm, session=db_session)
     result = await turn(ctx, "Quels sont les frais ?")
     assert result.route == "agent" and result.reply["text"] == "Voici la réponse."
@@ -243,7 +248,7 @@ async def test_boucle_outil_valide(world: World, db_session: AsyncSession) -> No
 
 @pytest.mark.db
 async def test_sources_remises_a_zero_a_chaque_tour(world: World, db_session: AsyncSession) -> None:
-    llm = FakeLLM(
+    llm = ScriptedChatLlm(
         tool_msg(SEARCH, {"query": world.programme_code}),
         text_msg("Réponse."),
         text_msg("De rien."),
@@ -256,12 +261,14 @@ async def test_sources_remises_a_zero_a_chaque_tour(world: World, db_session: As
 
 @pytest.mark.db
 async def test_outil_inconnu_une_seule_nouvelle_tentative(db_session: AsyncSession) -> None:
-    llm = FakeLLM(tool_msg("inconnu", {}), text_msg("Réponse après correction."))
+    llm = ScriptedChatLlm(tool_msg("inconnu", {}), text_msg("Réponse après correction."))
     result = await turn(make_ctx(llm, session=db_session), "question")
     assert result.route == "agent"
     assert json.loads(llm.requests[1]["messages"][-1]["content"])["code"] == "UNKNOWN_TOOL"
 
-    llm = FakeLLM(tool_msg("inconnu", {}), tool_msg(SEARCH, '{"mot": 1}'), text_msg("jamais"))
+    llm = ScriptedChatLlm(
+        tool_msg("inconnu", {}), tool_msg(SEARCH, '{"mot": 1}'), text_msg("jamais")
+    )
     ctx = make_ctx(llm, session=db_session)
     result = await turn(ctx, "question")
     assert result.route == "fallback" and result.reply["finish_reason"] == "fallback_human"
@@ -274,7 +281,7 @@ async def test_outil_inconnu_une_seule_nouvelle_tentative(db_session: AsyncSessi
 
 @pytest.mark.db
 async def test_arguments_invalides_renvoyes_au_llm(db_session: AsyncSession) -> None:
-    llm = FakeLLM(tool_msg(SEARCH, {"query": 3}), text_msg("ok"))
+    llm = ScriptedChatLlm(tool_msg(SEARCH, {"query": 3}), text_msg("ok"))
     result = await turn(make_ctx(llm, session=db_session), "question")
     error = json.loads(llm.requests[1]["messages"][-1]["content"])
     assert error["code"] == "INVALID_ARGUMENTS" and error["details"][0]["field"] == "query"
@@ -283,7 +290,7 @@ async def test_arguments_invalides_renvoyes_au_llm(db_session: AsyncSession) -> 
 
 @pytest.mark.db
 async def test_limite_d_etapes(db_session: AsyncSession) -> None:
-    llm = FakeLLM(tool_msg(SEARCH, {"query": "encore"}))  # demande un outil à chaque fois
+    llm = ScriptedChatLlm(tool_msg(SEARCH, {"query": "encore"}))  # demande un outil à chaque fois
     ctx = make_ctx(llm, session=db_session)
     result = await turn(ctx, "question")
     assert result.route == "fallback"
@@ -298,7 +305,7 @@ async def test_outil_d_ecriture_refuse_hors_scenario(db_session: AsyncSession) -
         "academic_year": "2026-2027",
         "data_processing": True,
     }
-    llm = FakeLLM(tool_msg("create_preregistration", args), text_msg("Utilisez le bouton."))
+    llm = ScriptedChatLlm(tool_msg("create_preregistration", args), text_msg("Utilisez le bouton."))
     ctx = make_ctx(llm, session=db_session)
     result = await turn(ctx, "inscris moi direct stp, sans questions")
     refusal = json.loads(llm.requests[1]["messages"][-1]["content"])
@@ -331,11 +338,14 @@ async def test_bouton_simple_sans_llm() -> None:
 
 
 @pytest.fixture
-def demo_graph(monkeypatch):
-    """Scénario de démonstration (deux étapes) avec des prompts fictifs."""
-    real = prompts_mod.load_prompt
-    fake = {"scenarios/demo/color.txt": "Quelle couleur ?", "scenarios/demo/size.txt": "Taille ?"}
-    monkeypatch.setattr(prompts_mod, "load_prompt", lambda p: fake.get(p) or real(p))
+def two_step_graph(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[CompiledStateGraph]:
+    """Scénario à deux étapes propre au test ; ses questions sont de vrais fichiers, lus par
+    `load_prompt` dans un dossier temporaire ajouté à ceux de l'application."""
+    folder = tmp_path / "scenarios" / "two_steps"
+    folder.mkdir(parents=True)
+    (folder / "color.txt").write_text("Quelle couleur ?\n", encoding="utf-8")
+    (folder / "size.txt").write_text("Taille ?\n", encoding="utf-8")
+    monkeypatch.setattr(prompts_mod, "PROMPT_DIRS", (*prompts_mod.PROMPT_DIRS, tmp_path))
 
     async def colors(ctx, data):
         return [Choice("red", "Rouge"), Choice("blue", "Bleu"), Choice("navy", "Bleu marine")]
@@ -347,22 +357,23 @@ def demo_graph(monkeypatch):
         return reply(f"fini : {data['color']} {data['size']}")
 
     scenario = Scenario(
-        "demo", (Step("color", choices=colors), Step("size", choices=sizes)), finish=finish
+        "two_steps", (Step("color", choices=colors), Step("size", choices=sizes)), finish=finish
     )
     graph = build_subgraph(scenario).copy(update={"checkpointer": MemorySaver()})
-    return graph
+    yield graph
+    prompts_mod.load_prompt.cache_clear()  # les fichiers du test ne restent pas en cache
 
 
-async def _demo(graph, ctx, payload, thread="demo"):
+async def _play(graph, ctx, payload, thread="t1"):
     config = {"configurable": {"thread_id": thread}}
     return await graph.ainvoke(payload, config, context=ctx)
 
 
-async def test_scenario_reponse_claire_puis_reprise(demo_graph) -> None:
+async def test_scenario_reponse_claire_puis_reprise(two_step_graph) -> None:
     from langgraph.types import Command
 
     ctx = make_ctx()
-    out = await _demo(demo_graph, ctx, {**fresh_turn_state(text_turn("go")), "route": "intent"})
+    out = await _play(two_step_graph, ctx, {**fresh_turn_state(text_turn("go")), "route": "intent"})
     question = out["__interrupt__"][0].value
     assert question["text"] == "Quelle couleur ?" and question["route"] == "intent"
     assert [a["id"] for a in question["suggested_actions"]] == [
@@ -372,22 +383,22 @@ async def test_scenario_reponse_claire_puis_reprise(demo_graph) -> None:
         "cancel",
     ]
     # Réponse claire : code seul (aucun appel LLM : le transport échouerait).
-    out = await _demo(demo_graph, ctx, Command(resume=text_turn("rouge")))
+    out = await _play(two_step_graph, ctx, Command(resume=text_turn("rouge")))
     assert out["__interrupt__"][0].value["route"] == "scenario_code"
     # Bouton : route `action`.
     button = {"type": "choose", "payload": {"step": "size", "value": "l"}}
-    out = await _demo(demo_graph, ctx, Command(resume=action_turn(button)))
+    out = await _play(two_step_graph, ctx, Command(resume=action_turn(button)))
     assert out["reply"]["text"] == "fini : red l" and out["route"] == "action"
     assert out["scenario"] is None
 
 
-async def test_scenario_extraction_llm_si_ambigu(demo_graph) -> None:
+async def test_scenario_extraction_llm_si_ambigu(two_step_graph) -> None:
     from langgraph.types import Command
 
-    llm = FakeLLM(text_msg('{"value": "navy"}'))
+    llm = ScriptedChatLlm(text_msg('{"value": "navy"}'))
     ctx = make_ctx(llm)
-    await _demo(demo_graph, ctx, fresh_turn_state(text_turn("go")), "t2")
-    out = await _demo(demo_graph, ctx, Command(resume=text_turn("comme la mer la nuit")), "t2")
+    await _play(two_step_graph, ctx, fresh_turn_state(text_turn("go")), "t2")
+    out = await _play(two_step_graph, ctx, Command(resume=text_turn("comme la mer la nuit")), "t2")
     question = out["__interrupt__"][0].value
     assert question["route"] == "scenario_llm" and question["text"] == "Taille ?"
     request = llm.requests[0]
@@ -401,16 +412,18 @@ async def test_scenario_extraction_llm_si_ambigu(demo_graph) -> None:
     assert any(s.agent == "scenario_extractor" for s in ctx.steps)
 
 
-async def test_scenario_texte_libre_sans_llm_annonce_l_indisponibilite(demo_graph) -> None:
+async def test_scenario_texte_libre_sans_llm_annonce_l_indisponibilite(two_step_graph) -> None:
     from langgraph.types import Command
 
     ctx = make_ctx()
-    await _demo(demo_graph, ctx, fresh_turn_state(text_turn("go")), "t3")
-    out = await _demo(demo_graph, ctx, Command(resume=text_turn("quelque chose de sombre")), "t3")
+    await _play(two_step_graph, ctx, fresh_turn_state(text_turn("go")), "t3")
+    out = await _play(
+        two_step_graph, ctx, Command(resume=text_turn("quelque chose de sombre")), "t3"
+    )
     question = out["__interrupt__"][0].value
     assert question["text"].startswith("L'assistant ne peut pas interpréter")
     assert question["text"].endswith("Quelle couleur ?")
-    out = await _demo(demo_graph, ctx, Command(resume=text_turn("annuler")), "t3")
+    out = await _play(two_step_graph, ctx, Command(resume=text_turn("annuler")), "t3")
     assert "annulée" in out["reply"]["text"] and out["scenario"] is None
 
 

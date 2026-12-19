@@ -63,16 +63,20 @@ async def add_bridge(
     status: str = "published",
     entry: int = 1,
     after: int = 2,
+    valid_to: str | None = None,
     **extra: Any,
 ) -> Bridge:
-    pub = w._published() if status == "published" else w.publication(status)
+    if status == "published":
+        pub = w._published(valid_to=valid_to)
+    else:
+        pub = w.publication(status, valid_to=valid_to)
     row = Bridge(
         source_programme_id=src,
         source_min_completed_years=after,
         target_programme_id=tgt,
         target_entry_level=entry,
         access_mode="on_application",
-        conditions_summary_fr="Sur dossier (fictif).",
+        conditions_summary_fr="Sur dossier (test).",
         **pub,
         **extra,
     )
@@ -95,13 +99,15 @@ def new_programme_body(w: World, code: str | None = None, **kw: Any) -> dict[str
 
 
 async def published_via_api(api: httpx.AsyncClient, w: World, path: str, row_id: str) -> dict:
-    """Publication directe par le responsable A, auteur du brouillon (2026-11-29)."""
-    get = await api.get(f"/staff/catalogue/{path}/{row_id}", headers=w.h_lead_a())
-    pub = await api.post(
-        f"/staff/catalogue/{path}/{row_id}/publish",
-        headers={**w.h_lead_a(), "If-Match": get.headers["ETag"]},
-    )
+    """Publication directe par le responsable A, auteur du brouillon (2026-11-29) ; jamais par
+    l'admin, quelle que soit la table."""
+    url = f"/staff/catalogue/{path}/{row_id}"
+    match = {"If-Match": (await api.get(url, headers=w.h_lead_a())).headers["ETag"]}
+    refused = await api.post(f"{url}/publish", headers=w.h_admin() | match)
+    assert refused.status_code == 403 and err(refused) == "FORBIDDEN"
+    pub = await api.post(f"{url}/publish", headers=w.h_lead_a() | match)
     assert pub.status_code == 200, pub.text
+    assert pub.json()["published_by"] == str(w.lead_a)
     return pub.json()
 
 
@@ -154,7 +160,7 @@ async def test_recherche_insensible_aux_accents_et_specialites(
     w = world
     await w.commit()
     scope = {"institution": f"T{w.tag}"}
-    for q in ("informatique", "INFORMATIQUE", "génie logiciel", "GENIE", "logiciel fictif"):
+    for q in ("informatique", "INFORMATIQUE", "génie logiciel", "GENIE", "logiciel test"):
         resp = await api.get("/catalogue/programmes", params={**scope, "q": q})
         assert resp.json()["meta"]["total_items"] == 1, q
     resp = await api.get("/catalogue/programmes", params={**scope, "q": "chimie"})
@@ -176,10 +182,10 @@ async def test_recherche_en_arabe_normalisee(api: httpx.AsyncClient, world: Worl
 async def test_filtres_niveau_specialite_tri_pagination(api: httpx.AsyncClient, world: World):
     w = world
     eng = await add_programme(
-        w, f"ING-{w.tag}", "Cycle ingénieur (fictif)", ptype="engineering", duration=3
+        w, f"ING-{w.tag}", "Cycle ingénieur (test)", ptype="engineering", duration=3
     )
     await add_programme(
-        w, f"PREP-{w.tag}", "Prépa intégrée (fictive)", ptype="preparatory", duration=2
+        w, f"PREP-{w.tag}", "Prépa intégrée (test)", ptype="preparatory", duration=2
     )
     await w.commit()
     scope = {"institution": f"T{w.tag}"}
@@ -237,14 +243,14 @@ async def test_pertinence_nom_avant_description(api: httpx.AsyncClient, world: W
 
 async def test_fiche_formation_specialites_et_passerelles(api: httpx.AsyncClient, world: World):
     w = world
-    eng = await add_programme(w, f"ING-{w.tag}", "Cycle ingénieur (fictif)", ptype="engineering")
+    eng = await add_programme(w, f"ING-{w.tag}", "Cycle ingénieur (test)", ptype="engineering")
     bridge = await add_bridge(w, w.programme, eng.id, entry=1, after=3)
     await add_bridge(w, w.programme, eng.id, entry=2, after=3, status="draft")
     await w.commit()
     resp = await api.get(f"/catalogue/programmes/{w.programme}")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["institution_name"] == "IIT (fictif)"
+    assert body["institution_name"] == "IIT (test)"
     assert [s["code"] for s in body["specialities"]] == ["GL"]
     assert body["specialities"][0]["source"]["entity_type"] == "speciality"
     assert [b["id"] for b in body["bridges_from"]] == [str(bridge.id)]
@@ -257,7 +263,7 @@ async def test_fiche_formation_specialites_et_passerelles(api: httpx.AsyncClient
 
 async def test_passerelles_publiques_et_filtres(api: httpx.AsyncClient, world: World):
     w = world
-    eng = await add_programme(w, f"ING-{w.tag}", "Cycle ingénieur (fictif)", ptype="engineering")
+    eng = await add_programme(w, f"ING-{w.tag}", "Cycle ingénieur (test)", ptype="engineering")
     hidden_target = await add_programme(w, f"HID-{w.tag}", "Cible brouillon", status="draft")
     b1 = await add_bridge(w, w.programme, eng.id)
     await add_bridge(w, w.programme, hidden_target.id)  # cible non publiée → masquée
@@ -273,6 +279,25 @@ async def test_passerelles_publiques_et_filtres(api: httpx.AsyncClient, world: W
         "/catalogue/bridges", params={"institution": f"T{w.tag}", "to_level": "master"}
     )
     assert resp.json()["meta"]["total_items"] == 0
+
+
+async def test_passerelles_expirees_ou_archivees_invisibles(api: httpx.AsyncClient, world: World):
+    w = world
+    eng = await add_programme(w, f"ING-{w.tag}", "Cycle ingénieur (test)", ptype="engineering")
+    current = await add_bridge(w, w.programme, eng.id, entry=1)
+    expired = await add_bridge(w, w.programme, eng.id, entry=2, valid_to="2026-09-01")
+    await add_bridge(w, w.programme, eng.id, entry=3, status="archived", valid_to="2030-09-01")
+    await w.commit()
+    # Officielle jusqu'à la veille de `valid_to` ; l'archivée ne l'est à aucune date.
+    for day, visible in (
+        ("2026-08-31", {str(current.id), str(expired.id)}),
+        ("2026-09-01", {str(current.id)}),
+    ):
+        resp = await api.get(
+            "/catalogue/bridges", params={"from_programme_id": str(w.programme), "date": day}
+        )
+        assert resp.status_code == 200, resp.text
+        assert {b["id"] for b in resp.json()["items"]} == visible, day
 
 
 async def test_specialites_et_institutions_publiques(api: httpx.AsyncClient, world: World):
@@ -500,7 +525,7 @@ async def test_cycle_publication_directe(api: httpx.AsyncClient, world: World):
     )
     assert resp.status_code == 409 and err(resp) == "INVALID_STATUS_TRANSITION"
     resp = await api.post(
-        f"{base}/archive", json={"reason": "Fermeture (fictif)"}, headers=w.h_direction()
+        f"{base}/archive", json={"reason": "Fermeture (test)"}, headers=w.h_direction()
     )
     assert resp.status_code == 200 and resp.json()["publication_status"] == "archived"
     assert (await api.get(f"/catalogue/programmes/{pid}")).status_code == 404
@@ -584,7 +609,7 @@ async def test_matieres_crud(api: httpx.AsyncClient, world: World):
 
 async def test_passerelle_fk_composite_et_nouvelle_version(api: httpx.AsyncClient, world: World):
     w = world
-    eng = await add_programme(w, f"ING-{w.tag}", "Cycle ingénieur (fictif)", ptype="engineering")
+    eng = await add_programme(w, f"ING-{w.tag}", "Cycle ingénieur (test)", ptype="engineering")
     await w.commit()
     body = {
         "source_programme_id": str(w.programme),
@@ -592,7 +617,7 @@ async def test_passerelle_fk_composite_et_nouvelle_version(api: httpx.AsyncClien
         "target_programme_id": str(eng.id),
         "target_entry_level": 1,
         "access_mode": "on_application",
-        "conditions_summary_fr": "Sur dossier (fictif).",
+        "conditions_summary_fr": "Sur dossier (test).",
         "valid_from": "2026-09-01",
     }
     # Spécialité qui n'appartient pas à la formation source → 422 (FK composite).

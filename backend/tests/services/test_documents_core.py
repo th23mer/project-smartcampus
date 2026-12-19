@@ -2,7 +2,7 @@
 
 Base réelle db-test (transaction annulée à la fin de chaque test, fixtures de `tests/api`).
 Stockage : `LocalFileStorage` dans un dossier temporaire ; un test de bout en bout utilise
-MinIO (`minio-test`, marqueur `minio`, ignoré s'il ne répond pas). Fichiers synthétiques.
+MinIO (`minio-test`, marqueur `minio`, ignoré s'il ne répond pas). Fichiers fabriqués par le test.
 """
 
 from __future__ import annotations
@@ -41,8 +41,8 @@ pytestmark = pytest.mark.db
 
 
 def pdf(text: str = "guide") -> bytes:
-    """PDF synthétique minimal (seule la signature compte pour le contrôle de type)."""
-    return f"%PDF-1.7\n% document fictif : {text}\n%%EOF\n".encode()
+    """PDF de test minimal (seule la signature compte pour le contrôle de type)."""
+    return f"%PDF-1.7\n% document de test : {text}\n%%EOF\n".encode()
 
 
 def docx(text: str = "reglement") -> bytes:
@@ -73,7 +73,7 @@ def direction(w: World) -> CurrentUser:
 
 def meta(w: World, **kw) -> DocumentCreate:
     base = {
-        "title": "Guide des admissions (fictif)",
+        "title": "Guide des admissions (test)",
         "doc_type": "official_guide",
         "programme_ids": [w.programme],
     }
@@ -87,7 +87,7 @@ async def ready(world: World, db_session: AsyncSession) -> World:
     if active is None:
         db_session.add(
             EmbeddingModel(
-                name=f"modele-fictif-{uuid.uuid4().hex[:6]}",
+                name=f"modele-test-{uuid.uuid4().hex[:6]}",
                 revision="test",
                 dimension=8,
                 is_active=True,
@@ -120,7 +120,7 @@ async def test_import_enregistre_fichier_et_informations(
     doc, ver = result.document, result.version
 
     # Informations demandées par le backlog.
-    assert doc.title == "Guide des admissions (fictif)"
+    assert doc.title == "Guide des admissions (test)"
     assert doc.doc_type == "official_guide"  # catégorie
     assert doc.programme_ids == [w.programme]  # formation associée
     assert doc.institution_id == w.iit  # déduite du périmètre du responsable
@@ -237,7 +237,9 @@ async def test_fichier_refuse_avant_tout_depot(
 ) -> None:
     w = ready
     with pytest.raises(AppError) as err:
-        await create_document(db_session, storage, lead_iit(w), meta(w), data, "faux.pdf")
+        await create_document(
+            db_session, storage, lead_iit(w), meta(w), data, "contenu-invalide.pdf"
+        )
     assert err.value.code == code
     assert stored_files(storage) == []
 

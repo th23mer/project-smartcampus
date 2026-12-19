@@ -22,7 +22,7 @@ Contrat pour E4 (orchestrateur) :
 - `user` est accepté pour l'uniformité des outils (l'agent n'a jamais plus de droits que
   l'utilisateur servi) ; ces lectures sont publiques et ne l'utilisent pas.
 
-Les formations et spécialités se désignent par **code** (ex. `LIC-INFO`, `GL`, SA-12 §0) ou
+Les formations et spécialités se désignent par **code** (ex. `LIC-INFO`, `GLSI`, SA-12 §0) ou
 par identifiant.
 """
 
@@ -76,7 +76,7 @@ class ProgrammeTarget(BaseModel):
 
     programme_code: str | None = Field(default=None, examples=["LIC-INFO"])
     programme_id: uuid.UUID | None = None
-    speciality_code: str | None = Field(default=None, examples=["GL"])
+    speciality_code: str | None = Field(default=None, examples=["GLSI"])
     speciality_id: uuid.UUID | None = None
     academic_year: AcademicYear | None = Field(
         default=None,

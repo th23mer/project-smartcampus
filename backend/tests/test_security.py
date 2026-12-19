@@ -1,4 +1,4 @@
-"""Authentification simulée (en-têtes X-Dev-*) et contrôle des rôles."""
+"""Authentification de développement (en-têtes X-Dev-*) et contrôle des rôles."""
 
 import uuid
 

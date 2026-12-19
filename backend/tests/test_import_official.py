@@ -7,6 +7,7 @@ publié et que rien n'est inventé (pas de cursus, pas de candidat, pas de modè
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
@@ -24,10 +25,9 @@ from app.tools.catalogue_tools import (
     check_eligibility,
     get_fees,
 )
-from tests.conftest import db_test_env, plain_url, reset_schema, run_python, table_counts
+from tests.conftest import IMPORT_SCRIPT, plain_url, run_python, table_counts
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-SCRIPT = "scripts/import_official.py"
 DATA_DIR = BACKEND_DIR / "scripts" / "official_data"
 OFFICIAL_HOSTS = {"iit.tn", "isb.tn"}
 PUBLISHABLE = ("institution", "programme", "speciality", "admission_condition", "fee_schedule")
@@ -90,7 +90,7 @@ def test_matieres_codes_coherents() -> None:
 @pytest.mark.parametrize("app_env", ["staging", "prod"])
 def test_import_refuse_hors_dev_et_test(app_env: str) -> None:
     res = run_python(
-        [SCRIPT, "--database-url", "postgresql://x:x@127.0.0.1:1/x"],
+        [IMPORT_SCRIPT, "--database-url", "postgresql://x:x@127.0.0.1:1/x"],
         APP_ENV=app_env,
         JWT_SECRET="test-only-jwt-secret-for-pytest-0123456789abcdef",
     )
@@ -98,60 +98,52 @@ def test_import_refuse_hors_dev_et_test(app_env: str) -> None:
     assert "APP_ENV=dev ou test" in res.stderr
 
 
-def test_jeu_fictif_refuse_hors_test_et_absent_de_l_application() -> None:
-    res = run_python(
-        ["tests/demo_seed/seed.py", "--database-url", "postgresql://x:x@127.0.0.1:1/x"],
-        APP_ENV="dev",
-    )
-    assert res.returncode == 2
-    assert "réservé aux tests" in res.stderr
+def test_code_des_tests_absent_de_l_application() -> None:
+    """Doublures et données de test restent dans `tests/`, hors de l'image et des scripts."""
     assert "tests/" in (BACKEND_DIR / ".dockerignore").read_text(encoding="utf-8").splitlines()
     for folder in ("app", "scripts"):
         for path in (BACKEND_DIR / folder).rglob("*.py"):
             source = path.read_text(encoding="utf-8")
-            assert "demo_seed" not in source and "seed_data" not in source, path
+            assert not re.search(r"^\s*(from|import)\s+tests\b", source, re.MULTILINE), path
 
 
 # --- Import réel sur PostgreSQL -------------------------------------------------------------------
 @pytest.fixture(scope="module")
-def imported(test_db_schema: str) -> Iterator[dict]:
-    app_url = db_test_env("TEST_DATABASE_URL")
-    url = plain_url(app_url)
-    if any(table_counts(url).values()):
-        reset_schema()
-    try:
-        # Ancien catalogue fictif présent : refus, rien n'est écrit.
-        with psycopg.connect(url) as conn:
-            author = conn.execute(
-                "INSERT INTO user_account (email, password_hash, full_name, account_type)"
-                " VALUES ('ancien@example.tn', '!', 'Compte fictif', 'staff') RETURNING id"
-            ).fetchone()[0]
-            conn.execute(
-                "INSERT INTO institution (code, name_fr, city, website_url, created_by)"
-                " VALUES ('IIT', 'Ancien catalogue', 'Sfax', 'https://iit.example.tn', %s)",
-                (author,),
-            )
-        refused = run_python([SCRIPT, "--database-url", app_url])
-        refused_counts = table_counts(url)
-        with psycopg.connect(url) as conn:
-            conn.execute("DELETE FROM institution")
-            conn.execute("DELETE FROM user_account")
+def imported(empty_db: str) -> dict:
+    """Refus sur une base qui contient l'ancien catalogue, puis deux imports sur base vide."""
+    url = plain_url(empty_db)
+    command = [IMPORT_SCRIPT, "--database-url", empty_db]
+    with psycopg.connect(url) as conn:
+        author = conn.execute(
+            "INSERT INTO user_account (email, password_hash, full_name, account_type)"
+            " VALUES ('ancien@example.tn', '!', 'Auteur', 'staff') RETURNING id"
+        ).fetchone()[0]
+        # Une adresse en example.tn est la marque de l'ancien catalogue.
+        conn.execute(
+            "INSERT INTO institution (code, name_fr, city, website_url, created_by)"
+            " VALUES ('IIT', 'Ancien catalogue', 'Sfax', 'https://iit.example.tn', %s)",
+            (author,),
+        )
+    before_refusal = table_counts(url)
+    refused = run_python(command)
+    after_refusal = table_counts(url)
+    with psycopg.connect(url) as conn:
+        conn.execute("DELETE FROM institution")
+        conn.execute("DELETE FROM user_account")
 
-        passes, counts = [], []
-        for _ in range(2):
-            passes.append(run_python([SCRIPT, "--database-url", app_url]))
-            assert passes[-1].returncode == 0, passes[-1].stderr
-            counts.append(table_counts(url))
-        yield {
-            "url": url,
-            "app_url": app_url,
-            "passes": passes,
-            "counts": counts,
-            "refused": refused,
-            "refused_counts": refused_counts,
-        }
-    finally:
-        reset_schema()
+    passes, counts = [], []
+    for _ in range(2):
+        passes.append(run_python(command))
+        assert passes[-1].returncode == 0, passes[-1].stderr
+        counts.append(table_counts(url))
+    return {
+        "url": url,
+        "app_url": empty_db,
+        "passes": passes,
+        "counts": counts,
+        "refused": refused,
+        "refusal_counts": (before_refusal, after_refusal),
+    }
 
 
 @pytest.fixture
@@ -162,11 +154,13 @@ def db(imported: dict) -> Iterator[psycopg.Connection]:
 
 
 @pytest.mark.db
-def test_ancien_catalogue_fictif_refuse(imported: dict) -> None:
+def test_base_avec_l_ancien_catalogue_refusee(imported: dict) -> None:
     assert imported["refused"].returncode == 1
-    assert "ancien catalogue fictif" in imported["refused"].stderr
-    assert imported["refused_counts"]["programme"] == 0
-    assert imported["refused_counts"]["user_account"] == 1  # l'auteur de l'ancien catalogue
+    assert "ancien catalogue" in imported["refused"].stderr
+    assert "make reset-db" in imported["refused"].stderr
+    before, after = imported["refusal_counts"]
+    assert (before["institution"], before["user_account"]) == (1, 1)
+    assert after == before  # rien n'est écrit
 
 
 @pytest.mark.db
@@ -215,6 +209,21 @@ def test_chaque_ligne_a_sa_source_en_base(db: psycopg.Connection, table: str) ->
 
 
 @pytest.mark.db
+@pytest.mark.parametrize("table", PUBLISHABLE)
+def test_publie_au_nom_du_responsable_jamais_de_l_admin(db: psycopg.Connection, table: str) -> None:
+    rows = db.execute(
+        "SELECT t.publication_status, t.published_by IS NOT NULL, r.code"
+        f" FROM {table} t JOIN user_role ur ON ur.user_id = coalesce(t.published_by, t.created_by)"
+        " JOIN role r ON r.id = ur.role_id"
+    ).fetchall()
+    assert len(rows) == db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+    expected = "draft" if table in ("admission_condition", "fee_schedule") else "published"
+    for status, has_publisher, role in rows:
+        assert (status, has_publisher) == (expected, expected == "published")
+        assert role in ("iit_academic_lead", "isb_academic_lead")
+
+
+@pytest.mark.db
 def test_aucun_frais_publie(db: psycopg.Connection) -> None:
     rows = db.execute("SELECT publication_status, published_at, notes_fr FROM fee_schedule")
     for status, published_at, notes in rows.fetchall():
@@ -237,7 +246,7 @@ def test_conditions_en_brouillon_avant_confirmation_humaine(db: psycopg.Connecti
 
 
 @pytest.mark.db
-def test_identifiants_de_l_authentification_simulee(db: psycopg.Connection) -> None:
+def test_comptes_et_perimetres_de_developpement(db: psycopg.Connection) -> None:
     institutions = dict(db.execute("SELECT code, id::text FROM institution").fetchall())
     assert institutions == {
         "IIT": "5eed0000-0000-4000-8000-000000001001",
@@ -252,6 +261,21 @@ def test_identifiants_de_l_authentification_simulee(db: psycopg.Connection) -> N
         ("5eed0000-0000-4000-8000-000000000001", "IIT"),
         ("5eed0000-0000-4000-8000-000000000003", "ISB"),
     ]
+    roles = db.execute(
+        "SELECT right(u.id::text, 1), r.code FROM user_account u"
+        " JOIN user_role ur ON ur.user_id = u.id JOIN role r ON r.id = ur.role_id ORDER BY 1"
+    ).fetchall()
+    assert roles == [
+        ("1", "iit_academic_lead"),
+        ("3", "isb_academic_lead"),
+        ("4", "interview_lead"),
+        ("5", "direction"),
+        ("6", "platform_admin"),
+    ]
+    assert db.execute("SELECT count(*) FROM role WHERE code = 'candidate'").fetchone() == (1,)
+    # Adresses réservées et mot de passe inutilisable : aucune connexion possible.
+    for email, password_hash in db.execute("SELECT email, password_hash FROM user_account"):
+        assert email.endswith("@example.tn") and password_hash.startswith("!")
 
 
 @pytest.mark.db
@@ -298,7 +322,7 @@ def test_correction_humaine_conservee(imported: dict) -> None:
         ids = [r[0] for r in conn.execute("SELECT id FROM fee_schedule ORDER BY id LIMIT 2")]
         conn.execute("UPDATE fee_schedule SET notes_fr = 'Vérifié' WHERE id = %s", (ids[0],))
         conn.execute("DELETE FROM fee_schedule WHERE id = %s", (ids[1],))
-    res = run_python([SCRIPT, "--database-url", imported["app_url"]])
+    res = run_python([IMPORT_SCRIPT, "--database-url", imported["app_url"]])
     assert res.returncode == 0, res.stderr
     assert "0 ligne(s) créée(s)" in res.stdout
     with psycopg.connect(imported["url"]) as conn:

@@ -23,7 +23,7 @@ pytestmark = pytest.mark.db
 
 async def test_search_catalogue_par_specialite_et_source(db_session: AsyncSession, world: World):
     w = world
-    await add_programme(w, f"ING-{w.tag}", "Cycle ingénieur (fictif)", ptype="engineering")
+    await add_programme(w, f"ING-{w.tag}", "Cycle ingénieur (test)", ptype="engineering")
     await add_programme(w, f"BR-{w.tag}", "Licence brouillon logiciel", status="draft")
     out = await search_catalogue(
         db_session, SearchCatalogueInput(query="génie LOGICIEL", institution=f"T{w.tag}")
@@ -49,7 +49,7 @@ async def test_mot_court_seulement_en_mot_entier(db_session: AsyncSession, world
     """« IA » ne trouve plus « étudiants » ; les mots-outils ne filtrent pas."""
     w = world
     scope = f"T{w.tag}"
-    await add_programme(w, f"ETU-{w.tag}", "Formation des étudiants (fictive)")
+    await add_programme(w, f"ETU-{w.tag}", "Formation des étudiants (test)")
     target = await add_programme(
         w, f"DATA-{w.tag}", "Science des données", description_fr="Données, IA et statistique."
     )
@@ -85,12 +85,12 @@ async def test_search_catalogue_erreurs_structurees(db_session: AsyncSession, wo
 async def test_explore_paths_from_duree_calculee(db_session: AsyncSession, world: World):
     w = world
     prepa = await add_programme(
-        w, f"PREPA-{w.tag}", "Prépa intégrée (fictive)", ptype="preparatory", duration=2
+        w, f"PREPA-{w.tag}", "Prépa intégrée (test)", ptype="preparatory", duration=2
     )
     eng = await add_programme(
-        w, f"ING-{w.tag}", "Cycle ingénieur (fictif)", ptype="engineering", duration=3
+        w, f"ING-{w.tag}", "Cycle ingénieur (test)", ptype="engineering", duration=3
     )
-    lic = await add_programme(w, f"LIC2-{w.tag}", "Licence (fictive)", duration=3)
+    lic = await add_programme(w, f"LIC2-{w.tag}", "Licence (test)", duration=3)
     await add_bridge(w, prepa.id, eng.id, entry=1, after=2)  # 2 + 3 = 5 ans
     await add_bridge(w, prepa.id, lic.id, entry=2, after=1)  # 1 + (3 - 2 + 1) = 3 ans
     await add_bridge(w, prepa.id, w.programme, entry=1, after=2, status="draft")

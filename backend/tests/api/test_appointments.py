@@ -91,7 +91,7 @@ async def _second_candidate(world: World) -> dict[str, str]:
 
 async def test_creneaux_publication_et_lecture(campaign: World, api: httpx.AsyncClient) -> None:
     w = campaign
-    s = await slot(api, w.h_lead_a(), location="Salle B12 (fictive)")
+    s = await slot(api, w.h_lead_a(), location="Salle B12 (test)")
     assert s["status"] == "open" and s["booked"] == 0 and s["capacity"] == 1
     assert s["institution_id"] == str(w.iit)
 
@@ -256,7 +256,7 @@ async def test_proposition_puis_choix(campaign: World, api: httpx.AsyncClient) -
 async def test_confirmation_ics_et_annulation(campaign: World, api: httpx.AsyncClient) -> None:
     w = campaign
     hc = w.h_candidate()
-    s = await slot(api, w.h_lead_a(), location="Salle B12, IIT (fictive)")
+    s = await slot(api, w.h_lead_a(), location="Salle B12, IIT (test)")
     pid = await dossier(api, w, hc)
     aid = (
         await api.post(
@@ -269,7 +269,7 @@ async def test_confirmation_ics_et_annulation(campaign: World, api: httpx.AsyncC
     r = await api.get(f"/appointments/{aid}/calendar.ics", headers=hc)
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
     assert "BEGIN:VEVENT" in r.text and "DTSTART:" in r.text and "STATUS:CONFIRMED" in r.text
-    assert "Salle B12\\, IIT (fictive)" in r.text
+    assert "Salle B12\\, IIT (test)" in r.text
 
     r = await move(api, aid, "completed", hc)
     assert r.status_code == 403  # constat réservé au staff

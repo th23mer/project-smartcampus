@@ -2,7 +2,7 @@
 
 Réutilisables par les scénarios de bout en bout (SA-50) : `worker_env` fournit une fabrique de
 sessions liées à la connexion du test (mode savepoint), un stockage local temporaire, le
-Chroma de test et un modèle d'embedding actif conforme aux doublures de `tests/rag/fakes.py`.
+Chroma de test et un modèle d'embedding actif conforme aux doublures de `tests/rag/doubles.py`.
 """
 
 from __future__ import annotations

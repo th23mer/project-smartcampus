@@ -7,7 +7,7 @@ Deux fichiers sont écrits dans `--out` :
   `prompt` = contexte de la conversation jusqu'à la question (incluse), `completion` = réponse
   de l'agent, `label` = 1 (👍) ou 0 (👎). Format directement utilisable par un modèle de
   récompense « ponctuel » et par KTO (plan B) ; les paires `chosen/rejected` viendront plus
-  tard (voir `RLHF-plan.md`).
+  tard.
 - `ppo_prompts.jsonl` : une ligne par question d'utilisateur : `{"id", "prompt": [...]}`.
 
 Règles :
@@ -16,12 +16,9 @@ Règles :
   consentement `model_improvement` **actif** (dernière ligne du journal) : un retrait exclut la
   conversation dès l'export suivant ;
 - **anonymisation** (code, pas de LLM) : e-mails, téléphones, CIN et noms connus du titulaire
-  remplacés par `[EMAIL]`, `[TELEPHONE]`, `[CIN]`, `[NOM]` ;
-- `--synthetic` : petit jeu synthétique **déterministe** (graine fixe) pour tester la chaîne
-  d'entraînement sans aucune donnée réelle (pas de base nécessaire).
+  remplacés par `[EMAIL]`, `[TELEPHONE]`, `[CIN]`, `[NOM]`.
 
     uv run python scripts/export_rlhf_dataset.py --out data/rlhf
-    uv run python scripts/export_rlhf_dataset.py --synthetic --out data/rlhf-synth --seed 42
 """
 
 from __future__ import annotations
@@ -29,7 +26,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import random
 import re
 import sys
 import uuid
@@ -183,100 +179,6 @@ async def export_from_db(
     return result
 
 
-# --- Jeu synthétique déterministe -------------------------------------------------------------
-
-#: (question, bonne réponse, mauvaise réponse, raison du 👎) : contenus fictifs.
-_SYNTH_TOPICS: tuple[tuple[str, str, str, str], ...] = (
-    (
-        "Quelles sont les formations de l'IIT après le bac ?",
-        "L'IIT propose une Licence, un cycle préparatoire intégré et un cycle d'ingénieur "
-        "(accès après la prépa). Voulez-vous que je vous aide à choisir selon votre bac ?",
-        "Il y a beaucoup de formations, regardez le site.",
-        "incomplete",
-    ),
-    (
-        "chnowa el far9 bin el licence w el prépa ?",
-        "El licence fi 3 snin w tkharrjek lel khedma wala master ; el prépa fi 2 snin w "
-        "t7adhrek lel cycle ingénieur. Ta7eb n9arenhom 7asb el bac mte3ek ?",
-        "La licence est un diplôme national de premier cycle.",
-        "wrong_language",
-    ),
-    (
-        "Je suis en bac maths avec 13 de moyenne, je peux entrer en prépa ?",
-        "D'après les conditions publiées, l'éligibilité se vérifie avec votre section et "
-        "votre moyenne : je lance la vérification et un responsable confirmera.",
-        "Oui, vous êtes admis directement.",
-        "incorrect_information",
-    ),
-    (
-        "Combien coûte la première année de licence ?",
-        "Je consulte la grille de frais publiée pour l'année en cours et je vous donne le "
-        "montant et les modalités de paiement.",
-        "C'est gratuit.",
-        "incorrect_information",
-    ),
-    (
-        "nheb na3mel pré-inscription, kifeh ?",
-        "Behi ! N3awnek : nesta79 bac mte3ek, el moyenne w el formation elli t7ebha. "
-        "Ba3d na3tik el récap bech t2akkdou.",
-        "Veuillez reformuler votre question.",
-        "not_understood",
-    ),
-    (
-        "Quand ont lieu les entretiens d'admission ?",
-        "Les créneaux d'entretien sont proposés après la pré-inscription ; je peux vous "
-        "montrer les créneaux disponibles une fois votre dossier complet.",
-        "Les entretiens ont eu lieu en 2019.",
-        "outdated_information",
-    ),
-)
-_SYNTH_NAMES = ("Amira Testouri", "Youssef Fictif", "Salma Exemple", "Karim Demo")
-_SYNTH_PII = (
-    "Je m'appelle {name}, mon mail est {email}.",
-    "Mon numéro est +216 {phone}.",
-    "Ma CIN est {cin}.",
-    "",
-)
-
-
-def synthetic_dataset(n_conversations: int = 24, seed: int = 42) -> ExportResult:
-    """Jeu entièrement fictif et reproductible (même graine → mêmes fichiers)."""
-    rng = random.Random(seed)
-    result = ExportResult()
-    for i in range(n_conversations):
-        name = rng.choice(_SYNTH_NAMES)
-        first, last = name.split()
-        pii = rng.choice(_SYNTH_PII).format(
-            name=name,
-            email=f"{first.lower()}.{last.lower()}@example.com",
-            phone=f"{rng.randint(20, 99)} {rng.randint(100, 999)} {rng.randint(100, 999)}",
-            cin=f"0{rng.randint(1000000, 9999999)}",
-        )
-        history: list[dict[str, str]] = []
-        for turn_no in range(rng.randint(1, 3)):
-            question, good, bad, reason = rng.choice(_SYNTH_TOPICS)
-            if turn_no == 0 and pii:
-                question = f"{pii} {question}"
-            history.append(_turn("user", question, [name]))
-            prompt_id = f"synth-{seed}-{i:03d}-{turn_no}"
-            result.prompts.append({"id": prompt_id, "prompt": list(history)})
-            positive = rng.random() < 0.6
-            answer = good if positive else bad
-            result.reward.append(
-                {
-                    "id": prompt_id,
-                    "prompt": list(history),
-                    "completion": answer,
-                    "label": 1 if positive else 0,
-                    "rating": "up" if positive else "down",
-                    "reason": None if positive else reason,
-                }
-            )
-            history.append(_turn("assistant", answer, [name]))
-        result.conversations += 1
-    return result
-
-
 # --- Écriture ---------------------------------------------------------------------------------
 
 
@@ -311,19 +213,13 @@ async def _export_db(context_messages: int) -> ExportResult:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Export des données RLHF (JSONL).")
     parser.add_argument("--out", type=Path, default=Path("data/rlhf"))
-    parser.add_argument("--synthetic", action="store_true", help="jeu fictif, sans base")
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--conversations", type=int, default=24, help="taille du jeu fictif")
     parser.add_argument("--context-messages", type=int, default=DEFAULT_CONTEXT_MESSAGES)
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    if args.synthetic:
-        result = synthetic_dataset(args.conversations, args.seed)
-    else:
-        result = asyncio.run(_export_db(args.context_messages))
+    result = asyncio.run(_export_db(args.context_messages))
     stats = write_result(result, args.out)
     print(
         f"{stats['conversations']} conversation(s) ; {stats['reward']} réponse(s) notée(s) "

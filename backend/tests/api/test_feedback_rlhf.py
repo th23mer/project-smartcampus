@@ -19,7 +19,6 @@ from scripts.export_rlhf_dataset import (
     REWARD_FILE,
     anonymize,
     export_from_db,
-    synthetic_dataset,
     write_result,
 )
 from tests.api.conftest import headers, make_client
@@ -104,7 +103,7 @@ async def test_autre_conversation_404(api, db_conn, db_session):
 async def test_candidat_sur_sa_conversation_et_staff_403(api, db_session):
     auth = await register(api)
     cid = await _conversation(api, bearer(auth))
-    _, a = await _exchange(db_session, cid, "Frais ?", "6 500 TND (fictif).")
+    _, a = await _exchange(db_session, cid, "Frais ?", "Réponse sur les frais.")
     r = await api.post(_url(cid, a), json={"rating": "up"}, headers=bearer(auth))
     assert r.status_code == 201, r.text
 
@@ -192,7 +191,7 @@ async def test_export_filtre_consentement_et_anonymise(api, db_session, tmp_path
         _, a = await _exchange(
             db_session,
             cid,
-            "Je m'appelle Candidat Fictif, mon mail est test.fictif@example.com, "
+            "Je m'appelle Candidat Testeur, mon mail est test.candidat@example.com, "
             "tel 22 123 456, CIN 01234567. Quelles formations ?",
             "Licence, prépa et ingénieur.",
         )
@@ -221,37 +220,39 @@ async def test_export_filtre_consentement_et_anonymise(api, db_session, tmp_path
     first = ok_rows[0]["prompt"]
     assert [m["role"] for m in first] == ["user"]
     text_ = first[0]["content"]
-    for leaked in ("Candidat", "Fictif", "test.fictif@example.com", "22 123 456", "01234567"):
+    for leaked in ("Candidat", "Testeur", "test.candidat@example.com", "22 123 456", "01234567"):
         assert leaked not in text_
     for marker in ("[NOM]", "[EMAIL]", "[TELEPHONE]", "[CIN]"):
         assert marker in text_
     # Le second retour garde le contexte (question 1, réponse 1, question 2).
     assert [m["role"] for m in ok_rows[1]["prompt"]] == ["user", "assistant", "user"]
 
+    # Un prompt par question, dans l'ordre ; le dernier garde tout le contexte.
+    ok_prompts = [p["prompt"] for p in result.prompts if p["id"].split(":")[0] == convs["ok"]]
+    assert ok_prompts == [r["prompt"] for r in ok_rows]
+    # Aucune coordonnée dans les lignes complètes (contexte et réponses compris).
+    dump = json.dumps([ok_rows, ok_prompts], ensure_ascii=False)
+    for leaked in ("Testeur", "test.candidat@example.com", "22 123 456", "01234567"):
+        assert leaked not in dump
+
+    # Fichiers JSONL : mêmes lignes que le résultat, compteurs exacts.
     stats = write_result(result, tmp_path)
-    lines = (tmp_path / REWARD_FILE).read_text(encoding="utf-8").splitlines()
-    assert stats["reward"] == len(lines) and all(json.loads(line) for line in lines)
-    assert (tmp_path / PROMPTS_FILE).exists()
+    for key, filename, rows in (
+        ("reward", REWARD_FILE, result.reward),
+        ("prompts", PROMPTS_FILE, result.prompts),
+    ):
+        lines = (tmp_path / filename).read_text(encoding="utf-8").splitlines()
+        assert [json.loads(line) for line in lines] == rows
+        assert stats[key] == len(rows)
+    assert stats["conversations"] == result.conversations >= 1
 
 
 def test_anonymisation_unitaire():
     out = anonymize(
-        "ismi Karim, noumrou +216 98.765.432, mail k.demo@example.org, bataka 12345678, "
+        "ismi Karim, noumrou +216 98.765.432, mail k.test@example.org, bataka 12345678, "
         "année 2026-2027, je suis en bac maths",
     )
     assert out == (
         "ismi [NOM], noumrou [TELEPHONE], mail [EMAIL], bataka [CIN], "
         "année 2026-2027, je suis en bac maths"
     )
-
-
-def test_jeu_synthetique_deterministe(tmp_path):
-    a, b = synthetic_dataset(10, seed=7), synthetic_dataset(10, seed=7)
-    assert a.reward == b.reward and a.prompts == b.prompts
-    assert synthetic_dataset(10, seed=8).reward != a.reward
-    assert a.conversations == 10 and len(a.reward) == len(a.prompts) >= 10
-    assert {r["label"] for r in a.reward} == {0, 1}
-    dump = json.dumps(a.reward, ensure_ascii=False)
-    assert "@example.com" not in dump and "Testouri" not in dump
-    stats = write_result(a, tmp_path)
-    assert stats["reward"] == len(a.reward)

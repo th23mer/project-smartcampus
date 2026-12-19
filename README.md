@@ -22,7 +22,7 @@ Projet du cours d'IA générative, 3e année génie informatique, IIT Sfax, 2026
 git clone https://github.com/th23mer/project-smartcampus.git
 cd project-smartcampus
 
-make env       # crée .env à partir de .env.example (mots de passe factices de dev)
+make env       # crée .env à partir de .env.example (mots de passe de dev, à remplacer)
 make up        # construit et démarre db, db-test, chroma, chroma-test, backend, frontend, mailpit
 make migrate   # crée les tables (migrations Alembic)
 make seed      # importe le catalogue officiel IIT / ISB et les comptes staff de dev
@@ -72,7 +72,7 @@ Ouvrir http://localhost:3000.
 | Candidat | `/candidat` | Tableau de bord, profil, pré-inscription, rendez-vous |
 | Staff (responsable IIT, ISB, entretiens, direction, admin) | `/staff` | Tableau de bord, catalogue, validations, documents, radar des lacunes |
 
-Raccourci pour une démo : ajouter `?dev_role=<clé>` à l'URL, par exemple http://localhost:3000/staff?dev_role=iit_academic_lead (clés : `visitor`, `candidate`, `iit_academic_lead`, `isb_academic_lead`, `interview_lead`, `direction`, `platform_admin`).
+Raccourci (mode dev) : ajouter `?dev_role=<clé>` à l'URL, par exemple http://localhost:3000/staff?dev_role=iit_academic_lead (clés : `visitor`, `candidate`, `iit_academic_lead`, `isb_academic_lead`, `interview_lead`, `direction`, `platform_admin`).
 
 Les pages candidat et staff sont pour l'instant des **squelettes** : la structure est en place, le contenu métier arrive avec les prochains sprints. Un indicateur montre en permanence si le backend répond.
 
@@ -108,7 +108,7 @@ En dev, l'identité passe par des en-têtes simulés (refusés hors `APP_ENV=dev
 | `X-Dev-Roles` | rôles séparés par des virgules, ex. `iit_academic_lead` |
 | `X-Dev-Institution-Id` | périmètre : IIT `5eed0000-0000-4000-8000-000000001001`, ISB `5eed0000-0000-4000-8000-000000001002` |
 
-Comptes staff de développement créés par `make seed` (fictifs, sans mot de passe utilisable, `APP_ENV=dev` ou `test` seulement) :
+Comptes staff de développement créés par `make seed` (aucune personne réelle, sans mot de passe utilisable, `APP_ENV=dev` ou `test` seulement) :
 
 | Rôle | `X-Dev-User-Id` |
 |---|---|
@@ -158,7 +158,7 @@ CONV=$(curl -s -c jar.txt -b jar.txt -X POST $API/conversations -H 'Content-Type
 curl -s -c jar.txt -b jar.txt -X POST $API/conversations/$CONV/messages -H 'Content-Type: application/json' \
   -d "{\"client_message_id\": \"$(uuidgen)\", \"content\": {\"type\": \"text\", \"text\": \"Bonjour\"}}"
 curl -s -c jar.txt -b jar.txt -X POST $API/auth/register -H 'Content-Type: application/json' \
-  -d '{"email":"candidat@example.com","password":"MotDePasse-2026","full_name":"Candidat Fictif","consents":{"terms_accepted":true,"data_processing":true}}'
+  -d '{"email":"candidat@example.com","password":"MotDePasse-2026","full_name":"Prénom Nom","consents":{"terms_accepted":true,"data_processing":true}}'
 ```
 
 La réponse de l'inscription contient `attach_offer` ; le candidat accepte avec
@@ -184,15 +184,7 @@ L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle
 | Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | extraction et embeddings réels (SA-44 / SA-45), choisis par `RAG_COMPONENTS` (`none` aujourd'hui) |
 | Sélecteur de rôle | en dev seulement : en-têtes `X-Dev-*` pour parcourir les espaces sans compte | inactif hors `APP_ENV=dev` ou `test` |
 
-**Base de dev créée avant le 18/12/2026** : le faux modèle `fake-hash-embedder` y est actif. Après `make migrate`, depuis `backend/` :
-
-```bash
-docker compose stop worker
-set -a; . ../.env; set +a
-uv run python scripts/retire_fake_embedder.py   # passages du faux modèle supprimés, versions remises en file
-```
-
-Les documents déjà publiés restent publiés mais ne sont plus cités avant leur réindexation.
+**Base de dev créée avant le 18/12/2026** : la recréer avec `make reset-db` (**supprime** la base de dev), puis `make up && make migrate && make seed`. Les anciens vecteurs restent dans le volume Chroma mais ne sont jamais cités : la recherche ne garde que les passages présents dans PostgreSQL.
 
 ## 6. Commandes utiles
 
@@ -230,9 +222,9 @@ Services optionnels : `docker compose --profile minio up -d` (stockage S3 MinIO,
 | `/health/ready` renvoie 503 | la base démarre encore : attendre ou `make ps` / `make logs SERVICE=db` |
 | Erreur « relation does not exist » | lancer `make migrate` |
 | Catalogue vide | lancer `make seed` |
-| `make seed` signale l'ancien catalogue fictif | `make reset-db` (**supprime** la base de dev), puis `make up && make migrate && make seed` |
+| `make seed` signale l'ancien catalogue fictif (base d'avant le 18/12/2026) | `make reset-db` (**supprime** la base de dev), puis `make up && make migrate && make seed` |
 | Erreur 401 `UNAUTHENTICATED` sur `/staff/...` | ajouter les en-têtes `X-Dev-*` (§ 4) |
 | Après un changement de dépendances | `make build` puis `make up` |
 | Base créée avant le passage à Chroma (erreur de migration, colonne `embedding`) | `make reset-db`, puis `make up && make migrate && make seed` |
 
-Le catalogue vient des sites officiels IIT et ISB, avec sa source. Les comptes, les candidats et les jeux de test (`backend/tests/`) sont **fictifs** : aucune donnée personnelle réelle.
+Le catalogue vient des sites officiels IIT et ISB, avec sa source. Les comptes de développement et les données créées par les tests ne correspondent à personne : aucune donnée personnelle réelle.

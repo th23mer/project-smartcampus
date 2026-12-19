@@ -10,7 +10,7 @@ import pytest
 from app.services.equivalences.comparison import SubjectFacts, compare, texts_to_embed
 from tests.conftest import make_settings
 from tests.equivalences.helpers import ALGO, ALGO_SKILLS, NETWORK
-from tests.rag.fakes import FakeEmbedder
+from tests.rag.doubles import WordHashEmbedder
 
 CONFIG = make_settings().equivalence
 
@@ -22,7 +22,7 @@ def facts(name: str, **kw) -> SubjectFacts:
 
 def run(origins: list[SubjectFacts], targets: list[SubjectFacts], granted=None):
     texts = texts_to_embed(origins, targets)
-    vectors = dict(zip(texts, FakeEmbedder(dimension=4096).embed(texts), strict=True))
+    vectors = dict(zip(texts, WordHashEmbedder(dimension=4096).embed(texts), strict=True))
     return compare(origins, targets, vectors, CONFIG, granted)
 
 

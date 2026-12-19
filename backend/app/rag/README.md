@@ -11,7 +11,7 @@ Découpage, embeddings, retriever hybride sur les `document_chunk` des versions 
 
 L'extraction (SA-44), le découpage et les embeddings (SA-45) ne sont pas livrés : `RAG_COMPONENTS=none`,
 `build_components()` renvoie `None` et l'indexation attend en file (`components.py`). Aucun composant
-de remplacement n'existe dans l'application ; les doublures sont dans `tests/rag/fakes.py`.
+de remplacement n'existe dans l'application ; les doublures sont dans `tests/rag/doubles.py`.
 
 Pour brancher les vrais : ajouter une valeur au `Literal` de `rag_components` (`app/core/config.py`),
 la traiter dans `build_components`, puis enregistrer le modèle (nom, révision réelle, dimension) actif

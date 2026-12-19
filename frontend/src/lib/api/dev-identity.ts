@@ -1,5 +1,5 @@
 /**
- * Identité simulée de dev (auth factice de la vague 2).
+ * Identité simulée, pour le développement seulement.
  *
  * Le backend (SA-7) accepte les en-têtes `X-Dev-User-Id` et `X-Dev-Roles`
  * seulement si `APP_ENV=dev|test`. Le front ne les envoie que si
@@ -18,7 +18,7 @@ export interface DevIdentity {
   space: "visitor" | "candidate" | "staff";
 }
 
-/** Profils fictifs (UUID synthétiques, aucune donnée réelle). */
+/** Profils de dev : identifiants fixes, liés à aucune personne réelle. */
 export const DEV_IDENTITIES: readonly DevIdentity[] = [
   { key: "visitor", label: "Visiteur (sans compte)", userId: null, roles: [], space: "visitor" },
   {
@@ -69,7 +69,7 @@ export function setDevIdentity(key: string): void {
   listeners.forEach((l) => l());
 }
 
-/** Relit le choix mémorisé, ou le paramètre d'URL `?dev_role=` (captures, démos). */
+/** Relit le choix mémorisé, ou le paramètre d'URL `?dev_role=`. */
 export function loadDevIdentity(): void {
   try {
     const fromUrl = new URLSearchParams(window.location.search).get("dev_role");

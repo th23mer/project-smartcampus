@@ -18,7 +18,7 @@ const USER = {
   id: "u1",
   account_type: "candidate",
   email: "c@example.com",
-  full_name: "Candidat Fictif",
+  full_name: "Candidat Test",
   account_status: "pending_verification",
   roles: ["candidate"],
   candidate_id: null,

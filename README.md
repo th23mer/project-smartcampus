@@ -181,7 +181,7 @@ L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle
 
 | Élément | Sans modèle | Pour l'activer |
 |---|---|---|
-| Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` |
+| Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` ; `colab/SmartCampus_Qwen3_14B.ipynb` sert Qwen3-14B depuis Colab et affiche le bloc à coller |
 | Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | extraction et embeddings réels (SA-44 / SA-45), choisis par `RAG_COMPONENTS` (`none` aujourd'hui) |
 | Sélecteur de rôle | en dev seulement : en-têtes `X-Dev-*` pour parcourir l'espace staff sans compte | inactif hors `APP_ENV=dev` ou `test` |
 

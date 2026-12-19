@@ -1,0 +1,6 @@
+Type de document : {document_label}
+
+Texte du document :
+<<<
+{text}
+>>>

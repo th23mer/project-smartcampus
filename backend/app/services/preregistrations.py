@@ -276,7 +276,8 @@ def bac_profile(profile: CandidateProfile, entry_level: int) -> BacProfile:
             for s in (bac.subjects if bac else [])
             if s.subject_key and s.grade is not None
         },
-        validated_years=len(years) if years else None,
+        # Une même année peut être déclarée puis vérifiée : elle ne compte qu'une fois.
+        validated_years=len({r.year for r in years}) if years else None,
         last_year_average=max(years, key=lambda r: r.year).overall_average if years else None,
     )
 

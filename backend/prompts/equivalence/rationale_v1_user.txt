@@ -1,0 +1,18 @@
+Matière suivie par le candidat
+- Intitulé : {origin_name}
+- Contenus : {origin_content}
+- Compétences : {origin_competencies}
+- Crédits : {origin_credits}
+- Heures : {origin_hours}
+
+Matière du programme officiel
+- Intitulé : {target_name}
+- Contenus : {target_content}
+- Compétences : {target_competencies}
+- Crédits : {target_credits}
+- Heures : {target_hours}
+
+Résultat calculé
+- Proximité par critère : {scores}
+- Critères impossibles à comparer : {missing}
+- Proposition : {verdict}

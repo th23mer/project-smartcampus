@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -84,6 +85,18 @@ class LLMResult:
     tokens_out: int | None = None
     latency_ms: int = 0
     model: str | None = None
+
+
+def json_object(text: str) -> dict[str, Any] | None:
+    """Premier objet JSON d'une réponse du LLM (avec ou sans texte autour) ; `None` sinon."""
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        return None
+    try:
+        value = json.loads(match.group(0))
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
 
 
 def _parse_tool_calls(raw: Any) -> list[ToolCallRequest]:

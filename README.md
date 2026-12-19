@@ -4,7 +4,7 @@ Plateforme conversationnelle et agentique d'orientation universitaire (IIT / ISB
 
 Projet du cours d'IA générative, 3e année génie informatique, IIT Sfax, 2026-2027.
 
-> **État actuel (sprint « Socle Technique »)** : base de données, API du catalogue (formations, cursus, frais, conditions d'admission), squelette du frontend, environnement Docker, et (E3) **chat sans compte avec session visiteur et mémoire, connexion / inscription, rattachement de la conversation au compte**. Le LLM et le RAG arrivent avec E4 : en attendant, l'assistant répond par un **message de secours** (voir § 5).
+> **État actuel (sprint « Socle Technique »)** : base de données, API du catalogue (formations, cursus, frais, conditions d'admission), squelette du frontend, environnement Docker, et (E3) **chat sans compte avec session visiteur et mémoire, connexion / inscription, rattachement de la conversation au compte**. Sans LLM configuré, l'assistant répond par un **message de secours** ; sans modèle d'embedding, l'indexation des documents attend (voir § 5).
 
 ---
 
@@ -25,7 +25,7 @@ cd project-smartcampus
 make env       # crée .env à partir de .env.example (mots de passe factices de dev)
 make up        # construit et démarre db, db-test, chroma, chroma-test, backend, frontend, mailpit
 make migrate   # crée les tables (migrations Alembic)
-make seed      # charge les données de démonstration (100 % fictives)
+make seed      # importe le catalogue officiel IIT / ISB et les comptes staff de dev
 ```
 
 Puis ouvrir :
@@ -92,6 +92,12 @@ curl "http://localhost:8000/api/v1/catalogue/programmes/<programme_id>/fees?acad
 
 L'année universitaire est **obligatoire** pour les frais et les conditions d'admission (sinon `422 ACADEMIC_YEAR_REQUIRED`, avec la liste des années publiées).
 
+**D'où viennent ces données ?** Des sites officiels [iit.tn](https://iit.tn/) et [isb.tn](https://isb.tn/), relevés le 18/12/2026 (`backend/scripts/official_data/`). Chaque fiche garde son URL, sa date et l'extrait exact ; ce que l'école ne publie pas reste absent.
+
+- **Frais** : importés en **brouillon**, donc invisibles ici, car le site est ambigu (« 556DT/9 mois », sans année). Un responsable les vérifie puis les publie. L'ISB ne publie pas ses frais.
+- **Conditions d'admission** : importées en **brouillon** aussi : le site ne précise pas l'année et ne dit pas toujours s'il y a un test ou un entretien. Un responsable confirme puis publie.
+- **Cursus** : aucun, car ni les coefficients ni les volumes horaires ne sont publiés. Les intitulés des matières sont importés.
+
 ### Agir comme responsable (routes `/staff/catalogue/...`)
 
 En dev, l'identité passe par des en-têtes simulés (refusés hors `APP_ENV=dev|test`) :
@@ -102,7 +108,7 @@ En dev, l'identité passe par des en-têtes simulés (refusés hors `APP_ENV=dev
 | `X-Dev-Roles` | rôles séparés par des virgules, ex. `iit_academic_lead` |
 | `X-Dev-Institution-Id` | périmètre : IIT `5eed0000-0000-4000-8000-000000001001`, ISB `5eed0000-0000-4000-8000-000000001002` |
 
-Comptes staff de démonstration créés par `make seed` (aucun mot de passe réel) :
+Comptes staff de développement créés par `make seed` (fictifs, sans mot de passe utilisable, `APP_ENV=dev` ou `test` seulement) :
 
 | Rôle | `X-Dev-User-Id` |
 |---|---|
@@ -168,13 +174,25 @@ Toutes les erreurs ont le même format :
 
 Le `request_id` (aussi dans l'en-tête `X-Request-ID`) permet de retrouver la requête dans les journaux (`make logs SERVICE=backend`).
 
-## 5. Ce qui est simulé aujourd'hui
+## 5. Ce qui attend un modèle
 
-| Élément | Aujourd'hui | Plus tard |
+L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle attend et le dit.
+
+| Élément | Sans modèle | Pour l'activer |
 |---|---|---|
-| Réponse de l'assistant | secours déterministe (texte fixe) ; faux flux de démonstration avec `NEXT_PUBLIC_CHAT_MOCK=true` | LLM + agents + RAG (E4 branche `set_chat_responder`, flux SSE) |
-| Sélecteur de rôle (dev) | en-têtes `X-Dev-*` pour parcourir les espaces sans compte | retiré hors dev |
-| Worker de synchronisation RAG | service provisoire (profil `worker`) | indexation des documents |
+| Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` |
+| Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | extraction et embeddings réels (SA-44 / SA-45), choisis par `RAG_COMPONENTS` (`none` aujourd'hui) |
+| Sélecteur de rôle | en dev seulement : en-têtes `X-Dev-*` pour parcourir les espaces sans compte | inactif hors `APP_ENV=dev` ou `test` |
+
+**Base de dev créée avant le 18/12/2026** : le faux modèle `fake-hash-embedder` y est actif. Après `make migrate`, depuis `backend/` :
+
+```bash
+docker compose stop worker
+set -a; . ../.env; set +a
+uv run python scripts/retire_fake_embedder.py   # passages du faux modèle supprimés, versions remises en file
+```
+
+Les documents déjà publiés restent publiés mais ne sont plus cités avant leur réindexation.
 
 ## 6. Commandes utiles
 
@@ -185,7 +203,7 @@ Le `request_id` (aussi dans l'en-tête `X-Request-ID`) permet de retrouver la re
 | `make up` / `make stop` / `make down` | démarrer / arrêter / supprimer les conteneurs (la base est conservée) |
 | `make ps`, `make logs SERVICE=backend` | état des services, journaux |
 | `make migrate`, `make migrate-status` | appliquer les migrations, voir la révision courante |
-| `make seed` | (re)charger les données de démo ; relancé, il ne crée aucun doublon |
+| `make seed` | importer le catalogue officiel ; relancé, il ne crée aucun doublon et ne modifie rien |
 | `make test` | tous les tests (backend pytest + frontend vitest), ≈ 5 min |
 | `make lint` | ruff, eslint, tsc |
 | `make psql`, `make shell-backend` | console SQL, shell dans le conteneur backend |
@@ -198,7 +216,7 @@ Services optionnels : `docker compose --profile minio up -d` (stockage S3 MinIO,
 
 | Dossier | Contenu |
 |---|---|
-| `backend/` | API FastAPI : `app/api` (routes), `app/services` (métier), `app/models` (tables), `app/tools` (outils de l'agent), `alembic/` (migrations), `scripts/seed.py`, `tests/` |
+| `backend/` | API FastAPI : `app/api` (routes), `app/services` (métier), `app/models` (tables), `app/tools` (outils de l'agent), `alembic/` (migrations), `scripts/import_official.py` et `scripts/official_data/` (catalogue officiel), `tests/` |
 | `frontend/` | Next.js + Tailwind + shadcn/ui : espaces visiteur, candidat, staff ; client API dans `src/lib/api` |
 | `infra/` | initialisation de PostgreSQL (rôles et droits) |
 | `backend/app/rag/` | accès à la base vectorielle Chroma (`vector_store.py`) ; RAG complet par E4 |
@@ -212,8 +230,9 @@ Services optionnels : `docker compose --profile minio up -d` (stockage S3 MinIO,
 | `/health/ready` renvoie 503 | la base démarre encore : attendre ou `make ps` / `make logs SERVICE=db` |
 | Erreur « relation does not exist » | lancer `make migrate` |
 | Catalogue vide | lancer `make seed` |
+| `make seed` signale l'ancien catalogue fictif | `make reset-db` (**supprime** la base de dev), puis `make up && make migrate && make seed` |
 | Erreur 401 `UNAUTHENTICATED` sur `/staff/...` | ajouter les en-têtes `X-Dev-*` (§ 4) |
 | Après un changement de dépendances | `make build` puis `make up` |
 | Base créée avant le passage à Chroma (erreur de migration, colonne `embedding`) | `make reset-db`, puis `make up && make migrate && make seed` |
 
-Les données de ce dépôt sont **synthétiques** : aucune donnée personnelle réelle.
+Le catalogue vient des sites officiels IIT et ISB, avec sa source. Les comptes, les candidats et les jeux de test (`backend/tests/`) sont **fictifs** : aucune donnée personnelle réelle.

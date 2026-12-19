@@ -14,7 +14,6 @@ import pytest
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import AppError
 from app.models.documents import Document, DocumentVersion, EmbeddingModel
 from app.models.jobs import Job, SyncJob
 from app.services.documents import changes
@@ -234,20 +233,18 @@ async def test_valeurs_inconnues_refusees(docs: Docs, db_session: AsyncSession):
         )
 
 
-async def test_sans_modele_actif_503(docs: Docs, db_session: AsyncSession):
+async def test_sans_modele_actif_le_changement_attend(docs: Docs, db_session: AsyncSession):
+    """Sans modèle actif, dépôt et retrait sont enregistrés sans cible, sans doublon."""
     doc = await docs.document()
     v1 = await docs.version(doc)
     await db_session.execute(update(EmbeddingModel).values(is_active=False))
-    with pytest.raises(AppError) as exc:
-        await record_document_change(
-            db_session,
-            document_version=v1,
-            operation="upsert",
-            trigger="version_created",
-            requested_by=None,
+    for change in (DocumentChange.VERSION_ADDED, DocumentChange.VERSION_ARCHIVED):
+        job = await record_change(db_session, document_version=v1, change=change, requested_by=None)
+        again = await record_change(
+            db_session, document_version=v1, change=change, requested_by=None
         )
-    assert exc.value.http_status == 503
-    assert exc.value.details == {"reason": "no_active_embedding_model"}
+        sync = await db_session.get(SyncJob, job.id)
+        assert (job.status, sync.embedding_model_id, again.id) == ("queued", None, job.id)
 
 
 async def test_annulation_de_l_appelant_efface_le_changement(docs: Docs, db_session: AsyncSession):

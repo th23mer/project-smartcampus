@@ -20,17 +20,18 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 from app.core.storage import FileStorage, LocalFileStorage
 from app.jobs.worker import PassReport, WorkerConfig, run_once
 from app.models import Document, DocumentChunk, DocumentVersion, EmbeddingModel, Job, SyncJob
-from app.rag.components import RagComponents, fake_components
+from app.rag.components import RagComponents
 from app.rag.indexing import model_ref
 from app.rag.vector_store import VectorKind, VectorStore
 from app.services.documents.changes import DocumentChange, record_change
 from tests.api.conftest import World, _session
+from tests.rag.fakes import fake_components
 
 PDF = "application/pdf"
 
 
 def guide_text(marker: str, paragraphs: int = 3) -> bytes:
-    """Petit guide fictif (texte UTF-8, lu par le faux extracteur), un paragraphe par ligne."""
+    """Petit guide fictif (texte UTF-8, lu par la doublure), un paragraphe par ligne."""
     body = "\n\n".join(
         f"Paragraphe {i} du guide fictif {marker} : frais d'inscription et calendrier."
         for i in range(1, paragraphs + 1)

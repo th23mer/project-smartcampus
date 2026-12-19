@@ -52,7 +52,16 @@ IDENTIFIED = [
     (m, p, op)
     for m, p, op in OPERATIONS
     if p.startswith(
-        ("/auth/", "/visitor-sessions", "/conversations", "/candidates/", "/preregistrations")
+        (
+            "/auth/",
+            "/visitor-sessions",
+            "/conversations",
+            "/candidates/",
+            "/preregistrations",
+            "/equivalence-requests",  # SA-70 à SA-72
+            "/orientation/",  # SA-66
+            "/admin/",  # SA-67
+        )
     )
     and (m, p) not in _OPEN_E3
 ]

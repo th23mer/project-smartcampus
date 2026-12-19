@@ -1,14 +1,11 @@
 /**
- * Faux flux de chat local, conforme aux événements SA-5 §3.3.
- * Sert tant que l'endpoint réel d'E4 n'existe pas. Données 100 % fictives.
+ * Suites d'événements SSE (contrat SA-5 §3.3) pour les tests du lecteur de flux. Contenus fictifs,
+ * réservés aux tests : l'application n'affiche que les réponses de l'API.
  *
- * Scénarios (choisis par mots-clés dans le message) :
- * - « frais », « 9adech », « prix » → réponse sourcée avec 2 cartes sources (F1) ;
- * - « panne » → LLM indisponible : événement `fallback` puis `error` (D-E) ;
- * - sinon → réponse sans source officielle (`no_official_source`) ;
- * - clic sur une action proposée → accusé de réception simulé (`route: "action"`).
+ * - « frais » : réponse sourcée avec 2 citations ; « panne » : `fallback` puis `error` ;
+ * - sinon : réponse sans source officielle (`no_official_source`).
  */
-import type { ChatMessage, ChatStreamEvent, Citation, SuggestedAction, ToolCall } from "@/lib/api/chat-types";
+import type { ChatMessage, ChatStreamEvent, Citation, ToolCall } from "@/lib/api/chat-types";
 import { formatSseEvent } from "@/lib/api/sse";
 
 const CONVERSATION_ID = "00000000-0000-4000-8000-00000000c0de";
@@ -85,8 +82,8 @@ function chunks(text: string, size = 3): string[] {
   return out;
 }
 
-/** Construit la suite d'événements d'un tour simulé. */
-export function buildMockEvents(userText: string): ChatStreamEvent[] {
+/** Construit la suite d'événements d'un tour. */
+export function buildStreamEvents(userText: string): ChatStreamEvent[] {
   const now = new Date().toISOString();
   const user: ChatMessage = {
     id: uuid(),
@@ -121,7 +118,7 @@ export function buildMockEvents(userText: string): ChatStreamEvent[] {
           code: "LLM_UNAVAILABLE",
           message: "L'assistant est momentanément indisponible.",
           details: { retry_after_s: 30 },
-          request_id: "req_mock_0001",
+          request_id: "req_test_0001",
         },
       },
     });
@@ -190,51 +187,6 @@ export function buildMockEvents(userText: string): ChatStreamEvent[] {
   return events;
 }
 
-/** Tour simulé après un clic sur une action proposée. */
-export function buildMockActionEvents(action: SuggestedAction): ChatStreamEvent[] {
-  const now = new Date().toISOString();
-  const text = `C'est noté : « ${action.label} ». (réponse simulée, l'agent réel prendra le relais)`;
-  return [
-    {
-      event: "message.accepted",
-      data: {
-        user_message: {
-          id: uuid(),
-          conversation_id: CONVERSATION_ID,
-          role: "user",
-          text: action.label,
-          created_at: now,
-        },
-      },
-    },
-    ...chunks(text).map((piece): ChatStreamEvent => ({ event: "delta", data: { text: piece } })),
-    {
-      event: "message.completed",
-      data: {
-        assistant_message: {
-          id: uuid(),
-          conversation_id: CONVERSATION_ID,
-          role: "assistant",
-          content_type: "text",
-          text,
-          language: "fr",
-          reply_language: "fr",
-          citations: [],
-          tool_calls: [],
-          grounding: { status: "not_applicable", knowledge_gap_id: null },
-          suggested_actions: [
-            { id: uuid(), type: "contact_human", label: "Parler à un conseiller", requires_confirmation: true, payload: {} },
-          ],
-          route: "action",
-          finish_reason: "completed",
-          created_at: now,
-        },
-        quota: null,
-      },
-    },
-  ];
-}
-
 function streamOf(events: ChatStreamEvent[], delayMs: number): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   let index = 0;
@@ -259,15 +211,7 @@ function streamOf(events: ChatStreamEvent[], delayMs: number): ReadableStream<Ui
   });
 }
 
-/**
- * Renvoie un ReadableStream d'octets au format text/event-stream,
- * avec un léger délai entre les événements pour simuler le streaming.
- */
-export function createMockChatStream(userText: string, delayMs = 60): ReadableStream<Uint8Array> {
-  return streamOf(buildMockEvents(userText), delayMs);
-}
-
-/** Faux flux pour un clic sur une action proposée. */
-export function createMockActionStream(action: SuggestedAction, delayMs = 60): ReadableStream<Uint8Array> {
-  return streamOf(buildMockActionEvents(action), delayMs);
+/** Flux d'octets au format text/event-stream, comme celui de l'API. */
+export function createTestChatStream(userText: string, delayMs = 0): ReadableStream<Uint8Array> {
+  return streamOf(buildStreamEvents(userText), delayMs);
 }

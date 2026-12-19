@@ -1,7 +1,7 @@
 # Documents de test synthétiques (SA-46)
 
 Petits fichiers **fictifs**, écrits pour les tests : aucun document officiel réel, aucune donnée
-personnelle. Format texte/Markdown lu par `FakeTextExtractor` (`app/rag/fakes.py`) ; le
+personnelle. Format texte/Markdown lu par `FakeTextExtractor` (`tests/rag/fakes.py`) ; le
 caractère saut de page (`\f`) sépare les pages. Chaque fichier parle des « frais
 d'inscription » pour qu'une même question les touche tous : seul le filtre « publié et
 autorisé » doit faire la différence. Un mot-repère en majuscules identifie chaque cas.

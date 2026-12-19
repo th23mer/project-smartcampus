@@ -58,6 +58,7 @@ from app.core.errors import AppError, ErrorCode
 from app.core.security import CurrentUser, Role
 from app.models import Document, DocumentProgramme, DocumentVersion, StatusHistory
 from app.models.jobs import Job, SyncJob
+from app.rag.components import indexing_wait_reason
 from app.schemas.documents import DocType, DocumentOut, DocumentVersionOut
 from app.services.catalogue.publication import LEAD_ROLES, lead_institution_ids, today_tunis
 from app.services.catalogue.tx import flush_or_translate, staff_transaction
@@ -442,9 +443,11 @@ async def publish_version(
                 },
             )
         if version.index_status != "indexed":
+            wait_reason = await indexing_wait_reason(session)
             raise AppError(
                 ErrorCode.NOT_INDEXED_YET,
-                details={"index_status": version.index_status},
+                message=f"Publication impossible. {wait_reason}" if wait_reason else None,
+                details={"index_status": version.index_status, "waiting_reason": wait_reason},
             )
         today = today_tunis()
         start = version.valid_from or today

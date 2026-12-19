@@ -6,8 +6,8 @@ l'application. `set_chat_responder(...)` permet de substituer un autre `ChatResp
 
 Tant qu'aucun LLM n'est branché, `UnavailableResponder` applique le **secours déterministe**
 de SA-5 §3.5 (D-E) : `503 LLM_UNAVAILABLE`, le message de l'utilisateur est conservé, et
-`details.fallback` porte un texte fixe (fichier versionné `prompts/`) et des actions
-proposées (créer un compte ou prendre rendez-vous, être recontacté). Il n'est jamais généré.
+`details.fallback` porte un texte fixe (fichier versionné `prompts/`) et, pour un visiteur, le
+lien de création de compte. Il n'est jamais généré.
 """
 
 from __future__ import annotations
@@ -80,33 +80,20 @@ def fallback_text() -> str:
         path: Path = folder / FALLBACK_PROMPT
         if path.is_file():
             return path.read_text(encoding="utf-8").strip()
-    return "Je ne peux pas répondre pour le moment. Tu peux réessayer plus tard."
+    raise FileNotFoundError(f"Texte de secours introuvable : {FALLBACK_PROMPT}")
 
 
 def fallback_actions(caller: ChatCaller) -> list[dict[str, Any]]:
-    first = (
+    """Seulement les actions qui fonctionnent sans agent : le lien d'inscription du visiteur."""
+    if not caller.is_visitor:
+        return []
+    return [
         {
             "type": "create_account",
             "label": "Créer un compte pour être accompagné",
             "requires_confirmation": True,
             "payload": {},
         }
-        if caller.is_visitor
-        else {
-            "type": "book_appointment",
-            "label": "Prendre rendez-vous avec un conseiller",
-            "requires_confirmation": True,
-            "payload": {"appointment_type": "advisory"},
-        }
-    )
-    return [
-        first,
-        {
-            "type": "contact_human",
-            "label": "Être recontacté",
-            "requires_confirmation": True,
-            "payload": {},
-        },
     ]
 
 

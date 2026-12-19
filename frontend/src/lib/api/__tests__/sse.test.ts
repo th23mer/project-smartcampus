@@ -10,9 +10,9 @@ import {
   readChatStream,
   streamChatMessage,
 } from "../sse";
-import { buildMockEvents, createMockChatStream } from "@/lib/chat/mock-stream";
+import { buildStreamEvents, createTestChatStream } from "@/lib/chat/__tests__/stream-fixtures";
 
-/** Flux simulé : chaque chaîne devient un morceau d'octets distinct. */
+/** Flux de test : chaque chaîne devient un morceau d'octets distinct. */
 function streamOf(chunks: (string | Uint8Array)[]): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
   return new ReadableStream({
@@ -97,7 +97,7 @@ describe("readChatStream", () => {
 describe("applyChatEvent / consumeChatStream", () => {
   it("rejoue un tour complet sourcé (frais) depuis le faux flux", async () => {
     const seen: string[] = [];
-    const state = await consumeChatStream(createMockChatStream("slm, 9adech el frais ?", 0), {
+    const state = await consumeChatStream(createTestChatStream("slm, 9adech el frais ?", 0), {
       onEvent: (ev) => seen.push(ev.event),
     });
     expect(seen[0]).toBe("message.accepted");
@@ -136,15 +136,15 @@ describe("applyChatEvent / consumeChatStream", () => {
   });
 
   it("gère le secours déterministe : fallback puis error (LLM_UNAVAILABLE)", async () => {
-    const state = await consumeChatStream(createMockChatStream("panne", 0));
+    const state = await consumeChatStream(createTestChatStream("panne", 0));
     expect(state.status).toBe("fallback");
     expect(state.fallback?.links.length).toBeGreaterThan(0);
     expect(state.error?.code).toBe("LLM_UNAVAILABLE");
-    expect(state.error?.requestId).toBe("req_mock_0001");
+    expect(state.error?.requestId).toBe("req_test_0001");
   });
 
   it("signale un flux interrompu sans événement de fin", async () => {
-    const events = buildMockEvents("bonjour").slice(0, 3);
+    const events = buildStreamEvents("bonjour").slice(0, 3);
     const state = await consumeChatStream(
       streamOf(events.map((e, i) => formatSseEvent({ id: i + 1, event: e.event, data: e.data }))),
     );
@@ -174,7 +174,7 @@ describe("streamChatMessage", () => {
       devAuth: false,
       fetchImpl: async (url, init) => {
         captured = { url: String(url), init: init ?? {} };
-        return new Response(createMockChatStream("frais", 0), {
+        return new Response(createTestChatStream("frais", 0), {
           status: 200,
           headers: { "Content-Type": "text/event-stream" },
         });

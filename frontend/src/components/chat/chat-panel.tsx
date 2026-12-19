@@ -4,8 +4,7 @@
  * Composant de conversation : bulles, puces d'outils, cartes sources (F1),
  * secours déterministe, actions proposées (seules celles de la dernière réponse sont actives),
  * retours 👍/👎, zone de saisie et bouton micro (désactivé pour l'instant).
- * Branché sur l'API (session visiteur + conversation, E3) ; faux flux local si
- * `NEXT_PUBLIC_CHAT_MOCK=true`.
+ * Branché sur l'API (session visiteur + conversation, E3).
  */
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -18,7 +17,7 @@ import { FeedbackBar } from "./feedback-bar";
 import type { SuggestedAction, ToolCall } from "@/lib/api/chat-types";
 import { initialTurnState, type ChatTurnState } from "@/lib/api/sse";
 import { ApiError, apiErrorFromException, userMessage } from "@/lib/api/errors";
-import { chatUsesMock, currentConversationId, sendChatAction, sendChatMessage } from "@/lib/chat/transport";
+import { currentConversationId, sendChatAction, sendChatMessage } from "@/lib/chat/transport";
 import { LINK_ACTIONS, actionMode, confirmationText } from "@/lib/chat/actions";
 import { cn } from "@/lib/utils";
 import { isDev } from "@/lib/config";
@@ -36,7 +35,6 @@ type ChatInput = { kind: "text"; text: string } | { kind: "action"; action: Sugg
 const SUGGESTIONS = [
   "slm, 9adech el frais mta3 licence génie logiciel ?",
   "Quelle différence entre la Prépa et la Licence ?",
-  "Test du mode panne (secours)",
 ];
 
 const MAX_LEN = 2000;
@@ -137,7 +135,7 @@ function AssistantTurn({ turn, isLast, busy, onRetry, onAction }: AssistantTurnP
 
       {state.assistantMessage?.grounding?.status === "no_official_source" && (
         <Badge variant="outline" className="border-amber-400 text-amber-700 dark:text-amber-300">
-          Aucune source officielle : question transmise à l&apos;équipe
+          Aucune source officielle trouvée
         </Badge>
       )}
 
@@ -188,7 +186,7 @@ function AssistantTurn({ turn, isLast, busy, onRetry, onAction }: AssistantTurnP
       )}
 
       {state.status === "completed" && answer?.id && conversationId && (
-        <FeedbackBar conversationId={conversationId} messageId={answer.id} mock={chatUsesMock} />
+        <FeedbackBar conversationId={conversationId} messageId={answer.id} />
       )}
     </div>
   );
@@ -277,11 +275,6 @@ export function ChatPanel({ className }: { className?: string }) {
               {quota.messages_used}/{quota.messages_limit} messages
             </Badge>
           )}
-          {chatUsesMock && (
-            <Badge variant="outline" className="text-[10px]">
-              Flux simulé
-            </Badge>
-          )}
         </div>
       </div>
 
@@ -296,7 +289,7 @@ export function ChatPanel({ className }: { className?: string }) {
                   variant="outline"
                   size="sm"
                   className="h-auto whitespace-normal py-1.5 text-xs"
-                  onClick={() => void send(s.startsWith("Test") ? "panne" : s)}
+                  onClick={() => void send(s)}
                 >
                   {s}
                 </Button>

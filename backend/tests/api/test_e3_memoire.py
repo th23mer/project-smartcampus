@@ -144,7 +144,7 @@ async def test_sans_llm_secours_deterministe_et_message_conserve(api):
     assert err["code"] == "LLM_UNAVAILABLE"
     fallback = err["details"]["fallback"]
     assert fallback["text"] and fallback["links"] == []
-    assert [a["type"] for a in fallback["suggested_actions"]] == ["create_account", "contact_human"]
+    assert [a["type"] for a in fallback["suggested_actions"]] == ["create_account"]
     msgs = (await api.get(f"/conversations/{conv}/messages")).json()["items"]
     assert [m["text"] for m in msgs] == ["9adech el frais ?"]
 

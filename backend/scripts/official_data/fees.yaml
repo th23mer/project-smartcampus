@@ -1,0 +1,364 @@
+# Données officielles IIT / ISB, relevées le 18/12/2026 sur iit.tn et isb.tn.
+# Frais IIT, chargés en BROUILLON seulement : montant ambigu et année non publiée.
+# L'ISB ne publie aucun frais sur son site.
+fee_schedules:
+- programme: LIC-INFO
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '667'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/genie-logiciel-systemes-intelligents/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 667DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: LIC-INFO
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '189'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/genie-logiciel-systemes-intelligents/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 189€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: LIC-MECATRO
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '567'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/licence-en-mecatronique-systemes-intelligents/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 567DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: LIC-MECATRO
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '167'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/licence-en-mecatronique-systemes-intelligents/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 167€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: LIC-SEIER
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '567'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/licence-en-systemes-electriques-intelligents-energies-renouvelables/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 567DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: LIC-SEIER
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '167'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/licence-en-systemes-electriques-intelligents-energies-renouvelables/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 167€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: PREPA
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '556'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/prepa/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 556DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: PREPA
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '234'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/prepa/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 234€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ARCHI
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '776'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/architecture-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 776DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ARCHI
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '278'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/architecture-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 278€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-CIVIL
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '556'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-civil/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 556DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l''Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s''appliquent qu''à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d''inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-CIVIL
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '234'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-civil/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 234€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l''Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s''appliquent qu''à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d''inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-INDUS
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '611'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-industriel-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 611DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-INDUS
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '234'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-industriel-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 234€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-INFO
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '778'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-informatique-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 778DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-INFO
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '234'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-informatique-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 234€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-MECA
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '611'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-mecanique-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 611DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-MECA
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '234'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/filieres-ingenieur/genie-mecanique-2/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 234€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-PROC
+  study_year: 1
+  student_category: tunisian
+  currency: TND
+  published_amount: '611'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/genie-des-procedes/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais national 611DT/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'
+- programme: ING-PROC
+  study_year: 1
+  student_category: foreign
+  currency: EUR
+  published_amount: '234'
+  published_period: 9 mois
+  registration_fee: '800'
+  sources:
+  - url: https://iit.tn/genie-des-procedes/
+    captured_on: '2026-12-18'
+    extracts:
+    - Frais international 234€/9 mois*
+    - '*« Les frais indiqués ci-dessus sont donnés à titre indicatif. Pour obtenir des informations précises
+      et à jour, veuillez contacter directement l’Institut International de Technologie. »'
+    - '*« Les frais indiqués ci-dessus ne s’appliquent qu’à la première année. Une majoration annuelle
+      de 5 % est appliquée à partir de la deuxième année. »'
+    - '*« Un droit d’inscription de 800 DT est exigé pour les étudiants tunisiens, et de 800 € pour les
+      étudiants internationaux, en supplément des frais de scolarité mentionnés ci-dessus. »'

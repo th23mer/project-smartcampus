@@ -237,6 +237,12 @@ class CandidateAttachment(UUIDPrimaryKey, Timestamps, Base):
     )
     deleted_at: Mapped[TZNull]
     uploaded_by: Mapped[uuid.UUID] = fk("user_account.id", nullable=False)
+    #: Lecture par le LLM (SA-70) : proposition à confirmer par le candidat, jamais une donnée sûre.
+    extraction: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    extraction_error: Mapped[StrNull]
+    extraction_model: Mapped[StrNull]
+    extraction_prompt_version: Mapped[StrNull]
+    extracted_at: Mapped[TZNull]
 
     __table_args__ = (
         UniqueConstraint("candidate_profile_id", "content_sha256"),

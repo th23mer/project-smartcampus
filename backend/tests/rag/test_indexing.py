@@ -1,7 +1,7 @@
 """SA-46 : alimentation de la base vectorielle et recherche limitée au publié et autorisé.
 
 - Tests unitaires (sans serveur) : contrats de la chaîne (`app/rag/pipeline.py`) et faux
-  déterministes (`app/rag/fakes.py`).
+  déterministes (`tests/rag/fakes.py`).
 - Tests marqués `db` + `chroma` : documents de test synthétiques (`tests/rag/fixtures/`)
   insérés directement avec les modèles SQLAlchemy, indexés dans PostgreSQL + Chroma, puis
   recherchés : seuls les passages de `v_searchable_chunk` doivent revenir.
@@ -29,7 +29,6 @@ from app.models import (
     Job,
     SyncJob,
 )
-from app.rag.fakes import FakeChunker, FakeEmbedder, FakeTextExtractor
 from app.rag.indexing import (
     IndexingError,
     check_embedder,
@@ -54,6 +53,7 @@ from app.rag.pipeline import (
 )
 from app.rag.vector_store import VectorKind, VectorStore
 from tests.rag.conftest import World
+from tests.rag.fakes import FakeChunker, FakeEmbedder, FakeTextExtractor
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MD = "text/markdown"

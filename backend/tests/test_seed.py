@@ -1,7 +1,7 @@
-"""Tests du seed de démonstration (SA-18) sur la base de test `db-test`.
+"""Tests du jeu fictif SA-18 (`tests/demo_seed/`, tests seulement) sur la base `db-test`.
 
 La session repart d'une base vide (`alembic downgrade base && upgrade head`), lance le seed
-DEUX fois en sous-processus (comme `make seed`), vérifie l'idempotence puis les requêtes
+DEUX fois en sous-processus, vérifie l'idempotence puis les requêtes
 « publié et valide à la date D ». À la fin, la base de test est remise à vide (les lignes
 publiées du seed ne peuvent pas être supprimées autrement).
 
@@ -12,23 +12,19 @@ Une seule session pytest à la fois sur db-test (verrou flock, voir le brief de 
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 
 import psycopg
 import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import Session
 
-from app.rag.fakes import FakeEmbedder
 from tests.conftest import db_test_env, run_python, table_counts
 
 pytestmark = pytest.mark.db
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-SEED = BACKEND_DIR / "scripts" / "seed.py"
+SEED = BACKEND_DIR / "tests" / "demo_seed" / "seed.py"
 #: Date de référence de la démo (les données sont construites autour du 17/11/2026).
 DEMO_DATE = "2026-11-17"
 ADMIN_ID = "5eed0000-0000-4000-8000-000000000006"
@@ -83,7 +79,7 @@ def test_volumes_attendus(seeded: dict) -> None:
     assert c["user_account"] == 8  # 5 staff + 3 candidats
     assert c["role"] == 6
     assert c["candidate_profile"] == 3
-    assert c["embedding_model"] == 2  # faux embedder (actif en dev) + BAAI/bge-m3 (inactif)
+    assert c["embedding_model"] == 1  # candidat BAAI/bge-m3, inactif
     assert c["curriculum_subject"] > 150
     assert c["catalogue_audit_log"] > 0
     # Aucune table hors périmètre n'est remplie (conversations, dossiers, jobs…).
@@ -252,42 +248,12 @@ def test_comptes_et_roles_fixes(db: psycopg.Connection) -> None:
     assert perimeter == "ISB"
 
 
-def test_modele_embedding_actif(db: psycopg.Connection) -> None:
-    """`RAG_COMPONENTS=fake` (défaut) : le faux embedder est actif, bge-m3 enregistré inactif."""
+def test_aucun_modele_embedding_actif(db: psycopg.Connection) -> None:
+    """Le candidat bge-m3 est enregistré inactif : l'indexation attend un modèle réel."""
     rows = db.execute(
         "SELECT name, revision, dimension, distance, is_active FROM embedding_model ORDER BY name"
     ).fetchall()
-    fake = FakeEmbedder()
-    assert rows == [
-        ("BAAI/bge-m3", "provisoire-sa18", 1024, "cosine", False),
-        (fake.model_name, fake.model_revision, fake.dimension, "cosine", True),
-    ]
-
-
-def test_activation_faux_embedder_base_deja_semee(seeded: dict) -> None:
-    """Base semée avant le 2026-12-15 (bge-m3 actif) : le script active le faux embedder,
-    sans rien supprimer, et ne change plus rien au second passage (transaction annulée)."""
-    sys.path.insert(0, str(BACKEND_DIR / "scripts"))
-    from activate_fake_embedder import activate_fake_embedder
-
-    engine = create_engine(seeded["url"].replace("postgresql://", "postgresql+psycopg://", 1))
-    try:
-        with Session(engine) as session:
-            session.execute(text("UPDATE embedding_model SET is_active = false"))
-            session.execute(
-                text("UPDATE embedding_model SET is_active = true WHERE name = 'BAAI/bge-m3'")
-            )
-            first = activate_fake_embedder(session)
-            second = activate_fake_embedder(session)
-            rows = session.execute(
-                text("SELECT name, is_active FROM embedding_model ORDER BY name")
-            ).all()
-            session.rollback()
-    finally:
-        engine.dispose()
-    assert "désactivé : BAAI/bge-m3@provisoire-sa18" in first
-    assert "déjà le modèle actif" in second
-    assert [tuple(r) for r in rows] == [("BAAI/bge-m3", False), ("fake-hash-embedder", True)]
+    assert rows == [("BAAI/bge-m3", "provisoire-sa18", 1024, "cosine", False)]
 
 
 # --- Données utiles aux démos ---------------------------------------------------------------------

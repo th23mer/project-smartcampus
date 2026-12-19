@@ -10,7 +10,7 @@ from tests.models.conftest import run_alembic
 
 pytestmark = pytest.mark.db
 
-HEAD = "0008_langgraph_checkpoints"  # ADR-07 : tables du checkpointer LangGraph (17/12)
+HEAD = "0011_sync_job_waiting_model"  # dépôt de documents avant l'arrivée d'un modèle (18/12)
 #: Tables du checkpointer LangGraph (0008) : sans modèle SQLAlchemy.
 LANGGRAPH_TABLES = {"checkpoint_migrations", "checkpoints", "checkpoint_blobs", "checkpoint_writes"}
 VIEWS = {"v_searchable_chunk", "v_document_index_state", "v_pending_validation"}
@@ -50,7 +50,8 @@ def test_upgrade_head_sur_base_vide(migrated: str) -> None:
         for mp in Base.registry.mappers
         if mp.class_.__module__.startswith("app.models.")
     }
-    assert len(expected) == 54  # + catalogue_revision (SA-20, 0005), refresh_token (SA-28, 0006)
+    # 54 tables jusqu'à 0008, + equivalence_report (0009), + agent_tool_config et son journal (0010)
+    assert len(expected) == 57
     assert tables == expected | LANGGRAPH_TABLES | {"alembic_version"}
     assert views == VIEWS
     assert functions == {
@@ -81,7 +82,7 @@ def test_downgrade_base_puis_upgrade_head(migrated: str) -> None:
     up = run_alembic("upgrade", "head")
     assert up.returncode == 0, up.stderr
     tables, views, _ = _objects(migrated)
-    assert len(tables) == 59 and views == VIEWS
+    assert len(tables) == 62 and views == VIEWS
 
 
 def test_sql_hors_ligne_genere(migrated: str) -> None:

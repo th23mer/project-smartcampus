@@ -212,8 +212,9 @@ async def retry_sync_job(
     - 404 `NOT_FOUND` : job inconnu ou hors périmètre (`institution_ids`) ;
     - 409 `INVALID_STATUS_TRANSITION` : job ni `failed` ni `cancelled`, déjà relancé, version
       archivée (pour un `upsert`), ou résultat déjà atteint (`details.reason`, voir
-      `RetryRefusal`) ;
-    - 503 `SERVICE_UNAVAILABLE` : aucun modèle d'embedding actif.
+      `RetryRefusal`).
+
+    Sans modèle d'embedding actif, la relance est enregistrée et attend le modèle.
     """
     row = await get_sync_job(session, job_id, institution_ids)
     if row is None:

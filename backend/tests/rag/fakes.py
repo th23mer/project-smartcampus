@@ -1,4 +1,6 @@
-"""Faux déterministes de la chaîne d'indexation (tests et démonstration sans modèle).
+"""Doublures déterministes de la chaîne d'indexation, **réservées aux tests**.
+
+Jamais importables par `app/` ou `scripts/` : sans modèle réel, l'application attend.
 
 Ils respectent les contrats de `app/rag/pipeline.py` sans aucun modèle ni dépendance :
 
@@ -12,7 +14,7 @@ Ils respectent les contrats de `app/rag/pipeline.py` sans aucun modèle ni dépe
   qui partagent des mots sont proches en cosinus : suffisant pour vérifier le filtrage, sans
   prétendre à une quelconque qualité sémantique.
 
-À remplacer en production par les implémentations de SA-44 / SA-45.
+Les implémentations réelles sont livrées par SA-44 / SA-45.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ import unicodedata
 from collections.abc import Sequence
 
 from app.models import enums
+from app.rag.components import RagComponents
 from app.rag.pipeline import (
     ChunkDraft,
     ExtractedDocument,
@@ -137,3 +140,12 @@ class FakeEmbedder:
 
     def embed(self, texts: Sequence[str], *, is_query: bool = False) -> list[list[float]]:
         return [self._vector(t) for t in texts]
+
+
+def fake_components(dimension: int = 64) -> RagComponents:
+    """Les trois doublures, sous la forme attendue par le worker."""
+    return RagComponents(
+        extractor=FakeTextExtractor(),
+        chunker=FakeChunker(),
+        embedder=FakeEmbedder(dimension=dimension),
+    )

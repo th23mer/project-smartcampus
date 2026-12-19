@@ -23,11 +23,9 @@ import { cn } from "@/lib/utils";
 export function FeedbackBar({
   conversationId,
   messageId,
-  mock = false,
 }: {
   conversationId: string;
   messageId: string;
-  mock?: boolean;
 }) {
   const [sent, setSent] = useState<FeedbackRating | null>(() => recallFeedback(messageId));
   const [asking, setAsking] = useState(false);
@@ -40,7 +38,7 @@ export function FeedbackBar({
     setPending(true);
     setError(null);
     try {
-      setSent(await submitFeedback(conversationId, messageId, buildFeedbackBody(rating, reason, comment), { mock }));
+      setSent(await submitFeedback(conversationId, messageId, buildFeedbackBody(rating, reason, comment)));
       setAsking(false);
     } catch (err) {
       setError(userMessage(apiErrorFromException(err)));

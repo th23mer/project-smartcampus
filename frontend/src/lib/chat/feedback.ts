@@ -2,7 +2,7 @@
  * Retours 👍/👎 sur les réponses de l'agent (ADR-07 §6 : collecte pour le RLHF).
  *
  * - `submitFeedback` : `POST /conversations/{cid}/messages/{mid}/feedback` (un second envoi
- *   remplace le premier côté serveur) ; en mode simulé, rien ne part sur le réseau ;
+ *   remplace le premier côté serveur) ;
  * - `rememberFeedback` / `recallFeedback` : état mémorisé localement après l'envoi (le bouton
  *   choisi reste affiché au rechargement), clé par identifiant de message.
  */
@@ -67,15 +67,13 @@ export async function submitFeedback(
   conversationId: string,
   messageId: string,
   body: FeedbackRequest,
-  { mock = false, store = defaultStore() }: { mock?: boolean; store?: KeyValueStore | null } = {},
+  { store = defaultStore() }: { store?: KeyValueStore | null } = {},
 ): Promise<FeedbackRating> {
-  if (!mock) {
-    await api.post<FeedbackResponse>(
-      `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/feedback`,
-      body,
-      { skipDevAuth: true, idempotencyKey: newUuid() },
-    );
-  }
+  await api.post<FeedbackResponse>(
+    `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/feedback`,
+    body,
+    { skipDevAuth: true, idempotencyKey: newUuid() },
+  );
   rememberFeedback(messageId, body.rating, store);
   return body.rating;
 }

@@ -5,7 +5,7 @@ Next.js 16 (App Router) + TypeScript strict + Tailwind 4 + shadcn/ui. Interface 
 ## Lancer
 
 ```bash
-cp .env.example .env.local   # NEXT_PUBLIC_API_BASE_URL, NEXT_PUBLIC_APP_ENV, NEXT_PUBLIC_CHAT_MOCK
+cp .env.example .env.local   # NEXT_PUBLIC_API_BASE_URL, NEXT_PUBLIC_APP_ENV
 npm ci
 npm run dev                  # http://localhost:3000
 npm test                     # vitest (client API, lecteur SSE, session, transport du chat)
@@ -14,7 +14,7 @@ npm run lint && npm run build
 
 ## Espaces
 
-- `/` : accueil + chat visiteur, sans compte (API réelle ; faux flux si `NEXT_PUBLIC_CHAT_MOCK=true`).
+- `/` : accueil + chat visiteur, sans compte (API réelle uniquement).
 - `/connexion`, `/inscription` : connexion candidat ou staff, création d'un compte candidat (E3).
 - `/candidat`, `/candidat/profil`, `/candidat/pre-inscription`, `/candidat/rendez-vous`.
 - `/staff`, `/staff/catalogue`, `/staff/validations`, `/staff/documents`, `/staff/lacunes`.

@@ -33,10 +33,15 @@ Suivi d'état : `job.status` (`queued` / `retry_wait` = en attente, `running` = 
 (`not_indexed` → `indexing` → `indexed` / `failed`, `removed` après un `delete`) ;
 historique lisible par `GET /staff/sync-jobs` (SA-48).
 
-Les composants extraction / découpage / embeddings viennent de `app/rag/components.py`
-(faux déterministes par défaut). Si l'embedder ne correspond pas au modèle d'embedding actif
-en base, les jobs `upsert` **restent en file** (avertissement dans le journal) : rien n'est
-marqué en échec à cause d'une erreur de configuration ; les `delete` continuent.
+Les composants extraction / découpage / embeddings viennent de `app/rag/components.py`. Tant
+qu'ils ne sont pas livrés (`RAG_COMPONENTS=none`), qu'aucun modèle d'embedding n'est actif en
+base ou que l'embedder ne correspond pas au modèle actif, les jobs `upsert` **restent en file**
+(raison dans le journal et dans `PassReport.upsert_paused`) : aucun essai n'est consommé, rien
+n'est marqué en échec ; les `delete` continuent. Un `upsert` enregistré sans modèle actif
+(`sync_job.embedding_model_id` NULL) prend le modèle actif au moment du traitement.
+
+Les jobs `equivalence_analysis` (SA-70, SA-71) sont traités par `app/jobs/equivalence.py` ; sans
+LLM ou sans embedder, ils retournent en file sans consommer d'essai.
 
 Lancement :
 
@@ -61,22 +66,32 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 
+import httpx
 from sqlalchemy import case, exists, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.storage import FileStorage, StoredFileNotFoundError
+from app.jobs import equivalence
 from app.models import Document, DocumentChunk, DocumentVersion, EmbeddingModel, Job, SyncJob
-from app.rag.components import RagComponents, build_components
+from app.rag.components import (
+    WAITING_FOR_ACTIVE_MODEL,
+    WAITING_FOR_COMPONENTS,
+    RagComponents,
+    build_components,
+)
 from app.rag.indexing import (
     IndexingError,
     check_embedder,
+    get_active_model,
     prepare_chunks,
     remove_version_index,
     write_version_index,
 )
 from app.rag.pipeline import PipelineContractError, UnsupportedMimeTypeError
 from app.rag.vector_store import VectorStore
+from app.services.equivalences.pdf_text import PdfTextError
+from app.services.equivalences.queue import ModelUnavailableError
 
 logger = logging.getLogger("app.jobs.worker")
 
@@ -84,7 +99,7 @@ logger = logging.getLogger("app.jobs.worker")
 SessionFactory = Callable[[], AsyncSession]
 
 #: Types de jobs traités par ce worker (les autres restent en file pour leur propre worker).
-HANDLED_JOB_TYPES: tuple[str, ...] = ("vector_sync",)
+HANDLED_JOB_TYPES: tuple[str, ...] = ("vector_sync", equivalence.JOB_TYPE)
 
 #: Taille maximale du message d'erreur enregistré (`job.last_error`).
 ERROR_MAX_LEN = 500
@@ -122,7 +137,7 @@ LEASE_EXPIRED_CODE = "lease_expired"
 
 def classify_error(exc: BaseException) -> tuple[str, bool]:
     """(code, définitive ?) d'une exception levée pendant le traitement."""
-    if isinstance(exc, DefinitiveJobError):
+    if isinstance(exc, DefinitiveJobError | PdfTextError):
         return exc.code, True
     for error_type, code in DEFINITIVE_ERRORS:
         if isinstance(exc, error_type):
@@ -178,8 +193,8 @@ class ClaimedJob:
 
 @dataclass(frozen=True)
 class JobOutcome:
-    """Issue du traitement d'un job : `succeeded`, `skipped`, `retry_wait`, `failed` ou
-    `lease_lost` (bail perdu : rien écrit)."""
+    """Issue du traitement d'un job : `succeeded`, `skipped`, `retry_wait`, `failed`,
+    `queued` (modèle absent : remis en file) ou `lease_lost` (bail perdu : rien écrit)."""
 
     job_id: uuid.UUID
     status: str
@@ -193,7 +208,7 @@ class PassReport:
 
     recovered: list[uuid.UUID] = field(default_factory=list)
     outcomes: list[JobOutcome] = field(default_factory=list)
-    #: Raison pour laquelle les `upsert` sont laissés en file (composants ≠ modèle actif).
+    #: Raison pour laquelle les `upsert` sont laissés en file (modèle absent ou différent).
     upsert_paused: str | None = None
 
     def statuses(self) -> dict[uuid.UUID, str]:
@@ -235,6 +250,7 @@ async def recover_expired_leases(
         failed = [job_id for job_id, status in rows if status == "failed"]
         if failed:
             await _mark_versions_failed(s, failed)
+            await equivalence.mark_failed(s, failed)
         await s.commit()
     for job_id, status in rows:
         logger.warning("Bail expiré : job %s repris (%s).", job_id, status)
@@ -375,14 +391,18 @@ class Worker:
         session_factory: SessionFactory,
         store: VectorStore,
         storage: FileStorage,
-        components: RagComponents,
+        components: RagComponents | None,
         config: WorkerConfig | None = None,
+        settings: Settings | None = None,
+        http: httpx.AsyncClient | None = None,
     ) -> None:
         self.session_factory = session_factory
         self.store = store
         self.storage = storage
         self.components = components
         self.config = config or WorkerConfig()
+        self.settings = settings or get_settings()
+        self.http = http
         self.stop_event = asyncio.Event()
         self._last_pause_reason: str | None = None
 
@@ -410,7 +430,9 @@ class Worker:
         """Passes successives ; attente `poll_interval_s` quand la file est vide. S'arrête
         proprement (job en cours terminé) quand `stop_event` est levé (SIGTERM, SIGINT)."""
         logger.info(
-            "Worker %s démarré (composants : %s).", self.config.worker_id, self.components.label
+            "Worker %s démarré (composants : %s).",
+            self.config.worker_id,
+            self.components.label if self.components else "aucun, indexation en attente",
         )
         while not self.stop_event.is_set():
             try:
@@ -427,10 +449,12 @@ class Worker:
 
     async def _components_problem(self) -> str | None:
         """`None` si l'embedder correspond au modèle actif ; sinon la raison (upserts en file)."""
+        if self.components is None:
+            return WAITING_FOR_COMPONENTS
         async with self.session_factory() as s:
             model = await s.scalar(select(EmbeddingModel).where(EmbeddingModel.is_active))
         if model is None:
-            return "aucun modèle d'embedding actif"
+            return WAITING_FOR_ACTIVE_MODEL
         try:
             check_embedder(self.components.embedder, model)
         except IndexingError as exc:
@@ -453,6 +477,8 @@ class Worker:
             async with self._keep_lease(job.id):
                 if job.job_type == "vector_sync":
                     outcome = await self._vector_sync(job)
+                elif job.job_type == equivalence.JOB_TYPE:
+                    outcome = await self._equivalence(job)
                 else:  # pragma: no cover - filtré à la prise
                     raise DefinitiveJobError(
                         "unknown_job_type", f"Type de job non traité : {job.job_type}."
@@ -460,6 +486,8 @@ class Worker:
         except LeaseLostError as exc:
             logger.warning("%s", exc)
             return JobOutcome(job.id, "lease_lost")
+        except ModelUnavailableError as exc:
+            return await self._wait_for_model(job, exc)
         except Exception as exc:
             return await self._record_failure(job, exc)
         logger.info("Job %s : %s %s.", job.id, outcome.status, outcome.result or "")
@@ -492,6 +520,54 @@ class Worker:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
 
+    async def _equivalence(self, job: ClaimedJob) -> JobOutcome:
+        """Lecture d'une pièce ou comparaison (SA-70, SA-71), voir `app/jobs/equivalence.py`."""
+        client = contextlib.nullcontext(self.http) if self.http else httpx.AsyncClient()
+        async with client as http:
+            write = await equivalence.prepare(
+                equivalence.EquivalenceContext(
+                    session_factory=self.session_factory,
+                    storage=self.storage,
+                    settings=self.settings,
+                    http=http,
+                    embedder=self.components.embedder if self.components else None,
+                ),
+                job.id,
+            )
+        async with self.session_factory() as s:
+            await _lock_owned(s, job.id, self.config.worker_id)
+            status, result = await write(s)
+            await _finish(s, job.id, status, result)
+            await s.commit()
+        return JobOutcome(job.id, status, result=result)
+
+    async def _wait_for_model(self, job: ClaimedJob, exc: ModelUnavailableError) -> JobOutcome:
+        """Modèle absent ou injoignable : retour en file, essai rendu, raison visible."""
+        async with self.session_factory() as s:
+            try:
+                await _lock_owned(s, job.id, self.config.worker_id)
+            except LeaseLostError as lost:
+                logger.warning("%s", lost)
+                return JobOutcome(job.id, "lease_lost")
+            await s.execute(
+                update(Job)
+                .where(Job.id == job.id)
+                .values(
+                    status="queued",
+                    attempts=Job.attempts - 1,
+                    run_after=func.now()
+                    + timedelta(seconds=self.settings.equivalence.model_wait_s),
+                    started_at=None,
+                    locked_by=None,
+                    locked_until=None,
+                    last_error_code=exc.code,
+                    last_error=str(exc),
+                )
+            )
+            await s.commit()
+        logger.info("Job %s laissé en file : %s", job.id, exc)
+        return JobOutcome(job.id, "queued", error_code=exc.code)
+
     async def _vector_sync(self, job: ClaimedJob) -> JobOutcome:
         async with self.session_factory() as s:
             sync = await s.get(SyncJob, job.id)
@@ -518,13 +594,22 @@ class Worker:
 
     async def _upsert(self, s: AsyncSession, job: ClaimedJob, sync: SyncJob) -> JobOutcome:
         """Indexation d'une version : extraction, découpage, embeddings, écriture."""
+        components = self.components
+        assert components is not None  # sans composants, aucun `upsert` n'est pris
         version = await s.get(DocumentVersion, sync.document_version_id)
         assert version is not None
         document = await s.get(Document, version.document_id)
-        model = await s.get(EmbeddingModel, sync.embedding_model_id)
+        if sync.embedding_model_id is None:
+            # Changement enregistré avant l'arrivée du modèle : la cible est le modèle actif.
+            model = await get_active_model(s)
+            sync.embedding_model_id = model.id
+        else:
+            model = await s.get(EmbeddingModel, sync.embedding_model_id)
         assert document is not None and model is not None
 
-        reason = await self._upsert_skip_reason(s, sync, version, document, model)
+        reason = await self._upsert_skip_reason(
+            s, sync, version, document, model, components.chunker.chunker_version
+        )
         if reason is not None:
             await _lock_owned(s, job.id, self.config.worker_id)
             result = {"operation": "upsert", "reason": reason}
@@ -532,7 +617,7 @@ class Worker:
             await s.commit()
             return JobOutcome(job.id, "skipped", result=result)
 
-        check_embedder(self.components.embedder, model)
+        check_embedder(components.embedder, model)
         version_id, storage_path, mime_type = version.id, version.storage_path, version.mime_type
         distance, model_id = model.distance, model.id
         # Suivi d'état : « en cours » sur la version (sauf si elle est déjà citable).
@@ -549,9 +634,9 @@ class Worker:
             prepare_chunks,
             data,
             mime_type,
-            extractor=self.components.extractor,
-            chunker=self.components.chunker,
-            embedder=self.components.embedder,
+            extractor=components.extractor,
+            chunker=components.chunker,
+            embedder=components.embedder,
             distance=distance,
         )
 
@@ -586,6 +671,7 @@ class Worker:
         version: DocumentVersion,
         document: Document,
         model: EmbeddingModel,
+        chunker_version: str,
     ) -> str | None:
         """Raison de ne rien faire (`skipped`), ou `None` s'il faut indexer."""
         if version.publication_status == "archived" or document.archived_at is not None:
@@ -602,8 +688,7 @@ class Worker:
                     exists().where(
                         DocumentChunk.document_version_id == version.id,
                         DocumentChunk.embedding_model_id == model.id,
-                        DocumentChunk.metadata_["chunker_version"].astext
-                        == self.components.chunker.chunker_version,
+                        DocumentChunk.metadata_["chunker_version"].astext == chunker_version,
                     )
                 )
             )
@@ -638,6 +723,7 @@ class Worker:
             await s.execute(update(Job).where(Job.id == job.id).values(**values))
             if failed:
                 await _mark_versions_failed(s, [job.id])
+                await equivalence.mark_failed(s, [job.id])
             await s.commit()
         status = "failed" if failed else "retry_wait"
         log = logger.error if failed else logger.warning
@@ -655,9 +741,13 @@ async def run_once(
     storage: FileStorage,
     components: RagComponents | None = None,
     config: WorkerConfig | None = None,
+    settings: Settings | None = None,
+    http: httpx.AsyncClient | None = None,
     max_jobs: int | None = None,
 ) -> PassReport:
     """Une passe du worker (tests, scénarios de bout en bout, diagnostic).
+
+    Sans `components`, ceux de la configuration (`build_components`) sont utilisés.
 
     Avec les fixtures de test liées à une seule connexion, passer une fabrique qui crée des
     sessions en mode `create_savepoint` : chaque étape « commite » un savepoint.
@@ -666,8 +756,10 @@ async def run_once(
         session_factory=session_factory,
         store=store,
         storage=storage,
-        components=components or build_components(),
+        components=components or build_components(settings),
         config=config,
+        settings=settings,
+        http=http,
     )
     return await worker.run_once(max_jobs=max_jobs)
 
@@ -692,6 +784,7 @@ async def main(argv: Sequence[str] | None = None) -> int:
         storage=get_storage(),
         components=build_components(settings),
         config=WorkerConfig.from_settings(settings),
+        settings=settings,
     )
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):

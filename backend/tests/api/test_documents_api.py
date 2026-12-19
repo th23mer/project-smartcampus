@@ -388,7 +388,15 @@ async def test_publier_refuse_tant_que_non_indexee(api: httpx.AsyncClient, ready
     url = f"{BASE}/{body['document']['id']}/versions/{body['version']['id']}/publish"
     r = await api.post(url, headers=w.h_lead_a())
     assert r.status_code == 409
-    assert r.json()["error"]["code"] == "NOT_INDEXED_YET"
+    error = r.json()["error"]
+    assert error["code"] == "NOT_INDEXED_YET"
+    # Aucun modèle livré : le refus et l'historique disent ce qui est attendu.
+    assert "En attente du modèle" in error["message"]
+    r = await api.get(f"/staff/sync-jobs/{body['sync_job_id']}", headers=w.h_lead_a())
+    assert (r.json()["status"], r.json()["waiting_reason"]) == (
+        "queued",
+        error["details"]["waiting_reason"],
+    )
 
 
 async def test_publier_une_nouvelle_version_archive_la_precedente(

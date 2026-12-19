@@ -1,18 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAuthForTests } from "@/lib/auth/session";
 import type { SuggestedAction } from "@/lib/api/chat-types";
-import { consumeChatStream } from "@/lib/api/sse";
 import { actionMode, confirmationText } from "../actions";
 import {
   FEEDBACK_REASONS,
   FEEDBACK_REASON_LABELS,
   buildFeedbackBody,
   recallFeedback,
-  rememberFeedback,
   submitFeedback,
   type KeyValueStore,
 } from "../feedback";
-import { buildMockEvents, createMockActionStream } from "../mock-stream";
 import { currentConversationId, resetChat, sendChatAction, sendChatMessage } from "../transport";
 import { editableConsents, type Consent } from "@/lib/api/consents";
 
@@ -95,16 +92,6 @@ describe("retours 👍/👎", () => {
     await expect(submitFeedback("conv-1", "msg-1", { rating: "up" }, { store })).rejects.toThrow();
     expect(recallFeedback("msg-1", store)).toBeNull();
   });
-
-  it("mode simulé : pas d'appel réseau", async () => {
-    const fetchSpy = vi.fn();
-    vi.stubGlobal("fetch", fetchSpy);
-    const store = memoryStore();
-    rememberFeedback("m", "up", store);
-    expect(await submitFeedback("c", "m", { rating: "down" }, { mock: true, store })).toBe("down");
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(recallFeedback("m", store)).toBe("down");
-  });
 });
 
 describe("actions proposées", () => {
@@ -157,18 +144,6 @@ describe("actions proposées", () => {
 
   it("refuse une action sans identifiant", async () => {
     await expect(sendChatAction({ ...ACTION, id: undefined })).rejects.toThrow(/identifiant/);
-  });
-
-  it("le faux flux fournit des actions avec identifiant et une réponse aux clics", async () => {
-    const completed = buildMockEvents("9adech el frais ?").find((e) => e.event === "message.completed");
-    expect(completed?.event).toBe("message.completed");
-    if (completed?.event === "message.completed") {
-      for (const a of completed.data.assistant_message.suggested_actions ?? []) expect(a.id).toBeTruthy();
-    }
-    const state = await consumeChatStream(createMockActionStream(ACTION, 0));
-    expect(state.status).toBe("completed");
-    expect(state.assistantMessage?.route).toBe("action");
-    expect(state.text).toContain(ACTION.label);
   });
 });
 

@@ -1,23 +1,23 @@
-"""Rôles, comptes staff fictifs et identifiants fixes (SA-18).
+"""Rôles, comptes staff de développement et identifiants fixes.
 
-Les UUID sont FIXES : ils restent identiques après `--reset`, si bien que les en-têtes de
-l'authentification simulée (`X-Dev-User-Id`, `X-Dev-Institution-Id`) documentés dans le PDF
-SA-18 restent valables. Préfixe `5eed0000-…` = « seed », facile à reconnaître dans les journaux.
+Ces comptes servent à l'authentification simulée (`X-Dev-User-Id`, `X-Dev-Institution-Id`),
+réservée à `APP_ENV=dev|test`. Les UUID sont FIXES : les en-têtes documentés dans le README
+restent valables après une remise à zéro de la base.
 
-Les comptes ne peuvent pas se connecter : `password_hash` contient un marqueur qui n'est pas un
-hash Argon2id valide (l'authentification réelle est le travail d'E3).
+Aucune connexion possible : `password_hash` contient un marqueur qui n'est pas un hash Argon2id.
+Un vrai compte staff se crée avec `scripts/create_staff.py`.
 """
 
 from __future__ import annotations
 
 import uuid
 
-#: Marqueur non vérifiable : aucune connexion par mot de passe possible avec les comptes seed.
+#: Marqueur non vérifiable : aucune connexion par mot de passe possible avec ces comptes.
 NO_LOGIN_HASH = "!seed-sa18-pas-de-connexion"
 
 
 def seed_uuid(n: int) -> uuid.UUID:
-    """UUID fixe et lisible des objets de démo : 5eed0000-0000-4000-8000-<n sur 12 chiffres>."""
+    """UUID fixe et lisible : 5eed0000-0000-4000-8000-<n sur 12 chiffres>."""
     return uuid.UUID(f"5eed0000-0000-4000-8000-{n:012d}")
 
 
@@ -56,7 +56,7 @@ ROLES: list[dict] = [
 ]
 
 # --- Comptes staff fictifs ----------------------------------------------------------------------
-# Clé = alias interne du seed (auteur / publieur des lignes du catalogue).
+# Clé = alias interne des scripts (auteur / publieur des lignes du catalogue).
 STAFF: dict[str, dict] = {
     "iit_a": {
         "id": seed_uuid(1),

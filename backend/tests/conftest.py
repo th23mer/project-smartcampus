@@ -139,7 +139,8 @@ def dev_headers(
 # modules qui en ont besoin demandent ces fixtures au lieu de refaire downgrade / upgrade / seed.
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-SEED_SCRIPT = BACKEND_DIR / "scripts" / "seed.py"
+#: Jeu fictif réservé aux tests ; l'application reçoit `scripts/import_official.py`.
+SEED_SCRIPT = BACKEND_DIR / "tests" / "demo_seed" / "seed.py"
 
 
 def db_test_env(name: str) -> str:
@@ -199,7 +200,7 @@ def test_db_schema() -> str:
 
 @pytest.fixture(scope="session")
 def demo_seed(test_db_schema: str) -> Iterator[dict]:
-    """Seed de démo SA-18 chargé **une fois par session** (deux passes pour l'idempotence).
+    """Jeu de test fictif SA-18 chargé **une fois par session** (deux passes pour l'idempotence).
 
     Utilisé par `tests/test_seed.py` et `tests/verification/test_bout_en_bout_demo.py`. Les
     lignes publiées étant figées, db-test est remise à vide en fin de session.

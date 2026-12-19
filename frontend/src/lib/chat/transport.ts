@@ -1,7 +1,5 @@
 /**
- * Transport du chat : API réelle (par défaut) ou faux flux local (`NEXT_PUBLIC_CHAT_MOCK=true`).
- *
- * API réelle (E3, SA-25 / SA-26) :
+ * Transport du chat vers l'API (E3, SA-25 / SA-26) :
  * 1. visiteur sans compte : au premier message, `POST /visitor-sessions` pose le cookie
  *    httpOnly `sc_visitor` (session réutilisée si elle existe déjà) ;
  * 2. `POST /conversations` ouvre la conversation (visiteur ou candidat connecté) ;
@@ -27,9 +25,6 @@ import { ApiError } from "@/lib/api/errors";
 import { consumeChatStream, initialTurnState, type ChatTurnState, type StreamChatOptions } from "@/lib/api/sse";
 import { getAccessToken } from "@/lib/auth/token";
 import { newUuid } from "@/lib/auth/session";
-import { createMockActionStream, createMockChatStream } from "./mock-stream";
-
-export const chatUsesMock = process.env.NEXT_PUBLIC_CHAT_MOCK === "true";
 
 /** Réponse JSON de `POST /conversations/{id}/messages` (SA-5 §3.2). */
 export interface ChatReply {
@@ -149,7 +144,6 @@ async function sendBody(body: SendMessageRequest, options: StreamChatOptions): P
 
 /** Envoie un message texte et renvoie l'état final du tour. */
 export async function sendChatMessage(text: string, options: StreamChatOptions = {}): Promise<ChatTurnState> {
-  if (chatUsesMock) return consumeChatStream(createMockChatStream(text), options);
   return sendBody(
     { client_message_id: newUuid(), content: { type: "text", text }, language_hint: null },
     options,
@@ -162,7 +156,6 @@ export async function sendChatAction(
   options: StreamChatOptions = {},
 ): Promise<ChatTurnState> {
   if (!action.id) throw new Error("Action sans identifiant : impossible de l'envoyer.");
-  if (chatUsesMock) return consumeChatStream(createMockActionStream(action), options);
   return sendBody(
     {
       client_message_id: newUuid(),

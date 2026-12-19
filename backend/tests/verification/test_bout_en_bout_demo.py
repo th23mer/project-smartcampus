@@ -1,7 +1,7 @@
-"""Scénario de bout en bout sur les données de démo SA-18 (SA-22).
+"""Scénario de bout en bout sur le jeu de test fictif SA-18 (SA-22).
 
-Le seed de démonstration est chargé dans `db-test` une fois par session (fixture `demo_seed`,
-même script que `make seed`, partagée avec tests/test_seed.py), puis :
+Le jeu fictif (`tests/demo_seed/`) est chargé dans `db-test` une fois par session (fixture
+`demo_seed`, partagée avec tests/test_seed.py), puis :
 
 1. un responsable IIT (compte démo A) crée une grille de frais 2027-2028 pour LIC-INFO et la
    publie lui-même (publication directe, 2026-11-29) ; l'admin ne peut pas la publier ;

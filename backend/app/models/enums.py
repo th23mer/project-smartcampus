@@ -229,6 +229,8 @@ AGENT_STEP_TYPE = ("llm_call", "tool_call", "retrieval", "stt", "guardrail", "ou
 AGENT_TOOL_KIND = ("deterministic", "retrieval", "ai")
 AGENT_STEP_STATUS = ("succeeded", "failed", "timeout", "refused")
 KNOWLEDGE_GAP_STATUS = ("open", "in_progress", "resolved", "dismissed")
+#: Éléments configurables par l'admin plateforme (SA-67).
+AGENT_CONFIG_ITEM_TYPE = ("tool", "source")
 FEEDBACK_RATING = ("up", "down")
 FEEDBACK_REASON = (
     "incorrect_information",

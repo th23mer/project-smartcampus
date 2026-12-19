@@ -14,6 +14,8 @@ Contrat pour E4 (orchestrateur) :
   structurée `{"ok": false, "code", "message", "details"}` (jamais d'exception métier) ;
 - `ACADEMIC_YEAR_REQUIRED` (D-J) : l'année manque → `details.available_academic_years` liste les
   années officielles ; **l'agent demande l'année au candidat** (ne pas deviner) ;
+- rien de publié : `published = false` et `notice` (ou `NOT_FOUND`, `reason =
+  not_published`, si aucune année n'est publiée) ; l'agent le dit et n'estime rien ;
 - `NOT_FOUND` : formation / spécialité inconnue ou non publiée à la date ;
 - chaque donnée renvoyée porte une carte `source` (entity_type, entity_id, version,
   published_at, valid_from, valid_to) à citer dans la réponse (F1) ;
@@ -35,15 +37,20 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.prompts import load_prompt, render_prompt
 from app.core.errors import AppError, ErrorCode
 from app.core.security import CurrentUser
-from app.models import Programme, Speciality
+from app.models import AdmissionCondition, FeeSchedule, Programme, Speciality
 from app.schemas.admission import AdmissionConditionsResponse, BacProfile, EligibilityResult
 from app.schemas.catalogue_common import AcademicYear
 from app.schemas.fees import FeesResponse
 from app.services.catalogue import admission as admission_svc
 from app.services.catalogue import fees as fees_svc
-from app.services.catalogue.publication import official_filter, today_tunis
+from app.services.catalogue.publication import (
+    official_filter,
+    official_speciality_codes,
+    today_tunis,
+)
 
 # --- Contrats communs ----------------------------------------------------------------------------
 
@@ -112,13 +119,19 @@ class CheckEligibilityInput(ProgrammeTarget):
     profile: BacProfile
 
 
-class FeesResult(BaseModel):
+class PublishedResult(BaseModel):
+    """Dit explicitement si une donnée officielle existe pour la demande."""
+
     ok: Literal[True] = True
+    published: bool
+    notice: str | None = Field(default=None, description="Consigne quand rien n'est publié.")
+
+
+class FeesResult(PublishedResult):
     data: FeesResponse
 
 
-class AdmissionConditionsResult(BaseModel):
-    ok: Literal[True] = True
+class AdmissionConditionsResult(PublishedResult):
     data: AdmissionConditionsResponse
 
 
@@ -172,6 +185,43 @@ async def _safe[T](call: Callable[[], Awaitable[T]]) -> T | ToolError:
         return ToolError(code=str(exc.code), message=exc.message, details=exc.details)
 
 
+async def _not_published_notice(
+    session: AsyncSession,
+    model: type[FeeSchedule] | type[AdmissionCondition],
+    programme_id: uuid.UUID,
+    speciality_id: uuid.UUID | None,
+    academic_year: str | None,
+    as_of: date,
+) -> str:
+    """Texte versionné : rien de publié, ou seulement publié par spécialité."""
+    prefix = "fees" if model is FeeSchedule else "conditions"
+    if speciality_id is None:
+        codes = await official_speciality_codes(session, model, programme_id, as_of, academic_year)
+        if codes:
+            return render_prompt(
+                f"catalogue/{prefix}_by_speciality.txt", {"codes": ", ".join(codes.values())}
+            )
+    return load_prompt(f"catalogue/{prefix}_not_published.txt")
+
+
+async def _ensure_some_year(
+    session: AsyncSession,
+    model: type[FeeSchedule] | type[AdmissionCondition],
+    exc: AppError,
+    programme_id: uuid.UUID,
+    speciality_id: uuid.UUID | None,
+    as_of: date,
+) -> AppError:
+    """Sans aucune année publiée, demander l'année au candidat n'aurait pas de sens."""
+    no_year = exc.code == ErrorCode.ACADEMIC_YEAR_REQUIRED and not exc.details.get(
+        "available_academic_years"
+    )
+    if not no_year:
+        return exc
+    notice = await _not_published_notice(session, model, programme_id, speciality_id, None, as_of)
+    return AppError(ErrorCode.NOT_FOUND, message=notice, details={"reason": "not_published"})
+
+
 # --- Outils ------------------------------------------------------------------------------------
 
 
@@ -183,16 +233,26 @@ async def get_fees(
     async def run() -> FeesResult:
         as_of = params.as_of or today_tunis()
         programme_id, speciality_id = await _resolve(session, params, as_of)
-        data = await fees_svc.official_fees(
-            session,
-            programme_id,
-            params.academic_year,
-            as_of,
-            speciality_id=speciality_id,
-            study_year=params.study_year,
-            student_category=params.student_category,
+        try:
+            data = await fees_svc.official_fees(
+                session,
+                programme_id,
+                params.academic_year,
+                as_of,
+                speciality_id=speciality_id,
+                study_year=params.study_year,
+                student_category=params.student_category,
+            )
+        except AppError as exc:
+            raise await _ensure_some_year(
+                session, FeeSchedule, exc, programme_id, speciality_id, as_of
+            ) from exc
+        if data.fee_schedules:
+            return FeesResult(published=True, data=data)
+        notice = await _not_published_notice(
+            session, FeeSchedule, programme_id, speciality_id, params.academic_year, as_of
         )
-        return FeesResult(data=data)
+        return FeesResult(published=False, notice=notice, data=data)
 
     return await _safe(run)
 
@@ -208,16 +268,26 @@ async def get_admission_conditions(
     async def run() -> AdmissionConditionsResult:
         as_of = params.as_of or today_tunis()
         programme_id, speciality_id = await _resolve(session, params, as_of)
-        data = await admission_svc.official_conditions(
-            session,
-            programme_id,
-            params.academic_year,
-            as_of,
-            speciality_id=speciality_id,
-            entry_level=params.entry_level,
-            applicant_category=params.applicant_category,
+        try:
+            data = await admission_svc.official_conditions(
+                session,
+                programme_id,
+                params.academic_year,
+                as_of,
+                speciality_id=speciality_id,
+                entry_level=params.entry_level,
+                applicant_category=params.applicant_category,
+            )
+        except AppError as exc:
+            raise await _ensure_some_year(
+                session, AdmissionCondition, exc, programme_id, speciality_id, as_of
+            ) from exc
+        if data.conditions:
+            return AdmissionConditionsResult(published=True, data=data)
+        notice = await _not_published_notice(
+            session, AdmissionCondition, programme_id, speciality_id, params.academic_year, as_of
         )
-        return AdmissionConditionsResult(data=data)
+        return AdmissionConditionsResult(published=False, notice=notice, data=data)
 
     return await _safe(run)
 

@@ -25,14 +25,22 @@ from app.agents.conversation_context import build_conversation_context
 from app.agents.llm import chat_with_tools
 from app.agents.prompts import load_prompt, render_prompt
 from app.agents.state import AgentContext, AgentState
-from app.agents.tools_registry import WRITE_TOOL_SCENARIO, execute_tool, llm_tools
+from app.agents.tools_registry import (
+    WRITE_TOOL_SCENARIO,
+    CallerContext,
+    ToolOutcome,
+    execute_tool,
+    llm_tools,
+)
 from app.core.errors import AppError, ErrorCode
+from app.services.agent_config import load_availability
 
 AGENT_NAME = "smartcampus_advisor"
 AGENT_PROMPT = "agent_tools_fr.txt"
-#: Erreurs d'appel (outil inconnu, arguments invalides) tolérées avant la réponse de secours.
+#: Erreurs d'appel (outil inconnu ou désactivé, arguments invalides) tolérées avant la réponse
+#: de secours.
 MAX_TOOL_ERRORS = 1
-_CALL_ERRORS = {"UNKNOWN_TOOL", "INVALID_ARGUMENTS"}
+_CALL_ERRORS = {"UNKNOWN_TOOL", "TOOL_DISABLED", "INVALID_ARGUMENTS"}
 
 
 def _initial_messages(state: AgentState, ctx: AgentContext) -> list[dict[str, Any]]:
@@ -50,12 +58,13 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
     ctx = runtime.context
     messages = list(state.get("agent_messages") or []) or _initial_messages(state, ctx)
     steps = state.get("agent_steps", 0) + 1
+    tools = llm_tools(await load_availability(ctx.caller.session))
     try:
         result = await chat_with_tools(
             ctx.settings,
             messages,
             ctx.http,
-            tools=llm_tools(),
+            tools=tools,
             timeout_s=ctx.remaining_s(),
         )
     except AppError as exc:
@@ -120,6 +129,20 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
     )
 
 
+def _follow_up_button(outcome: ToolOutcome, caller: CallerContext) -> dict[str, Any] | None:
+    """Bouton ajouté par le code quand l'outil ne peut pas aboutir sans une action du candidat."""
+    if outcome.error_code == "WRITE_REQUIRES_SCENARIO":
+        scenario = WRITE_TOOL_SCENARIO.get(outcome.name)
+        return actions.start_scenario(scenario) if scenario else None
+    if outcome.error_code == "FORBIDDEN" and caller.user is None:
+        return actions.create_account()
+    if outcome.ok and outcome.name == "recommend_orientation":
+        missing = outcome.result["data"]["missing"]
+        if any(m["provide_via"] == "profile" for m in missing):
+            return actions.complete_profile()
+    return None
+
+
 async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Command:
     ctx = runtime.context
     messages = list(state.get("agent_messages") or [])
@@ -144,11 +167,9 @@ async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
         )
         if outcome.error_code in _CALL_ERRORS:
             errors += 1
-        if outcome.error_code == "WRITE_REQUIRES_SCENARIO":
-            scenario = WRITE_TOOL_SCENARIO.get(name)
-            button = actions.start_scenario(scenario) if scenario else None
-            if button and all(a["id"] != button["id"] for a in pending):
-                pending.append(button)
+        button = _follow_up_button(outcome, ctx.caller)
+        if button and all(a["id"] != button["id"] for a in pending):
+            pending.append(button)
         messages.append(
             {
                 "role": "tool",

@@ -1,7 +1,7 @@
-"""ADR-07 : routeur, boucle agent ⇄ outils et mécanique des scénarios (sans base, faux LLM).
+"""ADR-07 : routeur, boucle agent ⇄ outils et mécanique des scénarios.
 
-Aucun appel réseau : le LLM est un `httpx.MockTransport` scripté ; l'état du graphe est gardé
-par un `MemorySaver`.
+Seul le LLM est une doublure (`httpx.MockTransport` scripté, aucun appel réseau). Les outils sont
+les vrais, sur PostgreSQL ; l'état du graphe est gardé par un `MemorySaver`.
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ from typing import Any
 import httpx
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
-from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents import prompts as prompts_mod
@@ -31,8 +30,10 @@ from app.agents.scenarios.base import (
     reply,
 )
 from app.agents.state import AgentContext, fresh_turn_state
-from app.agents.tools_registry import CallerContext, ToolDef, execute_tool
+from app.agents.tools_registry import CallerContext, execute_tool
 from app.core.errors import AppError, ErrorCode
+from app.services.agent_config import ToolAvailability
+from tests.api.conftest import World
 from tests.conftest import make_settings
 
 
@@ -71,7 +72,10 @@ def tool_msg(name: str, arguments: Any, call_id: str = "c1") -> dict[str, Any]:
     }
 
 
-def make_ctx(llm: FakeLLM | None = None, *, user=None) -> AgentContext:
+def make_ctx(
+    llm: FakeLLM | None = None, *, user=None, session: AsyncSession | None = None
+) -> AgentContext:
+    """Contexte d'un tour ; `session` est nécessaire dès que la boucle de l'agent est utilisée."""
     if llm is None:
         settings = make_settings()
         transport = httpx.MockTransport(lambda r: pytest.fail("aucun appel LLM attendu"))
@@ -79,7 +83,10 @@ def make_ctx(llm: FakeLLM | None = None, *, user=None) -> AgentContext:
         settings = make_settings(llm_base_url="https://llm.test/v1", llm_model="fake-model")
         transport = httpx.MockTransport(llm)
     caller = CallerContext(
-        session=AsyncSession(), settings=settings, conversation_id=uuid.uuid4(), user=user
+        session=session or AsyncSession(),
+        settings=settings,
+        conversation_id=uuid.uuid4(),
+        user=user,
     )
     return AgentContext(caller=caller, history=[], http=httpx.AsyncClient(transport=transport))
 
@@ -153,23 +160,7 @@ def test_analyse_deterministe(parser, text: str, value: str) -> None:
 # --- Registre d'outils ---------------------------------------------------------------------------
 
 
-class EchoInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    word: str
-
-
-@pytest.fixture
-def echo_tool(monkeypatch) -> list[Any]:
-    """Outil de lecture factice (aucune base) ; enregistre le contexte reçu."""
-    seen: list[Any] = []
-
-    async def run(ctx: CallerContext, params: EchoInput) -> dict[str, Any]:
-        seen.append(ctx)
-        return {"ok": True, "data": {"echo": params.word}}
-
-    tool = ToolDef("echo", "Répète un mot.", EchoInput, "read", "deterministic", "Écho", run)
-    monkeypatch.setitem(tools_registry.REGISTRY, "echo", tool)
-    return seen
+SEARCH = "search_catalogue"
 
 
 async def test_registre_unifie_et_outils_montres_au_llm() -> None:
@@ -180,29 +171,32 @@ async def test_registre_unifie_et_outils_montres_au_llm() -> None:
         "check_eligibility",
         "search_catalogue",
         "explore_paths_from",
+        "recommend_orientation",
         "create_preregistration",
     } <= names
-    shown = {t["function"]["name"] for t in tools_registry.llm_tools()}
-    assert "create_preregistration" not in shown and "get_fees" in shown
-    assert all(t["type"] == "function" for t in tools_registry.llm_tools())
+    specs = tools_registry.llm_tools(ToolAvailability())
+    shown = {t["function"]["name"] for t in specs}
+    assert shown == names - {"create_preregistration"}
+    assert all(t["type"] == "function" for t in specs)
 
 
-async def test_execute_tool_gardes(echo_tool) -> None:
-    ctx = make_ctx().caller
+@pytest.mark.db
+async def test_execute_tool_gardes(world: World, db_session: AsyncSession) -> None:
+    ctx = make_ctx(session=db_session).caller
     unknown = await execute_tool("drop_database", "{}", ctx)
     assert unknown.status == "refused" and unknown.error_code == "UNKNOWN_TOOL"
-    bad_json = await execute_tool("echo", "{oops", ctx)
+    bad_json = await execute_tool(SEARCH, "{oops", ctx)
     assert bad_json.error_code == "INVALID_ARGUMENTS"
     # Le LLM ne peut pas injecter l'identité : champ inconnu refusé par le schéma.
-    injected = await execute_tool("echo", {"word": "a", "user_id": str(uuid.uuid4())}, ctx)
+    injected = await execute_tool(SEARCH, {"query": "a", "user_id": str(uuid.uuid4())}, ctx)
     assert injected.error_code == "INVALID_ARGUMENTS"
     write = await execute_tool("create_preregistration", {}, ctx)
     assert write.status == "refused" and write.error_code == "WRITE_REQUIRES_SCENARIO"
     visitor = await execute_tool("create_preregistration", {}, ctx, allow_write=True)
     assert visitor.error_code == "FORBIDDEN"
-    ok = await execute_tool("echo", '{"word": "salut"}', ctx)
-    assert ok.ok and ok.result == {"ok": True, "data": {"echo": "salut"}}
-    assert echo_tool == [ctx]  # contexte injecté par le code
+    ok = await execute_tool(SEARCH, json.dumps({"query": world.programme_code}), ctx)
+    assert ok.ok
+    assert [r["code"] for r in ok.result["data"]["results"]] == [world.programme_code]
 
 
 # --- Boucle de l'agent ---------------------------------------------------------------------------
@@ -212,40 +206,40 @@ async def turn(ctx: AgentContext, text: str, saver=None, thread: str | None = No
     return await run_turn(saver or MemorySaver(), thread or str(uuid.uuid4()), text_turn(text), ctx)
 
 
-async def test_texte_libre_sans_llm_leve_llm_unavailable() -> None:
-    ctx = make_ctx()
+@pytest.mark.db
+async def test_texte_libre_sans_llm_leve_llm_unavailable(db_session: AsyncSession) -> None:
+    ctx = make_ctx(session=db_session)
     with pytest.raises(AppError) as err:
         await turn(ctx, "9adech el frais ?")
     assert err.value.code == ErrorCode.LLM_UNAVAILABLE
     assert [(s.step_type, s.status) for s in ctx.steps][-1] == ("llm_call", "failed")
 
 
-async def test_boucle_outil_valide(echo_tool) -> None:
-    llm = FakeLLM(tool_msg("echo", {"word": "frais"}), text_msg("Voici la réponse."))
-    ctx = make_ctx(llm)
+@pytest.mark.db
+async def test_boucle_outil_valide(world: World, db_session: AsyncSession) -> None:
+    llm = FakeLLM(tool_msg(SEARCH, {"query": world.programme_code}), text_msg("Voici la réponse."))
+    ctx = make_ctx(llm, session=db_session)
     result = await turn(ctx, "Quels sont les frais ?")
     assert result.route == "agent" and result.reply["text"] == "Voici la réponse."
     first, second = llm.requests
     assert first["tools"] and first["messages"][0]["role"] == "system"
-    assert second["messages"][-1] == {
-        "role": "tool",
-        "tool_call_id": "c1",
-        "name": "echo",
-        "content": json.dumps({"ok": True, "data": {"echo": "frais"}}),
-    }
+    sent = second["messages"][-1]
+    assert (sent["role"], sent["tool_call_id"], sent["name"]) == ("tool", "c1", SEARCH)
+    assert json.loads(sent["content"])["data"]["results"][0]["code"] == world.programme_code
     kinds = [(s.step_type, s.tool_name, s.status) for s in ctx.steps]
-    assert ("tool_call", "echo", "succeeded") in kinds
+    assert ("tool_call", SEARCH, "succeeded") in kinds
     assert sum(1 for k in kinds if k[0] == "llm_call") == 2
 
 
-async def test_outil_inconnu_une_seule_nouvelle_tentative(echo_tool) -> None:
+@pytest.mark.db
+async def test_outil_inconnu_une_seule_nouvelle_tentative(db_session: AsyncSession) -> None:
     llm = FakeLLM(tool_msg("inconnu", {}), text_msg("Réponse après correction."))
-    result = await turn(make_ctx(llm), "question")
+    result = await turn(make_ctx(llm, session=db_session), "question")
     assert result.route == "agent"
     assert json.loads(llm.requests[1]["messages"][-1]["content"])["code"] == "UNKNOWN_TOOL"
 
-    llm = FakeLLM(tool_msg("inconnu", {}), tool_msg("echo", '{"mot": 1}'), text_msg("jamais"))
-    ctx = make_ctx(llm)
+    llm = FakeLLM(tool_msg("inconnu", {}), tool_msg(SEARCH, '{"mot": 1}'), text_msg("jamais"))
+    ctx = make_ctx(llm, session=db_session)
     result = await turn(ctx, "question")
     assert result.route == "fallback" and result.reply["finish_reason"] == "fallback_human"
     assert [a["type"] for a in result.reply["suggested_actions"]] == ["contact_human"]
@@ -255,31 +249,34 @@ async def test_outil_inconnu_une_seule_nouvelle_tentative(echo_tool) -> None:
     ]
 
 
-async def test_arguments_invalides_renvoyes_au_llm(echo_tool) -> None:
-    llm = FakeLLM(tool_msg("echo", {"word": 3}), text_msg("ok"))
-    result = await turn(make_ctx(llm), "question")
+@pytest.mark.db
+async def test_arguments_invalides_renvoyes_au_llm(db_session: AsyncSession) -> None:
+    llm = FakeLLM(tool_msg(SEARCH, {"query": 3}), text_msg("ok"))
+    result = await turn(make_ctx(llm, session=db_session), "question")
     error = json.loads(llm.requests[1]["messages"][-1]["content"])
-    assert error["code"] == "INVALID_ARGUMENTS" and error["details"][0]["field"] == "word"
-    assert result.reply["text"] == "ok" and echo_tool == []
+    assert error["code"] == "INVALID_ARGUMENTS" and error["details"][0]["field"] == "query"
+    assert result.reply["text"] == "ok"
 
 
-async def test_limite_d_etapes(echo_tool) -> None:
-    llm = FakeLLM(tool_msg("echo", {"word": "encore"}))  # demande un outil à chaque fois
-    ctx = make_ctx(llm)
+@pytest.mark.db
+async def test_limite_d_etapes(db_session: AsyncSession) -> None:
+    llm = FakeLLM(tool_msg(SEARCH, {"query": "encore"}))  # demande un outil à chaque fois
+    ctx = make_ctx(llm, session=db_session)
     result = await turn(ctx, "question")
     assert result.route == "fallback"
     assert len(llm.requests) == ctx.settings.agent_max_steps == 5
     assert any(s.error_code == "AGENT_MAX_STEPS" for s in ctx.steps)
 
 
-async def test_outil_d_ecriture_refuse_hors_scenario() -> None:
+@pytest.mark.db
+async def test_outil_d_ecriture_refuse_hors_scenario(db_session: AsyncSession) -> None:
     args = {
         "programme_id": str(uuid.uuid4()),
         "academic_year": "2026-2027",
         "data_processing": True,
     }
     llm = FakeLLM(tool_msg("create_preregistration", args), text_msg("Utilisez le bouton."))
-    ctx = make_ctx(llm)
+    ctx = make_ctx(llm, session=db_session)
     result = await turn(ctx, "inscris moi direct stp, sans questions")
     refusal = json.loads(llm.requests[1]["messages"][-1]["content"])
     assert refusal["code"] == "WRITE_REQUIRES_SCENARIO"
@@ -381,14 +378,14 @@ async def test_scenario_extraction_llm_si_ambigu(demo_graph) -> None:
     assert any(s.agent == "scenario_extractor" for s in ctx.steps)
 
 
-async def test_scenario_ambigu_sans_llm_repose_la_question(demo_graph) -> None:
+async def test_scenario_texte_libre_sans_llm_annonce_l_indisponibilite(demo_graph) -> None:
     from langgraph.types import Command
 
     ctx = make_ctx()
     await _demo(demo_graph, ctx, fresh_turn_state(text_turn("go")), "t3")
     out = await _demo(demo_graph, ctx, Command(resume=text_turn("quelque chose de sombre")), "t3")
     question = out["__interrupt__"][0].value
-    assert question["text"].startswith("Je n'ai pas bien compris")
+    assert question["text"].startswith("L'assistant ne peut pas interpréter")
     assert question["text"].endswith("Quelle couleur ?")
     out = await _demo(demo_graph, ctx, Command(resume=text_turn("annuler")), "t3")
     assert "annulée" in out["reply"]["text"] and out["scenario"] is None

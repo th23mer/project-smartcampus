@@ -11,7 +11,8 @@ Règle : **le code d'abord, le LLM quand il le faut**. Schéma : `docs/agent-gra
 | `graph.py` | Graphe : `START → route → action / <scénario> / agent ⇄ tools / fallback`. `run_turn()` reprend un scénario en attente (`Command(resume=...)`) ou démarre un nouveau tour. |
 | `routing.py` | Routeur en code pur : bouton → scénario ou action ; intention évidente (motifs FR + derja / Arabizi) → scénario ; sinon agent. |
 | `agent_loop.py` | Nœuds `agent` (LLM + outils de lecture), `tools`, `fallback`, `action`. Limites `agent_max_steps` (5) et `agent_timeout_s` (45 s), `config/app.yaml`. |
-| `tools_registry.py` | Registre unifié des outils (lecture / écriture / officiel), validation Pydantic, contexte de l'appelant injecté, droits. |
+| `tools_registry.py` | Registre unifié des outils (lecture / écriture / officiel) et de leurs sources, validation Pydantic, contexte de l'appelant injecté, droits, refus d'un outil désactivé. |
+| `tool_admin.py` | Registre + interrupteurs en base pour l'admin plateforme (SA-67). |
 | `scenarios/base.py` | Déclaration commune (`Scenario`, `Step`, `Choice`), analyseurs déterministes, extraction LLM, construction du sous-graphe. |
 | `scenarios/preregistration.py` | Scénario complet (SA-74). |
 | `scenarios/skeletons.py` | `appointment`, `interview_mcq`, `equivalence` déclarés, `available=False`. |
@@ -35,17 +36,38 @@ checkpointer Postgres (`thread_id` = conversation, tables de la migration `0008`
 ## Pour Waddah (SA-61 / 62 / 63)
 
 - **Ajouter un outil** : une entrée `ToolDef` dans `tools_registry.py` (nom, description FR,
-  modèle Pydantic `extra="forbid"`, `access`, `kind`, `display_label`, `run(ctx, params)`).
+  modèle Pydantic `extra="forbid"`, `access`, `kind`, `display_label`, `run(ctx, params)`, et
+  `source` pour un outil de lecture : `catalogue`, ou `official_documents` pour la recherche SA-53).
   Le contexte (`ctx.user`, `ctx.conversation_id`, `ctx.today`) vient du code ; ne jamais mettre
   d'identité dans le schéma d'entrée. Seuls les outils `read` sont montrés au LLM.
-- **Sélection d'outils (SA-62)** : `llm_tools()` renvoie tout le registre de lecture ; filtrer ici
+- **Sélection d'outils (SA-62)** : `llm_tools(availability)` renvoie les outils de lecture activés ; filtrer ici
   (par intention, par rôle) si le petit modèle se trompe.
-- **Sécurité (SA-63)** : les gardes sont dans `execute_tool` (outil inconnu, classe, droits,
-  validation) et `agent_loop.tools_node` (une seule erreur d'appel tolérée, puis `fallback`).
+- **Sécurité (SA-63)** : les gardes sont dans `execute_tool` (outil inconnu ou désactivé, classe,
+  droits, validation) et `agent_loop.tools_node` (une seule erreur d'appel tolérée, puis `fallback`).
   Le garde-fou d'entrée et le contrôle de sortie (SA-4 §4.3) se branchent comme nœuds avant
   `route` et après `agent`. Le vérificateur de chiffres n'existe pas encore.
 - Journal : chaque étape devient une ligne `agent_action_log` (`llm_call`, `tool_call`,
   `guardrail` ; la décision du routeur est une ligne `guardrail` de l'agent `router`).
+
+## Orientation et tarifs (SA-65, SA-66)
+
+- Formations, conditions, tarifs, éligibilité et passerelles passent par les outils du registre, qui
+  ne lisent que le **publié et valide**. Les tarifs ne passent jamais par le RAG. Rien de publié :
+  `published = false` et une consigne (`prompts/catalogue/`), jamais d'estimation.
+- `recommend_orientation` (candidat connecté) appelle `app/services/orientation.py`, comme
+  `GET /orientation/recommendations`. Diplôme, notes et années d'études viennent **du dossier** ; le
+  LLM ne transmet que le domaine, l'objectif et l'année cités dans la conversation.
+- Information manquante : le code renvoie la question (`prompts/orientation/questions/`) et aucune
+  recommandation. Résultat indicatif, non enregistré.
+
+## Configuration par l'admin plateforme (SA-67)
+
+- `GET /admin/agent-tools`, `PATCH /admin/agent-tools/{name}`, `PATCH /admin/agent-sources/{name}`
+  (`If-Match` obligatoire), `GET /admin/agent-tools/history`.
+- Tables `agent_tool_config` (aucune ligne = actif) et `agent_tool_config_history` (append-only).
+- L'état est relu à chaque étape : il vaut dès le message suivant, pour la liste montrée au LLM
+  **et** pour l'exécution (`TOOL_DISABLED`). Désactiver une source coupe tous ses outils.
+- `official_documents` est déclarée mais **indisponible** tant qu'aucun outil ne la lit (SA-53).
 
 ## Pour les propriétaires des scénarios (Yosr SA-75/76 et SA-78–80, Mariem SA-70–72)
 
@@ -60,5 +82,5 @@ checkpointer Postgres (`thread_id` = conversation, tables de la migration `0008`
 4. Passer `available=True` et ajouter un test (voir `tests/api/test_agent_chat.py`).
 
 Le LLM n'intervient dans un scénario que pour **choisir une valeur parmi les choix** quand la
-réponse écrite est ambiguë (`extract_choice`, schéma JSON avec `enum`). Sans LLM, la question
-est reposée. L'utilisateur sort d'un scénario par le bouton « Annuler » ou en écrivant « annuler ».
+réponse écrite est ambiguë (`extract_choice`, schéma JSON avec `enum`). Sans LLM, l'indisponibilité est
+annoncée et la question est reposée. L'utilisateur sort d'un scénario par le bouton « Annuler » ou en écrivant « annuler ».

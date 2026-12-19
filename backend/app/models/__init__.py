@@ -12,6 +12,7 @@ triggers (`set_updated_at`, `audit_catalogue`, gardes des versions publiées, co
 
 from app.core.db import Base
 from app.models import enums
+from app.models.agent_config import AgentToolConfig, AgentToolConfigHistory
 from app.models.audit import AgentActionLog, IdempotencyKey, StatusHistory
 from app.models.candidate import (
     AcademicRecord,
@@ -60,6 +61,7 @@ from app.models.process import (
     Appointment,
     AppointmentSlot,
     EquivalenceItem,
+    EquivalenceReport,
     EquivalenceRequest,
     FollowUp,
     Interview,
@@ -77,6 +79,8 @@ __all__ = [
     "AdmissionCondition",
     "AdmissionSubjectRequirement",
     "AgentActionLog",
+    "AgentToolConfig",
+    "AgentToolConfigHistory",
     "Appointment",
     "AppointmentSlot",
     "Base",
@@ -96,6 +100,7 @@ __all__ = [
     "DocumentVersion",
     "EmbeddingModel",
     "EquivalenceItem",
+    "EquivalenceReport",
     "EquivalenceRequest",
     "FeeSchedule",
     "FollowUp",

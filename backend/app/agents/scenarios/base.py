@@ -16,7 +16,6 @@ puis le nœud passe à l'étape suivante (ou repose la question avec une remarqu
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -28,7 +27,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import Command, interrupt
 
 from app.agents import actions
-from app.agents.llm import chat_completion_target, chat_with_tools
+from app.agents.llm import chat_completion_target, chat_with_tools, json_object
 from app.agents.prompts import load_prompt, render_prompt
 from app.agents.routing import normalize
 from app.agents.state import AgentContext, AgentReply, AgentState, TurnInput
@@ -48,7 +47,7 @@ class Choice:
 
 @dataclass(frozen=True)
 class Parsed:
-    status: Literal["ok", "ambiguous", "cancel"]
+    status: Literal["ok", "ambiguous", "unavailable", "cancel"]
     value: str | None = None
     label: str | None = None
 
@@ -58,6 +57,8 @@ class Parsed:
 
 
 AMBIGUOUS = Parsed("ambiguous")
+#: Réponse libre que seul le LLM peut interpréter, alors qu'il est absent ou en panne.
+UNAVAILABLE = Parsed("unavailable")
 _CANCEL = re.compile(
     r"^(annuler|annule|annulez|stop|arrete|arreter|laisse tomber|abandon\w*|cancel"
     r"|khalli|5alli|barra|ma nhebch)\b"
@@ -204,17 +205,6 @@ def reply(
 # --- Extraction par le LLM (réponse libre ambiguë) ----------------------------------------------
 
 
-def _json_object(text: str) -> dict[str, Any] | None:
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if not match:
-        return None
-    try:
-        value = json.loads(match.group(0))
-    except ValueError:
-        return None
-    return value if isinstance(value, dict) else None
-
-
 async def extract_choice(
     ctx: AgentContext,
     scenario: Scenario,
@@ -225,7 +215,8 @@ async def extract_choice(
 ) -> Parsed | None:
     """Demande au LLM de **choisir** une valeur parmi `choices` (ou `null`).
 
-    Renvoie `None` si le LLM n'est pas configuré ou en panne (le code repose alors la question).
+    Renvoie `None` si le LLM n'est pas configuré ou en panne (le code le dit, puis repose la
+    question).
     """
     settings = ctx.settings
     if chat_completion_target(settings) is None:
@@ -273,7 +264,7 @@ async def extract_choice(
             model_name=settings.llm_model,
         )
         return None
-    data = _json_object(result.text or "") or {}
+    data = json_object(result.text or "") or {}
     value = data.get("value")
     match = [c for c in choices if c.value == value]
     ctx.record(
@@ -341,7 +332,7 @@ async def _interpret(
         return parsed, "scenario_code"
     extracted = await extract_choice(ctx, scenario, step, question, text, choices)
     if extracted is None:
-        return parsed, "scenario_code"
+        return UNAVAILABLE, "scenario_code"
     return extracted, "scenario_llm"
 
 
@@ -371,7 +362,7 @@ def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Comman
             step_type="tool_call",
             tool_name=f"scenario.{scenario.code}.{step.code}",
             tool_kind="deterministic" if route != "scenario_llm" else "ai",
-            status="succeeded" if parsed.status != "ambiguous" else "refused",
+            status="refused" if parsed.status in ("ambiguous", "unavailable") else "succeeded",
             arguments={"answer_kind": answer.get("kind")},
             result={"status": parsed.status, "value": parsed.value},
             result_summary=f"{step.code} : {parsed.status}",
@@ -379,8 +370,12 @@ def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Comman
         if parsed.status == "cancel":
             text = load_prompt("scenarios/cancelled.txt")
             return _end({"route": route, "reply": reply(text)})
-        if parsed.status == "ambiguous":
-            notice = load_prompt("scenarios/not_understood.txt")
+        if parsed.status in ("ambiguous", "unavailable"):
+            notice = load_prompt(
+                "scenarios/llm_unavailable.txt"
+                if parsed.status == "unavailable"
+                else "scenarios/not_understood.txt"
+            )
             return Command(goto=step.code, update={"route": route, "notice": notice})
         data[step.code] = parsed.value
         data[f"{step.code}_label"] = parsed.label

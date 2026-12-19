@@ -7,6 +7,7 @@ avec `router = APIRouter(prefix="/<chemin>", tags=["<Tag SA-5>"])`, puis l'inclu
 from fastapi import APIRouter
 
 from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
+    agent_config,
     auth,
     candidate_profile,
     catalogue_admission,
@@ -17,8 +18,10 @@ from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
     conversations,
     document_changes,
     documents,
+    equivalences,
     health,
     message_feedback,
+    orientation,
     preregistrations,
     visitor_sessions,
 )
@@ -43,5 +46,8 @@ api_router.include_router(document_changes.router)  # SA-48
 api_router.include_router(documents.router)  # SA-41
 api_router.include_router(candidate_profile.router)  # SA-74
 api_router.include_router(preregistrations.router)  # SA-74
+api_router.include_router(equivalences.router)  # SA-70 à SA-72
 api_router.include_router(message_feedback.router)  # ADR-07 §6 : retours 👍/👎
+api_router.include_router(orientation.router)  # SA-66
+api_router.include_router(agent_config.router)  # SA-67
 api_router.include_router(consents.router)  # consentements (dont model_improvement)

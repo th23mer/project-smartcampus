@@ -12,10 +12,14 @@ outil déclare :
 - une fonction `run(ctx, params)` qui reçoit le **contexte de l'appelant injecté par le code**
   (identité, conversation, date du jour), jamais fourni par le LLM.
 
-`execute_tool(...)` applique dans l'ordre : outil connu ? → classe autorisée sur ce chemin ? →
-droits de l'appelant ? → arguments valides ? → exécution. Il ne lève jamais d'exception métier :
-il renvoie un `ToolOutcome` (succès ou erreur structurée) que la boucle renvoie au LLM et qui est
-journalisé dans `agent_action_log`.
+Chaque outil de lecture déclare sa **source** (`TOOL_SOURCES`). L'admin plateforme peut
+désactiver un outil ou une source (SA-67) : il disparaît de la liste montrée au LLM et
+`execute_tool` le refuse.
+
+`execute_tool(...)` applique dans l'ordre : outil connu ? → activé ? → classe autorisée sur ce
+chemin ? → droits de l'appelant ? → arguments valides ? → exécution. Il ne lève jamais
+d'exception métier : il renvoie un `ToolOutcome` (succès ou erreur structurée) que la boucle
+renvoie au LLM et qui est journalisé dans `agent_action_log`.
 """
 
 from __future__ import annotations
@@ -38,8 +42,9 @@ from app.core.security import CurrentUser, Role
 from app.schemas.catalogue_common import AcademicYear
 from app.schemas.preregistrations import ConsentsIn, PreregistrationCreate
 from app.services import preregistrations as prereg_svc
+from app.services.agent_config import ToolAvailability, load_availability
 from app.services.catalogue.publication import today_tunis
-from app.tools import catalogue_tools, search_catalogue
+from app.tools import catalogue_tools, orientation, search_catalogue
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +75,35 @@ class CallerContext:
         return "candidate" if self.user is not None else "visitor"
 
 
+@dataclass(frozen=True)
+class ToolSource:
+    """Famille de données officielles lue par des outils (activable en bloc, SA-67)."""
+
+    name: str
+    label: str
+    description: str
+
+
+CATALOGUE_SOURCE = "catalogue"
+
+#: Sources prédéfinies. Une source sans outil est « pas encore disponible » (`source_tools` vide) :
+#: la recherche dans les documents officiels arrive avec SA-53.
+TOOL_SOURCES: dict[str, ToolSource] = {
+    s.name: s
+    for s in (
+        ToolSource(
+            CATALOGUE_SOURCE,
+            "Catalogue officiel",
+            "Formations, conditions d'admission, frais et passerelles publiés.",
+        ),
+        ToolSource(
+            "official_documents",
+            "Documents officiels",
+            "Recherche dans les guides et règlements publiés.",
+        ),
+    )
+}
+
 RunFn = Callable[[CallerContext, Any], Awaitable[Any]]
 
 
@@ -86,6 +120,8 @@ class ToolDef:
     run: RunFn
     #: Vrai si l'outil agit au nom d'un candidat connecté (visiteur refusé).
     requires_candidate: bool = False
+    #: Source lue (`TOOL_SOURCES`) ; None pour un outil d'action.
+    source: str | None = None
 
     def openai_spec(self) -> dict[str, Any]:
         """Schéma de l'outil au format « tools » de Chat Completions."""
@@ -135,8 +171,14 @@ def _summary(result: dict[str, Any]) -> str:
     """Résumé court et déterministe (puce « tool_calls » de l'interface, journal)."""
     if result.get("ok") is False:
         return f"Erreur {result.get('code')}"
+    if result.get("published") is False:
+        return "Aucune donnée officielle publiée"
     data = result.get("data", result)
     if isinstance(data, dict):
+        if "recommendations" in data:
+            if data.get("status") == "incomplete":
+                return f"{len(data['missing'])} information(s) à demander"
+            return f"{len(data['recommendations'])} formation(s) recommandée(s)"
         if "results" in data:
             return f"{data.get('total', len(data['results']))} formation(s) trouvée(s)"
         if "options" in data:
@@ -171,6 +213,7 @@ DISPLAY_LABELS = {
     "check_eligibility": "Vérification indicative de l'éligibilité",
     "search_catalogue": "Recherche dans le catalogue des formations",
     "explore_paths_from": "Recherche des passerelles officielles",
+    "recommend_orientation": "Comparaison du profil aux formations officielles",
 }
 
 
@@ -188,6 +231,7 @@ def _catalogue_defs() -> list[ToolDef]:
             kind=spec.get("kind", "deterministic"),
             display_label=DISPLAY_LABELS[spec["name"]],
             run=_catalogue_run(spec["function"]),
+            source=CATALOGUE_SOURCE,
         )
         for spec in catalogue_tools.TOOL_SPECS
     ]
@@ -201,9 +245,38 @@ def _catalogue_defs() -> list[ToolDef]:
                 kind="deterministic",
                 display_label=DISPLAY_LABELS[name],
                 run=_search_run(fn),
+                source=CATALOGUE_SOURCE,
             )
         )
     return defs
+
+
+async def _recommend_orientation(
+    ctx: CallerContext, params: orientation.RecommendOrientationInput
+) -> Any:
+    assert ctx.user is not None
+    data = await orientation.recommend_orientation(
+        ctx.session,
+        params,
+        user=ctx.user,
+        as_of=ctx.today,
+        max_results=ctx.settings.orientation_max_recommendations,
+        max_chars=MAX_RESULT_CHARS,
+    )
+    return {"ok": True, "data": data}
+
+
+ORIENTATION_TOOL = ToolDef(
+    name="recommend_orientation",
+    description=orientation.DESCRIPTION,
+    input_model=orientation.RecommendOrientationInput,
+    access="read",
+    kind="deterministic",
+    display_label=DISPLAY_LABELS["recommend_orientation"],
+    run=_recommend_orientation,
+    requires_candidate=True,
+    source=CATALOGUE_SOURCE,
+)
 
 
 # --- Outils d'écriture (scénarios guidés seulement) ---------------------------------------------
@@ -260,16 +333,30 @@ WRITE_TOOLS = [
 #: Scénario guidé qui porte chaque outil d'écriture (bouton proposé si l'agent tente l'outil).
 WRITE_TOOL_SCENARIO = {"create_preregistration": "preregistration"}
 
-REGISTRY: dict[str, ToolDef] = {t.name: t for t in [*_catalogue_defs(), *WRITE_TOOLS]}
+REGISTRY: dict[str, ToolDef] = {
+    t.name: t for t in [*_catalogue_defs(), ORIENTATION_TOOL, *WRITE_TOOLS]
+}
 
 
 def get_tool(name: str) -> ToolDef | None:
     return REGISTRY.get(name)
 
 
-def llm_tools() -> list[dict[str, Any]]:
-    """Outils montrés au LLM dans la boucle libre : **lecture seulement**."""
-    return [t.openai_spec() for t in REGISTRY.values() if t.access == "read"]
+def source_tools(source: str) -> list[str]:
+    """Outils du registre qui lisent une source (vide : source pas encore disponible)."""
+    return [t.name for t in REGISTRY.values() if t.source == source]
+
+
+def readable_tools(availability: ToolAvailability) -> list[ToolDef]:
+    """Outils de lecture activés."""
+    return [
+        t for t in REGISTRY.values() if t.access == "read" and availability.allows(t.name, t.source)
+    ]
+
+
+def llm_tools(availability: ToolAvailability) -> list[dict[str, Any]]:
+    """Outils montrés au LLM dans la boucle libre : **lecture seulement**, et activés."""
+    return [t.openai_spec() for t in readable_tools(availability)]
 
 
 # --- Exécution ----------------------------------------------------------------------------------
@@ -316,14 +403,15 @@ async def execute_tool(
     `allow_write=True` est réservé aux scénarios guidés (confirmation explicite obtenue).
     """
     tool = REGISTRY.get(name)
-    if tool is None:
-        return _error(
-            name,
-            "refused",
-            "UNKNOWN_TOOL",
-            "Outil inconnu.",
-            {"available_tools": sorted(t.name for t in REGISTRY.values() if t.access == "read")},
+    availability = await load_availability(ctx.session)
+    if tool is None or not availability.allows(tool.name, tool.source):
+        code, message = (
+            ("UNKNOWN_TOOL", "Outil inconnu.")
+            if tool is None
+            else ("TOOL_DISABLED", "Outil désactivé par l'administration.")
         )
+        available = sorted(t.name for t in readable_tools(availability))
+        return _error(name, "refused", code, message, {"available_tools": available})
     if tool.access != "read" and not allow_write:
         return _error(
             name,

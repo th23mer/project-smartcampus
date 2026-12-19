@@ -48,6 +48,12 @@ def create_account() -> dict[str, Any]:
     )
 
 
+def complete_profile() -> dict[str, Any]:
+    return action(
+        "complete_profile", "complete_profile", load_prompt("actions/complete_profile_label.txt")
+    )
+
+
 def cancel() -> dict[str, Any]:
     return action("cancel", "cancel", load_prompt("actions/cancel_label.txt"))
 

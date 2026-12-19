@@ -32,6 +32,7 @@ from app.agents.scenarios.base import (
 from app.agents.state import AgentContext, AgentReply
 from app.agents.tools_registry import execute_tool
 from app.models import AdmissionCondition, CandidateProfile, Programme
+from app.services.agent_config import load_availability
 from app.services.catalogue.publication import official_academic_years, official_filter
 
 CODE = "preregistration"
@@ -47,16 +48,14 @@ async def on_start(ctx: AgentContext, data: dict[str, Any]) -> AgentReply | None
     caller = ctx.caller
     if caller.user is None:
         return reply(load_prompt(_prompt("need_account")), [actions.create_account()])
+    # Outil désactivé par l'admin (SA-67) : on le dit avant de poser la moindre question.
+    if not (await load_availability(caller.session)).allows("create_preregistration", None):
+        return reply(load_prompt(_prompt("disabled")), [actions.contact_human()])
     has_profile = await caller.session.scalar(
         select(CandidateProfile.id).where(CandidateProfile.user_id == caller.user.id)
     )
     if has_profile is None:
-        profile = actions.action(
-            "complete_profile",
-            "complete_profile",
-            load_prompt("actions/complete_profile_label.txt"),
-        )
-        return reply(load_prompt(_prompt("need_profile")), [profile])
+        return reply(load_prompt(_prompt("need_profile")), [actions.complete_profile()])
     return None
 
 

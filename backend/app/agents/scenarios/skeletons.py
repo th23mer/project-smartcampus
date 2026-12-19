@@ -8,7 +8,9 @@ disponible, un conseiller peut vous aider » avec le bouton `contact_human`.
 
 - `appointment` : SA-75 / SA-76 (Yosr) — créneaux et réservation (outils déterministes) ;
 - `interview_mcq` : SA-78 à SA-80 (Yosr) — QCM ciblé et entretien ;
-- `equivalence` : SA-70 à SA-72 (Mariem) — demande d'équivalence et pièces.
+- `equivalence` : SA-70 à SA-72 (Mariem) — l'API `/equivalence-requests` fait la démarche, mais le
+  chat ne sait ni recevoir un fichier ni faire relire une liste de matières : le scénario reste
+  indisponible tant que ces deux étapes obligatoires n'existent pas dans le chat.
 
 Pour activer un scénario : fournir `choices` (et `parse_text` si besoin) pour chaque étape, une
 fonction `finish` qui appelle le service métier via un outil d'écriture du registre, puis

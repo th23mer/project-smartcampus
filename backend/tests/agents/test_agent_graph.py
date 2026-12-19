@@ -229,6 +229,29 @@ async def test_boucle_outil_valide(world: World, db_session: AsyncSession) -> No
     kinds = [(s.step_type, s.tool_name, s.status) for s in ctx.steps]
     assert ("tool_call", SEARCH, "succeeded") in kinds
     assert sum(1 for k in kinds if k[0] == "llm_call") == 2
+    # Carte source relevée par le code dans le résultat de l'outil.
+    [card] = result.reply["sources"]
+    assert (card["id"], card["kind"], card["source"]["entity_type"]) == (
+        "S1",
+        "catalogue",
+        "programme",
+    )
+    assert result.reply["grounding"] == "grounded"
+    times = [s.occurred_at for s in ctx.steps]
+    assert times == sorted(times) and len(set(times)) == len(times)
+
+
+@pytest.mark.db
+async def test_sources_remises_a_zero_a_chaque_tour(world: World, db_session: AsyncSession) -> None:
+    llm = FakeLLM(
+        tool_msg(SEARCH, {"query": world.programme_code}),
+        text_msg("Réponse."),
+        text_msg("De rien."),
+    )
+    saver, ctx = MemorySaver(), make_ctx(llm, session=db_session)
+    assert (await turn(ctx, "Quelle licence ?", saver, "t")).reply["sources"]
+    second = await turn(ctx, "merci", saver, "t")
+    assert second.reply["sources"] == [] and second.reply["grounding"] == "not_applicable"
 
 
 @pytest.mark.db

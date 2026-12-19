@@ -6,6 +6,7 @@ Aucun LLM configuré : ces chemins doivent fonctionner sans `LLM_BASE_URL` (code
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 from typing import Any
@@ -107,6 +108,46 @@ async def test_texte_libre_sans_llm_503_et_journal(api: httpx.AsyncClient, db_co
         )
     ).all()
     assert steps == [("llm_call", "failed", "LLM_UNAVAILABLE")]
+
+
+async def test_carte_source_enregistree_et_relue(
+    api: httpx.AsyncClient, world: World, monkeypatch
+) -> None:
+    """La carte source arrive dans la réponse, puis dans l'historique relu en base."""
+    messages = [
+        {
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "c1",
+                    "function": {
+                        "name": "search_catalogue",
+                        "arguments": json.dumps({"query": world.programme_code}),
+                    },
+                }
+            ],
+        },
+        {"content": "<think>raisonnement</think>Voici la formation."},
+    ]
+
+    def provider(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": messages.pop(0)}]})
+
+    monkeypatch.setattr(
+        chat, "AsyncClient", lambda: httpx.AsyncClient(transport=httpx.MockTransport(provider))
+    )
+    settings = make_settings(llm_base_url="https://llm.test/v1", llm_model="fake-model")
+    chat.set_chat_responder(chat.GraphResponder(settings))
+    try:
+        _, conv = await visitor_with_messages(api, ())
+        msg = assistant(await send(api, conv, "Quelle formation me conseilles-tu ?"))
+    finally:
+        chat.set_chat_responder(None)
+    assert msg["text"] == "Voici la formation."
+    [card] = msg["citations"]
+    assert card["id"] == "S1" and card["source"]["entity_type"] == "programme"
+    items = (await api.get(f"/conversations/{conv}/messages")).json()["items"]
+    assert items[-1]["citations"] == msg["citations"]
 
 
 @pytest.fixture

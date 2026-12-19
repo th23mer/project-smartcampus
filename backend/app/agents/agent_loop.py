@@ -21,6 +21,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import Command
 
 from app.agents import actions
+from app.agents.citations import collect_citations, final_citations, merge_citations
 from app.agents.conversation_context import build_conversation_context
 from app.agents.llm import chat_with_tools
 from app.agents.prompts import load_prompt, render_prompt
@@ -94,6 +95,7 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
     )
     if not result.tool_calls:
         text = result.text or ""
+        citations = final_citations(state.get("citations") or [])
         return Command(
             goto=END,
             update={
@@ -103,7 +105,8 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
                     "text": text,
                     "suggested_actions": list(state.get("pending_actions") or []),
                     "finish_reason": "length" if result.finish_reason == "length" else "completed",
-                    "grounding": None,
+                    "grounding": "grounded" if citations else "not_applicable",
+                    "sources": citations,
                 },
             },
         )
@@ -148,6 +151,7 @@ async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
     messages = list(state.get("agent_messages") or [])
     errors = state.get("tool_errors", 0)
     pending = list(state.get("pending_actions") or [])
+    citations = list(state.get("citations") or [])
     for call in messages[-1].get("tool_calls") or []:
         name, raw = call["function"]["name"], call["function"].get("arguments")
         outcome = await execute_tool(name, raw, ctx.caller)
@@ -167,6 +171,8 @@ async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
         )
         if outcome.error_code in _CALL_ERRORS:
             errors += 1
+        if outcome.ok:
+            citations = merge_citations(citations, collect_citations(outcome.result))
         button = _follow_up_button(outcome, ctx.caller)
         if button and all(a["id"] != button["id"] for a in pending):
             pending.append(button)
@@ -178,7 +184,12 @@ async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
                 "content": outcome.for_llm(),
             }
         )
-    update = {"agent_messages": messages, "tool_errors": errors, "pending_actions": pending}
+    update = {
+        "agent_messages": messages,
+        "tool_errors": errors,
+        "pending_actions": pending,
+        "citations": citations,
+    }
     if errors > MAX_TOOL_ERRORS:
         return Command(goto="fallback", update=update)
     return Command(goto="agent", update=update)

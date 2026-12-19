@@ -12,6 +12,7 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any, Literal, TypedDict
 
 import httpx
@@ -38,6 +39,8 @@ class AgentReply(TypedDict, total=False):
     suggested_actions: list[dict[str, Any]]
     finish_reason: str
     grounding: str | None
+    #: Cartes sources officielles (`app/agents/citations.py`).
+    sources: list[dict[str, Any]]
 
 
 class AgentState(TypedDict, total=False):
@@ -56,6 +59,8 @@ class AgentState(TypedDict, total=False):
     tool_errors: int
     #: Boutons proposés par le code en plus de la réponse de l'agent (ex. démarrer un scénario).
     pending_actions: list[dict[str, Any]]
+    #: Cartes sources relevées dans les résultats des outils du tour.
+    citations: list[dict[str, Any]]
 
 
 def fresh_turn_state(turn: TurnInput) -> AgentState:
@@ -70,6 +75,7 @@ def fresh_turn_state(turn: TurnInput) -> AgentState:
         "agent_steps": 0,
         "tool_errors": 0,
         "pending_actions": [],
+        "citations": [],
     }
 
 
@@ -92,6 +98,9 @@ class StepRecord:
     prompt_version: str | None = None
     tokens_in: int | None = None
     tokens_out: int | None = None
+    #: Heure réelle de l'étape : toutes les lignes d'un tour sont écrites dans la même transaction,
+    #: le `now()` de PostgreSQL leur donnerait la même heure.
+    occurred_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 @dataclass

@@ -35,7 +35,7 @@ export function SourceCard({ citation }: { citation: Citation }) {
       <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground">
         <span>{KIND_LABEL[citation.kind] ?? "Source officielle"}</span>
         {citation.institution && <span>{citation.institution.toUpperCase()}</span>}
-        {s && <span>version {s.version}</span>}
+        {s?.version != null && <span>version {s.version}</span>}
         {validTo && <span>valable jusqu&apos;au {validTo}</span>}
         {citation.page != null && <span>page {citation.page}</span>}
       </p>

@@ -14,7 +14,8 @@ export interface Transcription {
 export interface CitationSource {
   entity_type: string;
   entity_id?: string;
-  version: number;
+  /** Null : donnée sans version (fiche de formation). */
+  version: number | null;
   published_at?: string;
   valid_from: string | null;
   valid_to: string | null;

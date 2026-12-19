@@ -13,6 +13,19 @@ import httpx
 from app.core.config import Settings
 from app.core.errors import AppError, ErrorCode
 
+#: Raisonnement laissé par certains modèles (Qwen3) en tête de réponse : jamais montré ni analysé.
+#: Couvre aussi un bloc non refermé (réponse coupée) et une balise ouvrante retirée par le serveur.
+_THINKING = re.compile(
+    r"\A\s*(?:<think>.*?(?:</think>|\Z)|(?:(?!<think>).)*?</think>)\s*", re.DOTALL
+)
+
+
+def _clean_content(content: object) -> str | None:
+    """Texte utile de la réponse, sans le raisonnement ; `None` s'il n'en reste rien."""
+    if not isinstance(content, str):
+        return None
+    return _THINKING.sub("", content, count=1).strip() or None
+
 
 def chat_completion_target(settings: Settings) -> tuple[str, str] | None:
     """Renvoie l'URL de génération et le modèle si la configuration est utilisable."""
@@ -59,9 +72,10 @@ async def generate_reply(
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
         raise AppError(ErrorCode.LLM_UNAVAILABLE) from None
 
-    if not isinstance(content, str) or not content.strip():
+    text = _clean_content(content)
+    if text is None:
         raise AppError(ErrorCode.LLM_UNAVAILABLE)
-    return content
+    return text
 
 
 @dataclass(frozen=True)
@@ -176,7 +190,7 @@ async def chat_with_tools(
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise AppError(ErrorCode.LLM_UNAVAILABLE) from None
 
-    text = content if isinstance(content, str) and content.strip() else None
+    text = _clean_content(content)
     if text is None and not tool_calls:
         raise AppError(ErrorCode.LLM_UNAVAILABLE)
     return LLMResult(

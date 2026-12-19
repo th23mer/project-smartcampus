@@ -16,6 +16,7 @@ Règle : **le code d'abord, le LLM quand il le faut**. Schéma : `docs/agent-gra
 | `scenarios/base.py` | Déclaration commune (`Scenario`, `Step`, `Choice`), analyseurs déterministes, extraction LLM, construction du sous-graphe. |
 | `scenarios/preregistration.py` | Scénario complet (SA-74). |
 | `scenarios/skeletons.py` | `appointment`, `interview_mcq`, `equivalence` déclarés, `available=False`. |
+| `citations.py` | Cartes sources (F1) : relevées par le code dans les résultats des outils, numérotées S1…S8. |
 | `llm.py` | Client Chat Completions : `generate_reply` (historique) et `chat_with_tools` (outils, jetons, latence). |
 | `state.py` | `AgentState` (persisté par le checkpointer) et `AgentContext` (contexte du tour, non persisté). |
 | `prompts.py`, `actions.py` | Lecture des textes versionnés (`backend/prompts/`) ; fabrique des boutons. |

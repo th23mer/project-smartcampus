@@ -222,6 +222,9 @@ async def test_tool_loop_answers_with_sources_and_logs_every_step() -> None:
     ]
     assert all(r.actor_type == "candidate" and r.actor_user_id == CANDIDATE_USER.id for r in logs)
     assert logs[1].arguments == {"academic_year": "2026-2027"}
+    times = [r.occurred_at for r in logs]
+    assert all(t is not None and t.tzinfo is not None for t in times)
+    assert times == sorted(times)  # ordre réel des étapes
     assert logs[1].tool_kind == "deterministic"
     assert logs[0].tokens_in == 300 and logs[0].prompt_version == agent_prompt().version
 

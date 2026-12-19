@@ -116,13 +116,13 @@ async def test_fees_question_is_answered_from_the_tool(api, db_session, world: W
         await db_session.scalars(
             select(AgentActionLog)
             .where(AgentActionLog.conversation_id == uuid.UUID(conv))
-            .order_by(AgentActionLog.occurred_at, AgentActionLog.step_type)
+            .order_by(AgentActionLog.occurred_at)
         )
     ).all()
-    assert sorted((log.step_type, log.tool_name, log.status) for log in logs) == [
-        ("llm_call", None, "succeeded"),
+    assert [(log.step_type, log.tool_name, log.status) for log in logs] == [
         ("llm_call", None, "succeeded"),
         ("tool_call", "get_fees", "succeeded"),
+        ("llm_call", None, "succeeded"),
     ]
     assert all(log.actor_type == "visitor" and log.visitor_session_id for log in logs)
     assert all(log.message_id is not None for log in logs)

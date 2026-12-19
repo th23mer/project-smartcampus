@@ -36,6 +36,7 @@ import operator
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Annotated, Any, Protocol, TypedDict
 
@@ -264,7 +265,9 @@ class _Journal:
         )
 
     def _add(self, **fields: Any) -> None:
-        row = AgentActionLog(**self._base(), **fields)
+        # Heure réelle de l'étape : toutes les lignes d'un tour partagent la même transaction,
+        # donc le `now()` par défaut de PostgreSQL leur donnerait la même heure.
+        row = AgentActionLog(**self._base(), occurred_at=datetime.now(UTC), **fields)
         self.session.add(row)
         self.rows.append(row)
 

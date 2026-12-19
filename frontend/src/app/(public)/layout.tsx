@@ -22,7 +22,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-10">{children}</main>
       <footer className="border-t py-4 text-center text-xs text-muted-foreground">
-        Projet pédagogique IIT Sfax 2026-2027 · données fictives · les décisions officielles sont prises par un humain.
+        Catalogue issu des sites officiels de l&apos;IIT et de l&apos;ISB, projet pédagogique, décisions officielles prises par un humain.
       </footer>
     </div>
   );

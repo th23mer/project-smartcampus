@@ -2,7 +2,7 @@
 
 Déroulé :
 
-1. le code vérifie les informations nécessaires (diplôme, niveau, domaine, objectif, année). S'il
+1. le code vérifie les informations nécessaires (diplômes, niveau, domaine, objectif, année). S'il
    en manque, il renvoie les questions à poser (`prompts/orientation/questions/`) et **aucune
    recommandation** ;
 2. les formations du domaine sont cherchées dans le catalogue publié (`search_catalogue`) ;
@@ -28,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.prompts import load_prompt, render_prompt
 from app.core.security import CurrentUser
 from app.models import (
-    AcademicRecord,
     AdmissionCondition,
     CandidateProfile,
     FeeSchedule,
@@ -73,6 +72,7 @@ class Situation:
 
     profile: CandidateProfile
     higher_education_years: int
+    #: Diplôme du supérieur, « none » si le candidat n'en a aucun, None si inconnu.
     diploma: str | None
     has_higher_education: bool
 
@@ -92,39 +92,19 @@ class Situation:
         )
 
     def for_condition(self, condition: AdmissionConditionOfficial) -> BacProfile:
-        """Profil à comparer. Après des études supérieures sans diplôme établi, une exigence
-        au-dessus du bac reste « inconnue » : le bac seul ne prouve pas son absence."""
+        """Profil du dossier, pour la catégorie et l'année d'entrée de la condition."""
         profile = bac_profile(self.profile, condition.entry_level)
-        update: dict[str, object] = {
-            "applicant_category": condition.applicant_category,
-            "highest_diploma": self.diploma,
-        }
-        if (
-            self.has_higher_education
-            and self.diploma is None
-            and condition.required_diploma != "baccalaureate"
-        ):
-            update["bac_section"] = None
-        return profile.model_copy(update=update)
-
-
-def _diploma_of(records: Sequence[AcademicRecord]) -> str | None:
-    """Diplôme du supérieur reconnu par son intitulé enregistré ; None s'il est ambigu."""
-    labels = [fold(r.diploma_label or "") for r in records if r.record_type == "other_diploma"]
-    if any(label.startswith("licence") for label in labels):
-        return "licence"
-    if any(label.startswith(("cycle preparatoire", "prepa")) for label in labels):
-        return "preparatory_cycle"
-    return None
+        return profile.model_copy(update={"applicant_category": condition.applicant_category})
 
 
 def read_situation(profile: CandidateProfile) -> Situation:
     records = list(profile.academic_records)
     years = {r.year for r in records if r.record_type == "university_year"}
+    diploma = profiles.higher_diploma(profile)
     return Situation(
         profile=profile,
         higher_education_years=len(years),
-        diploma=_diploma_of(records),
+        diploma=diploma.diploma if diploma else None,
         has_higher_education=any(r.record_type != "bac" for r in records),
     )
 
@@ -152,8 +132,11 @@ def _missing_from_profile(profile: CandidateProfile | None) -> list[MissingInfor
         missing.append(_question("diploma", "profile"))
     elif bac.bac_average is None:
         missing.append(_question("bac_average", "profile"))
-    if profile.candidate_type == "transfer" and not read_situation(profile).has_higher_education:
+    situation = read_situation(profile)
+    if profile.candidate_type == "transfer" and not situation.has_higher_education:
         missing.append(_question("education_level", "profile"))
+    if situation.has_higher_education and situation.diploma is None:
+        missing.append(_question("higher_diploma", "profile"))
     return missing
 
 
@@ -306,7 +289,16 @@ async def _fees(
     )
 
 
-def _reasons(keywords: Sequence[str], comparison: Comparison, fees: OrientationFees) -> list[str]:
+def _hidden_fees() -> OrientationFees:
+    """Outil des tarifs coupé par l'admin : aucun tarif n'est lu, et c'est dit."""
+    return OrientationFees(
+        published=False, notice=load_prompt("catalogue/fees_disabled.txt"), schedules=[]
+    )
+
+
+def _reasons(
+    keywords: Sequence[str], comparison: Comparison, fees: OrientationFees, with_fees: bool
+) -> list[str]:
     level = comparison.condition.entry_level
     entry = "1re année" if level == 1 else f"{level}e année"
     criteria = comparison.verdict.criteria
@@ -315,12 +307,13 @@ def _reasons(keywords: Sequence[str], comparison: Comparison, fees: OrientationF
     reasons = [
         f"Domaine : la formation correspond à {', '.join(keywords)}.",
         f"Niveau : dossier comparé à la condition publiée pour une entrée en {entry}.",
+        f"Condition officielle publiée : « {comparison.condition.label} »",
     ]
     if met:
         reasons.append(f"Critères publiés satisfaits : {', '.join(met)}.")
     if unknown:
         reasons.append(f"Critères à vérifier : {', '.join(unknown)}.")
-    if not fees.published:
+    if with_fees and not fees.published:
         reasons.append("Tarif officiel non publié pour cette année.")
     return reasons
 
@@ -342,6 +335,7 @@ async def _assess_programme(
     keywords: list[str],
     academic_year: str,
     as_of: date,
+    with_fees: bool,
 ) -> tuple[list[ProgrammeAssessment], list[SetAsideProgramme]]:
     detail = await get_programme_detail(session, hit.programme_id, as_of)
     own = await official_speciality_codes(
@@ -380,8 +374,17 @@ async def _assess_programme(
             )
             continue
         condition = comparison.condition
-        fees = await _fees(
-            session, hit.programme_id, speciality_id, academic_year, condition.entry_level, as_of
+        fees = (
+            await _fees(
+                session,
+                hit.programme_id,
+                speciality_id,
+                academic_year,
+                condition.entry_level,
+                as_of,
+            )
+            if with_fees
+            else _hidden_fees()
         )
         kept.append(
             ProgrammeAssessment(
@@ -392,7 +395,7 @@ async def _assess_programme(
                 entry_level=condition.entry_level,
                 applicant_category=condition.applicant_category,
                 compatibility_level=COMPATIBILITY[verdict.status],  # type: ignore[arg-type]
-                reasons=_reasons(keywords, comparison, fees),
+                reasons=_reasons(keywords, comparison, fees, with_fees),
                 criteria=_criteria(hit, keywords, comparison, published.prerequisites),
                 missing_information=comparison.missing_information,
                 next_steps=verdict.next_steps,
@@ -462,11 +465,13 @@ async def recommend(
     max_results: int,
     domain_keywords: Sequence[str] = (),
     goal: str | None = None,
+    with_fees: bool = True,
 ) -> OrientationResult:
     """Formations recommandées pour le candidat connecté, ou questions à lui poser.
 
     `domain_keywords` et `goal` viennent de la conversation (outil de l'agent) et l'emportent sur
     le profil ; l'API ne les fournit pas et utilise les intérêts et l'objectif déclarés.
+    `with_fees=False` (outil `get_fees` coupé) : même comparaison, sans lire aucun tarif.
     """
     profiles.ensure_candidate(user)
     profile = await profiles.load(session, user.id)
@@ -520,7 +525,7 @@ async def recommend(
     kept: list[ProgrammeAssessment] = []
     for hit, matched in hits:
         good, aside = await _assess_programme(
-            session, situation, hit, matched, academic_year, as_of
+            session, situation, hit, matched, academic_year, as_of, with_fees
         )
         kept += good
         result.set_aside += aside
@@ -533,8 +538,9 @@ async def recommend(
 
 def _situation_out(situation: Situation) -> AcademicSituation:
     bac = bac_profile(situation.profile, 1)
-    diploma = situation.diploma
-    if diploma is None and bac.bac_section and not situation.has_higher_education:
+    diploma = None if situation.diploma == "none" else situation.diploma
+    no_higher_diploma = situation.diploma == "none" or not situation.has_higher_education
+    if diploma is None and bac.bac_section and no_higher_diploma:
         diploma = "baccalaureate"
     return AcademicSituation(
         bac_section=bac.bac_section,

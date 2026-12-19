@@ -36,6 +36,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.tool_results import fit_result, to_json
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.security import CurrentUser, Role
@@ -51,7 +52,8 @@ logger = logging.getLogger(__name__)
 ToolAccess = Literal["read", "write", "official"]
 ToolKind = Literal["deterministic", "retrieval", "ai"]
 
-#: Taille maximale du résultat (JSON) renvoyé au LLM : au-delà, il est tronqué.
+#: Taille maximale du résultat (JSON) renvoyé au LLM : au-delà, des éléments entiers en
+#: sont retirés (`tool_results.fit_result`).
 MAX_RESULT_CHARS = 6000
 
 
@@ -122,6 +124,8 @@ class ToolDef:
     requires_candidate: bool = False
     #: Source lue (`TOOL_SOURCES`) ; None pour un outil d'action.
     source: str | None = None
+    #: Outils dont il réutilise les données : l'un d'eux coupé, il l'est aussi.
+    depends_on: tuple[str, ...] = ()
 
     def openai_spec(self) -> dict[str, Any]:
         """Schéma de l'outil au format « tools » de Chat Completions."""
@@ -153,12 +157,13 @@ class ToolOutcome:
     def ok(self) -> bool:
         return self.status == "succeeded"
 
+    def shown_result(self) -> dict[str, Any]:
+        """Résultat tel que le LLM le reçoit (les cartes sources ne citent que lui)."""
+        return fit_result(self.result, MAX_RESULT_CHARS)
+
     def for_llm(self) -> str:
         """Texte (JSON) du résultat pour le message `tool` renvoyé au LLM."""
-        text = json.dumps(self.result, ensure_ascii=False, default=str)
-        if len(text) > MAX_RESULT_CHARS:
-            text = text[:MAX_RESULT_CHARS] + "…(tronqué)"
-        return text
+        return to_json(self.shown_result())
 
 
 def _dump(value: Any) -> dict[str, Any]:
@@ -171,9 +176,11 @@ def _summary(result: dict[str, Any]) -> str:
     """Résumé court et déterministe (puce « tool_calls » de l'interface, journal)."""
     if result.get("ok") is False:
         return f"Erreur {result.get('code')}"
+    data = result.get("data", result)
+    if isinstance(data, dict) and data.get("status") == "no_official_condition":
+        return "Aucune condition officielle publiée"
     if result.get("published") is False:
         return "Aucune donnée officielle publiée"
-    data = result.get("data", result)
     if isinstance(data, dict):
         if "recommendations" in data:
             if data.get("status") == "incomplete":
@@ -255,6 +262,7 @@ async def _recommend_orientation(
     ctx: CallerContext, params: orientation.RecommendOrientationInput
 ) -> Any:
     assert ctx.user is not None
+    availability = await load_availability(ctx.session)
     data = await orientation.recommend_orientation(
         ctx.session,
         params,
@@ -262,6 +270,7 @@ async def _recommend_orientation(
         as_of=ctx.today,
         max_results=ctx.settings.orientation_max_recommendations,
         max_chars=MAX_RESULT_CHARS,
+        with_fees=is_available(REGISTRY["get_fees"], availability),
     )
     return {"ok": True, "data": data}
 
@@ -276,6 +285,8 @@ ORIENTATION_TOOL = ToolDef(
     run=_recommend_orientation,
     requires_candidate=True,
     source=CATALOGUE_SOURCE,
+    # `get_fees` coupé : l'orientation reste possible, sans tarif (`with_fees`).
+    depends_on=("search_catalogue", "get_admission_conditions", "check_eligibility"),
 )
 
 
@@ -347,11 +358,16 @@ def source_tools(source: str) -> list[str]:
     return [t.name for t in REGISTRY.values() if t.source == source]
 
 
+def is_available(tool: ToolDef, availability: ToolAvailability) -> bool:
+    """Outil et source activés, ainsi que les outils dont il dépend."""
+    return availability.allows(tool.name, tool.source) and all(
+        is_available(REGISTRY[name], availability) for name in tool.depends_on
+    )
+
+
 def readable_tools(availability: ToolAvailability) -> list[ToolDef]:
-    """Outils de lecture activés."""
-    return [
-        t for t in REGISTRY.values() if t.access == "read" and availability.allows(t.name, t.source)
-    ]
+    """Outils de lecture utilisables."""
+    return [t for t in REGISTRY.values() if t.access == "read" and is_available(t, availability)]
 
 
 def llm_tools(availability: ToolAvailability) -> list[dict[str, Any]]:
@@ -404,7 +420,7 @@ async def execute_tool(
     """
     tool = REGISTRY.get(name)
     availability = await load_availability(ctx.session)
-    if tool is None or not availability.allows(tool.name, tool.source):
+    if tool is None or not is_available(tool, availability):
         code, message = (
             ("UNKNOWN_TOOL", "Outil inconnu.")
             if tool is None

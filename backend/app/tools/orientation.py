@@ -97,7 +97,8 @@ def _recommendation(item: ProgrammeAssessment) -> dict[str, Any]:
 
 def compact(result: OrientationResult, max_chars: int) -> dict[str, Any]:
     """Version pour le LLM. Trop longue, elle perd des formations **entières** (les dernières) et le
-    dit dans `not_shown_count` : jamais de critère ou de montant coupé au milieu."""
+    dit dans `not_shown_count` ; la dernière garde tout sauf ses débouchés. Jamais de critère ou
+    de montant coupé au milieu."""
     data: dict[str, Any] = {
         "status": result.status,
         "academic_year": result.academic_year,
@@ -121,6 +122,8 @@ def compact(result: OrientationResult, max_chars: int) -> dict[str, Any]:
     while too_long() and len(data["recommendations"]) > 1:
         data["recommendations"].pop()
         data["not_shown_count"] += 1
+    if too_long() and data["recommendations"]:
+        data["recommendations"][0] |= {"career_outcomes": None, "career_outcomes_not_shown": True}
     return data
 
 
@@ -132,6 +135,7 @@ async def recommend_orientation(
     as_of: date,
     max_results: int,
     max_chars: int,
+    with_fees: bool = True,
 ) -> dict[str, Any]:
     result = await svc.recommend(
         session,
@@ -141,5 +145,6 @@ async def recommend_orientation(
         max_results=max_results,
         domain_keywords=params.domain_keywords,
         goal=params.goal,
+        with_fees=with_fees,
     )
     return compact(result, max_chars)

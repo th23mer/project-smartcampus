@@ -269,7 +269,11 @@ async def test_outils_de_l_agent_sur_les_donnees_officielles(imported: dict) -> 
                             "programme_code": "PREPA",
                             "academic_year": "2026-2027",
                             "as_of": DAY,
-                            "profile": {"bac_section": section},
+                            "profile": {
+                                "applicant_category": "new_bachelor",
+                                "entry_level": 1,
+                                "bac_section": section,
+                            },
                         }
                     ),
                 )

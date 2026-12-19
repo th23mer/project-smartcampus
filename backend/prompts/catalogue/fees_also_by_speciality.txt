@@ -1,0 +1,1 @@
+Ces tarifs valent pour la formation en général ; certaines spécialités ont leur propre grille ({codes}). Demander la spécialité ; si elle figure dans cette liste, rappeler l'outil avec speciality_code.

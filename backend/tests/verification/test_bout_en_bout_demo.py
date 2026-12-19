@@ -26,9 +26,9 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AcademicRecord, AcademicRecordSubject, CandidateProfile, Programme, enums
-from app.schemas.admission import BacProfile
 from app.tools.catalogue_tools import (
     CheckEligibilityInput,
+    EligibilityProfile,
     GetFeesInput,
     check_eligibility,
     get_fees,
@@ -185,7 +185,7 @@ async def test_grille_2027_2028_de_la_redaction_a_l_agent(seeded, api, db_sessio
 # --- 3 : check_eligibility sur les 3 candidats fictifs --------------------------------------
 
 
-async def bac_profile(session: AsyncSession, user_id: str, **overrides: Any) -> BacProfile:
+async def bac_profile(session: AsyncSession, user_id: str, **overrides: Any) -> EligibilityProfile:
     """Profil scolaire du candidat lu en base (relevé de bac du seed)."""
     record = await session.scalar(
         select(AcademicRecord)
@@ -199,11 +199,11 @@ async def bac_profile(session: AsyncSession, user_id: str, **overrides: Any) -> 
         )
     )
     grades = {k: g for k, g in subjects if k in enums.BAC_SUBJECT_KEY and g is not None}
-    return BacProfile(
+    return EligibilityProfile(
         bac_section=record.bac_section,
         bac_average=record.overall_average,
         subject_grades=grades,
-        **overrides,
+        **{"applicant_category": "new_bachelor", "entry_level": 1, **overrides},
     )
 
 

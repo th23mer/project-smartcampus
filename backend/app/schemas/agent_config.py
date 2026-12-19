@@ -48,7 +48,10 @@ class AgentToolOut(AgentConfigItem):
     kind: Literal["deterministic", "retrieval", "ai"]
     source: str | None = Field(description="Source lue ; null pour un outil d'action.")
     is_effective: bool = Field(
-        description="Vrai si l'agent peut l'utiliser : outil actif **et** source active."
+        description=(
+            "Vrai si l'agent peut l'utiliser : outil actif, source active **et** outils dont il "
+            "dépend utilisables."
+        )
     )
 
 

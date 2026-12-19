@@ -10,7 +10,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.tools_registry import REGISTRY, TOOL_SOURCES, source_tools
+from app.agents.tools_registry import REGISTRY, TOOL_SOURCES, is_available, source_tools
 from app.core.errors import AppError, ErrorCode
 from app.core.security import CurrentUser
 from app.models import AgentToolConfig
@@ -50,7 +50,7 @@ async def overview(session: AsyncSession) -> AgentConfigOut:
         )
         for s in TOOL_SOURCES.values()
     ]
-    enabled_sources = {s.name for s in sources if s.is_enabled}
+    availability = svc.availability_of(key for key, row in rows.items() if not row.is_enabled)
     tools = []
     for tool in REGISTRY.values():
         state = _state(rows, "tool", tool.name)
@@ -62,8 +62,7 @@ async def overview(session: AsyncSession) -> AgentConfigOut:
                 access=tool.access,
                 kind=tool.kind,
                 source=tool.source,
-                is_effective=state["is_enabled"]
-                and (tool.source is None or tool.source in enabled_sources),
+                is_effective=is_available(tool, availability),
             )
         )
     return AgentConfigOut(sources=sources, tools=tools)

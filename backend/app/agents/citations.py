@@ -22,6 +22,9 @@ SOURCE_TITLES = {
     "institution": "Établissement",
     "document_version": "Document officiel",
 }
+STUDENT_CATEGORIES = {"tunisian": "étudiants tunisiens", "foreign": "étudiants étrangers"}
+#: Données héritées de l'élément qui contient la source (recommandation, réponse de l'outil).
+_INHERITED = ("programme", "academic_year")
 #: Fiches générales : citées après les données précises (frais, conditions, passerelles).
 _GENERAL = frozenset({"programme", "speciality", "subject", "institution"})
 #: Une recherche peut rendre 25 formations : au-delà, les cartes noient la réponse.
@@ -33,12 +36,27 @@ def _text(value: Any) -> str | None:
     return value.strip() if isinstance(value, str) and value.strip() else None
 
 
-def _citation(source: Mapping[str, Any], owner: Mapping[str, Any]) -> dict[str, Any]:
+def _precision(entity_type: str, owner: Mapping[str, Any], known: Mapping[str, str]) -> list[str]:
+    """Ce qui distingue une carte d'une autre du même type, lu dans le résultat de l'outil."""
+    if entity_type == "programme":
+        parts = [_text(owner.get("name")) or _text(owner.get("programme"))]
+    elif entity_type == "fee_schedule":
+        category = STUDENT_CATEGORIES.get(str(owner.get("student_category")))
+        parts = [known.get("programme"), known.get("academic_year"), category]
+    elif entity_type == "admission_condition":
+        parts = [known.get("academic_year")]
+    else:
+        parts = []
+    return [p for p in parts if p]
+
+
+def _citation(
+    source: Mapping[str, Any], owner: Mapping[str, Any], known: Mapping[str, str]
+) -> dict[str, Any]:
     entity_type = str(source.get("entity_type") or "")
     title = SOURCE_TITLES.get(entity_type, "Source officielle")
-    name = _text(owner.get("name")) or _text(owner.get("programme"))
-    if entity_type == "programme" and name:
-        title = f"{title} : {name}"
+    if precision := _precision(entity_type, owner, known):
+        title = f"{title} : {', '.join(precision)}"
     excerpt = _text(owner.get("label"))
     return {
         "kind": "document" if entity_type == "document_version" else "catalogue",
@@ -58,20 +76,21 @@ def collect_citations(result: Any) -> list[dict[str, Any]]:
     """Cartes des clés `source` et `sources` d'un résultat d'outil, sans doublon, dans l'ordre."""
     found: dict[tuple[Any, Any], dict[str, Any]] = {}
 
-    def walk(node: Any) -> None:
+    def walk(node: Any, known: Mapping[str, str]) -> None:
         if isinstance(node, Mapping):
+            known = {**known, **{k: v for k in _INHERITED if (v := _text(node.get(k)))}}
             many = node.get("sources")
             for source in [node.get("source"), *(many if isinstance(many, list) else [])]:
                 if isinstance(source, Mapping) and source.get("entity_id"):
-                    citation = _citation(source, node)
+                    citation = _citation(source, node, known)
                     found.setdefault(_key(citation), citation)
             for child in node.values():
-                walk(child)
+                walk(child, known)
         elif isinstance(node, list):
             for child in node:
-                walk(child)
+                walk(child, known)
 
-    walk(result)
+    walk(result, {})
     return list(found.values())
 
 

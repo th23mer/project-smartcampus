@@ -26,7 +26,23 @@ from app.schemas.candidate_profile import (
     AcademicRecordOut,
     CandidateProfileIn,
     CandidateProfileOut,
+    HigherDiploma,
 )
+from app.services.catalogue.programmes import fold
+
+#: Intitulé enregistré devant le libellé du candidat : il porte le type du diplôme (pas de colonne
+#: dédiée). Du plus élevé au moins élevé.
+HIGHER_DIPLOMA_LABELS = {
+    "licence": "Licence",
+    "preparatory_cycle": "Cycle préparatoire",
+    "other_higher_education": "Autre diplôme du supérieur",
+}
+#: Débuts reconnus, y compris sur un relevé vérifié ou extrait d'un document.
+_DIPLOMA_PREFIXES = {
+    "licence": ("licence",),
+    "preparatory_cycle": ("cycle preparatoire", "prepa"),
+    "other_higher_education": ("autre diplome du superieur",),
+}
 
 
 def _dec(value: Decimal | None) -> str | None:
@@ -54,6 +70,28 @@ async def load(
     if lock:
         stmt = stmt.with_for_update(of=CandidateProfile)
     return await session.scalar(stmt)
+
+
+def higher_diploma(profile: CandidateProfile) -> HigherDiploma | None:
+    """Diplôme du supérieur le plus élevé du dossier ; `none` si le candidat a répondu « aucun » ;
+    None s'il n'est pas renseigné ou si son intitulé n'est pas reconnu."""
+    records = sorted(
+        (r for r in profile.academic_records if r.record_type == "other_diploma"),
+        key=lambda r: (r.source == "declared", -r.year),
+    )
+    for kind, prefixes in _DIPLOMA_PREFIXES.items():
+        for record in records:
+            label = record.diploma_label or ""
+            if fold(label).startswith(prefixes):
+                return HigherDiploma(
+                    diploma=kind,  # type: ignore[arg-type]
+                    label=label.removeprefix(f"{HIGHER_DIPLOMA_LABELS[kind]} : "),
+                    year=record.year,
+                )
+    # Champ renseigné sans relevé = « aucun » (un relevé exigerait une année).
+    if not records and "higher_diploma" in (profile.field_sources or {}):
+        return HigherDiploma(diploma="none")
+    return None
 
 
 def profile_out(profile: CandidateProfile) -> CandidateProfileOut:
@@ -88,6 +126,7 @@ def profile_out(profile: CandidateProfile) -> CandidateProfileOut:
             )
             for r in records
         ],
+        higher_diploma=higher_diploma(profile),
         updated_at=profile.updated_at,
     )
 
@@ -123,7 +162,14 @@ async def replace_mine(
     source = "declared"
     profile.field_sources = {
         name: source
-        for name in ("candidate_type", "birth_date", "city", "goals", "interests")
+        for name in (
+            "candidate_type",
+            "birth_date",
+            "city",
+            "goals",
+            "interests",
+            "higher_diploma",
+        )
         if getattr(data, name) not in (None, [])
     }
     if confirmed:
@@ -166,6 +212,17 @@ async def replace_mine(
                 institution_name=uy.institution_name,
                 diploma_label=uy.diploma_label,
                 overall_average=uy.average,
+                source=source,
+            )
+        )
+    diploma = data.higher_diploma
+    if diploma is not None and diploma.diploma != "none":
+        session.add(
+            AcademicRecord(
+                candidate_profile_id=profile.id,
+                record_type="other_diploma",
+                year=diploma.year,
+                diploma_label=f"{HIGHER_DIPLOMA_LABELS[diploma.diploma]} : {diploma.label}",
                 source=source,
             )
         )

@@ -1,0 +1,1 @@
+Ces conditions valent pour la formation en général ; certaines spécialités ont leurs propres conditions ({codes}). Demander la spécialité ; si elle figure dans cette liste, rappeler l'outil avec speciality_code.

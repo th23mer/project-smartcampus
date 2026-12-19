@@ -45,6 +45,35 @@ async def test_search_catalogue_par_specialite_et_source(db_session: AsyncSessio
     assert limited.total == 2 and len(limited.results) == 1 and limited.truncated
 
 
+async def test_mot_court_seulement_en_mot_entier(db_session: AsyncSession, world: World):
+    """« IA » ne trouve plus « étudiants » ; les mots-outils ne filtrent pas."""
+    w = world
+    scope = f"T{w.tag}"
+    await add_programme(w, f"ETU-{w.tag}", "Formation des étudiants (fictive)")
+    target = await add_programme(
+        w, f"DATA-{w.tag}", "Science des données", description_fr="Données, IA et statistique."
+    )
+    arabic = await add_programme(w, f"AR-{w.tag}", "Cursus arabe", name_ar="علوم البحر")
+
+    async def found(query: str) -> list[uuid.UUID]:
+        out = await search_catalogue(
+            db_session, SearchCatalogueInput(query=query, institution=scope)
+        )
+        return [r.programme_id for r in out.results]
+
+    assert await found("IA") == [target.id]
+    assert await found("l") == [] and await found("بحر") == []
+    assert await found("علوم") == [arabic.id]
+    assert await found("licence en informatique") == [w.programme]
+    hit = (
+        await search_catalogue(db_session, SearchCatalogueInput(query="GL", institution=scope))
+    ).results
+    assert [s.code for s in hit[0].matched_specialities] == ["GL"]
+    # « ici » est dans « logiciel » : la spécialité GL ne correspond pas.
+    by_name = SearchCatalogueInput(speciality="ici", institution=scope)
+    assert (await search_catalogue(db_session, by_name)).total == 0
+
+
 async def test_search_catalogue_erreurs_structurees(db_session: AsyncSession, world: World):
     with pytest.raises(AppError) as info:
         await search_catalogue(db_session, SearchCatalogueInput(level="doctorat"))

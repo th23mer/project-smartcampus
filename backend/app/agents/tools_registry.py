@@ -36,6 +36,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.arguments import normalize_arguments, resolve_programme_code
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.security import CurrentUser, Role
@@ -426,6 +427,8 @@ async def execute_tool(
         arguments = _parse_arguments(raw_arguments)
     except ValueError as exc:
         return _error(name, "failed", "INVALID_ARGUMENTS", f"JSON illisible : {exc}")
+    # SA-62 : corrige l'écriture des valeurs (casse, accents, préfixe IIT-/ISB-) avant validation.
+    arguments = await resolve_programme_code(ctx.session, normalize_arguments(arguments))
     try:
         params = tool.input_model.model_validate(arguments)
     except ValidationError as exc:

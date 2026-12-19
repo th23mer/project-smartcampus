@@ -2,6 +2,8 @@
 
 À lire avant toute modification, par l'agent comme par la personne qui l'utilise.
 
+**Lire ensuite [`context/`](context/README.md)** : projet, architecture, décisions et avancement.
+
 ## Git : avant de toucher au code
 
 1. **Récupérer le code d'abord** : `git switch main && git pull --ff-only`. Si ça échoue, s'arrêter et demander ; ne rien forcer.
@@ -23,6 +25,7 @@
 7. Français pour les commentaires et les documents ; identifiants en anglais `snake_case`. Prompts dans `backend/prompts/`, jamais dans le code.
 8. Aucun secret ni donnée personnelle réelle dans le dépôt, qui est public.
 9. Ne pas coder la tâche d'un autre membre sans son accord.
+10. Le sélecteur de rôle et les en-têtes `X-Dev-*` sont provisoires : ne rien construire dessus, les retirer dès que la connexion couvre tous les rôles (`context/02-architecture.md`).
 
 ## Vérifier son travail
 

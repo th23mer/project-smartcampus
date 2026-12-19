@@ -3,6 +3,8 @@
 E3 (SA-26) enregistre le message de l'utilisateur, compte le quota et prépare la mémoire de
 travail ; **E4** (SA-36, SA-37) produit la réponse avec le LLM selon les réglages de
 l'application. `set_chat_responder(...)` permet de substituer un autre `ChatResponder`.
+Avec `AGENT_ENABLED=true`, c'est l'agent avec outils (SA-62, `app.agents.orchestrator`) qui
+répond ; sinon le simple dialogue (`LLMResponder`).
 
 Tant qu'aucun LLM n'est branché, `UnavailableResponder` applique le **secours déterministe**
 de SA-5 §3.5 (D-E) : `503 LLM_UNAVAILABLE`, le message de l'utilisateur est conservé, et
@@ -98,7 +100,8 @@ def fallback_actions(caller: ChatCaller) -> list[dict[str, Any]]:
     ]
 
 
-def _unavailable_error(caller: ChatCaller, user_message: Message) -> AppError:
+def unavailable_error(caller: ChatCaller, user_message: Message) -> AppError:
+    """503 `LLM_UNAVAILABLE` avec le secours déterministe (aussi utilisé par l'agent, SA-62)."""
     retry_after_s = 30
     return AppError(
         ErrorCode.LLM_UNAVAILABLE,
@@ -126,7 +129,7 @@ class UnavailableResponder:
         user_message: Message,
         context: list[dict[str, str]],
     ) -> AssistantReply:
-        raise _unavailable_error(caller, user_message)
+        raise unavailable_error(caller, user_message)
 
 
 class LLMResponder:
@@ -154,7 +157,7 @@ class LLMResponder:
                 text = await generate_reply(self.settings, turns, client)
         except AppError as exc:
             if exc.code == ErrorCode.LLM_UNAVAILABLE:
-                raise _unavailable_error(caller, user_message) from None
+                raise unavailable_error(caller, user_message) from None
             raise
         return AssistantReply(text=text, model_name=self.settings.llm_model)
 
@@ -172,6 +175,11 @@ def get_chat_responder(settings: Settings | None = None) -> ChatResponder:
     if _responder is not None:
         return _responder
     settings = settings if settings is not None else get_settings()
-    if chat_completion_target(settings) is not None:
-        return LLMResponder(settings)
-    return UnavailableResponder()
+    if chat_completion_target(settings) is None:
+        return UnavailableResponder()
+    if settings.agent_enabled:
+        # Import local : l'orchestrateur réutilise `AssistantReply` et le secours de ce module.
+        from app.agents.orchestrator import AgentResponder
+
+        return AgentResponder(settings)
+    return LLMResponder(settings)

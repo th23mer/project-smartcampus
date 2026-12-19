@@ -119,6 +119,10 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-20}
       LLM_PROBE_ENABLED: ${LLM_PROBE_ENABLED:-false}
+      # Agent avec outils (SA-62) : désactivé par défaut (simple dialogue SA-36/37).
+      AGENT_ENABLED: ${AGENT_ENABLED:-false}
+      AGENT_MAX_TOOL_CALLS: ${AGENT_MAX_TOOL_CALLS:-4}
+      AGENT_TURN_TIMEOUT_S: ${AGENT_TURN_TIMEOUT_S:-60}
       # E-mails sortants (jobs `email`, E3/E5) : capturés par Mailpit en dev, rien ne part.
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"

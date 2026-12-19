@@ -78,6 +78,15 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     llm_timeout_s: float = Field(default=20, gt=0, allow_inf_nan=False)
 
+    # --- Agent avec outils (SA-62, ADR-07) ---
+    #: Désactivé par défaut : le chat garde le simple dialogue (SA-36/37) tant que l'agent
+    #: n'est pas activé explicitement.
+    agent_enabled: bool = False
+    #: Nombre maximal d'appels d'outils pour une même question.
+    agent_max_tool_calls: int = Field(default=4, gt=0, le=10)
+    #: Délai total d'une réponse de l'agent (tous les appels LLM et outils compris).
+    agent_turn_timeout_s: float = Field(default=60, gt=0, allow_inf_nan=False)
+
     # --- Base de données (secrets : uniquement par l'environnement) ---
     #: URL async de l'application, ex. postgresql+asyncpg://user:***@hote:5432/base
     database_url: str | None = None

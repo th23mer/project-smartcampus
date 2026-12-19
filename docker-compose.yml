@@ -120,6 +120,8 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-20}
+      # Délai total d'une réponse de l'agent (plusieurs appels au LLM et aux outils).
+      AGENT_TIMEOUT_S: ${AGENT_TIMEOUT_S:-45}
       LLM_PROBE_ENABLED: ${LLM_PROBE_ENABLED:-false}
       # E-mails sortants (jobs `email`, E3/E5) : capturés par Mailpit en dev, rien ne part.
       SMTP_HOST: mailpit

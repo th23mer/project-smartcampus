@@ -42,7 +42,7 @@
 | 18/12 | **Catalogue issu des sites officiels** iit.tn et isb.tn, source et extrait gardés par fiche | données exactes |
 | 18/12 | Tarifs et conditions importés en **brouillon** jusqu'à confirmation par un responsable ; aucun cursus importé | année et sens de « 556DT/9 mois » ambigus ; coefficients et heures non publiés |
 | 24/11 | Embeddings : candidat **BAAI/bge-m3** (local, 1024 dimensions) derrière l'interface ; à confirmer par SA-45 | bon en français et en arabe, gratuit |
-| 24/11 | Extraction : pdfplumber + python-docx, pas d'OCR, pages scannées signalées. En pratique, SA-70 et la branche SA-44 d'Oussema utilisent `pypdf` : voir « Points ouverts » | licences permissives, léger |
+| 19/12 | Extraction : **`pypdf`** + `python-docx`, pas d'OCR, pages scannées signalées (SA-44 et SA-70) | une seule bibliothèque PDF, licences permissives |
 
 ## Stockage et infrastructure
 | Date | Décision | Pourquoi |
@@ -92,6 +92,7 @@
 | pgvector et index HNSW | Chroma | 29/11 |
 | SeaweedFS optionnel, disque par défaut | MinIO par défaut | 15/12 |
 | 5 agents spécialisés + orchestrateur | 1 agent + 4 scénarios, LangGraph | 16/12 |
+| `pdfplumber` pour les PDF | `pypdf` | 19/12 |
 | Second agent `orchestrator.py` / `registry.py`, `AGENT_ENABLED` (SA-62) | `graph.py`, qui en reprend les cartes sources | 19/12 |
 | Faux modèle d'embedding actif en dev | les jobs attendent un vrai modèle | 18/12 |
 | Catalogue de démonstration synthétique | catalogue officiel | 18/12 |
@@ -104,6 +105,6 @@
 - Page Profil du candidat : encore un squelette. Sans elle, l'orientation ne marche que par l'API.
 - Fournisseur LLM de secours pour une démonstration (Colab coupe et change d'URL).
 - Modèle d'embedding définitif, découpage et nombre de passages (SA-45, SA-58).
-- Extraction PDF : `pdfplumber` (décision du 24/11) ou `pypdf` (choisi par Oussema en SA-44 et déjà utilisé en SA-70). À trancher à l'intégration de SA-44.
+- Extraction Word (SA-44) : certains contenus sont ignorés sans avertissement (tableaux imbriqués, zones de texte, en-têtes, suivi des modifications). À corriger avant de brancher l'extracteur.
 - Hébergement de la reconnaissance vocale (Whisper).
 - Rendez-vous : le registre (SA-5 D23) exclut la création libre par le candidat, alors que SA-75 de Yosr permet de réserver directement un créneau libre. SA-75 est intégré tel quel le 19/12 ; la règle reste à confirmer.

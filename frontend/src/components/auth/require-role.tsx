@@ -5,7 +5,7 @@
  * refuse toute requête sans le bon rôle (401 / 403). La garde évite seulement d'afficher un
  * espace vide à quelqu'un qui n'est pas connecté.
  *
- * Accès : utilisateur connecté avec le bon rôle, ou (en dev) identité simulée du même espace.
+ * Accès : utilisateur connecté avec le bon rôle, ou (en dev) identité staff simulée pour l'espace staff.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";

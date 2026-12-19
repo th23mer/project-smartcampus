@@ -17,7 +17,7 @@ import {
   subscribeDevIdentity,
 } from "@/lib/api/dev-identity";
 
-const SPACE_HOME = { visitor: "/", candidate: "/candidat", staff: "/staff" } as const;
+const SPACE_HOME = { visitor: "/", staff: "/staff" } as const;
 
 export function DevRoleSwitcher() {
   const router = useRouter();

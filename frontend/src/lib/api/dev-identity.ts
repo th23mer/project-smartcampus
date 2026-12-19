@@ -1,12 +1,12 @@
 /**
  * Identité simulée, pour le développement seulement.
  *
- * Le backend (SA-7) accepte les en-têtes `X-Dev-User-Id` et `X-Dev-Roles`
- * seulement si `APP_ENV=dev|test`. Le front ne les envoie que si
+ * Le backend (SA-7) accepte les en-têtes `X-Dev-User-Id`, `X-Dev-Roles` et
+ * `X-Dev-Institution-Id` seulement si `APP_ENV=dev|test`. Le front ne les envoie que si
  * `NEXT_PUBLIC_APP_ENV=dev`. Un utilisateur réellement connecté (jeton Bearer, E3) passe
  * avant : le client n'envoie alors plus ces en-têtes.
  */
-import type { DevRole, StaffRole } from "./types";
+import type { StaffRole } from "./types";
 
 export interface DevIdentity {
   /** Clé stable du profil de dev (sélecteur). */
@@ -14,34 +14,35 @@ export interface DevIdentity {
   label: string;
   /** `null` pour un visiteur : aucun en-tête envoyé. */
   userId: string | null;
-  roles: DevRole[];
-  space: "visitor" | "candidate" | "staff";
+  /** Établissement d'un responsable (IIT ou ISB) ; `null` sinon. */
+  institutionId: string | null;
+  roles: StaffRole[];
+  space: "visitor" | "staff";
 }
 
-/** Profils de dev : identifiants fixes, liés à aucune personne réelle. */
+/**
+ * Profils de dev : identifiants fixes, liés à aucune personne réelle. Pas de candidat : l'import
+ * n'en crée aucun, on passe par un vrai compte (`/inscription`). Les lignes staff
+ * [rôle, libellé, compte, établissement] recopient `backend/scripts/dev_accounts.py` ;
+ * `backend/tests/verification/test_selecteur_de_role.py` les lit et échoue si elles divergent.
+ */
 export const DEV_IDENTITIES: readonly DevIdentity[] = [
-  { key: "visitor", label: "Visiteur (sans compte)", userId: null, roles: [], space: "visitor" },
-  {
-    key: "candidate",
-    label: "Candidat",
-    userId: "00000000-0000-4000-8000-000000000001",
-    roles: ["candidate"],
-    space: "candidate",
-  },
+  { key: "visitor", label: "Visiteur (sans compte)", userId: null, institutionId: null, roles: [], space: "visitor" },
   ...(
     [
-      ["iit_academic_lead", "Staff · responsable IIT"],
-      ["isb_academic_lead", "Staff · responsable ISB"],
-      ["interview_lead", "Staff · responsable entretiens"],
-      ["direction", "Staff · direction"],
-      ["platform_admin", "Staff · administrateur"],
-    ] as const
+      ["iit_academic_lead", "Staff · responsable IIT", "5eed0000-0000-4000-8000-000000000001", "5eed0000-0000-4000-8000-000000001001"],
+      ["isb_academic_lead", "Staff · responsable ISB", "5eed0000-0000-4000-8000-000000000003", "5eed0000-0000-4000-8000-000000001002"],
+      ["interview_lead", "Staff · responsable entretiens", "5eed0000-0000-4000-8000-000000000004", null],
+      ["direction", "Staff · direction", "5eed0000-0000-4000-8000-000000000005", null],
+      ["platform_admin", "Staff · administrateur", "5eed0000-0000-4000-8000-000000000006", null],
+    ] as const satisfies readonly (readonly [StaffRole, string, string, string | null])[]
   ).map(
-    ([role, label], i): DevIdentity => ({
+    ([role, label, userId, institutionId]): DevIdentity => ({
       key: role,
       label,
-      userId: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`,
-      roles: [role as StaffRole],
+      userId,
+      institutionId,
+      roles: [role],
       space: "staff",
     }),
   ),
@@ -98,5 +99,6 @@ export function devAuthHeaders(identity: DevIdentity = current): Record<string, 
   return {
     "X-Dev-User-Id": identity.userId,
     "X-Dev-Roles": identity.roles.join(","),
+    ...(identity.institutionId ? { "X-Dev-Institution-Id": identity.institutionId } : {}),
   };
 }

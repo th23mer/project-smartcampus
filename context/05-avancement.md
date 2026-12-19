@@ -5,7 +5,7 @@
 | Bloc | Fait | Reste |
 |---|---|---|
 | Documents (SA-41, 42, 46, 48 à 50) | API, stockage, file, synchronisation | écran staff |
-| Extraction et embeddings (SA-44, 45) | SA-44 en pull request | intégrer SA-44, choisir et brancher le modèle |
+| Extraction et embeddings (SA-44, 45) | extraction PDF et Word (SA-44) | compléter la lecture Word, choisir le modèle, découper, brancher |
 | Recherche documentaire (SA-53 à 58) | filtre « citable » | outil de l'agent, réponses avec sources, évaluation |
 | Agent (SA-61 à 63) | graphe, outils, cartes sources, droits | essai avec le vrai modèle, vérificateur de chiffres, langue et repli |
 | Orientation (SA-65 à 67) | outils, orientation, réglages admin | page Profil, effet de l'objectif |

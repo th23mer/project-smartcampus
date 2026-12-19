@@ -55,7 +55,7 @@ Un seul agent et quatre scénarios guidés dans un graphe LangGraph, avec l'éta
 Dépôt (PDF / DOCX) → MinIO → `job` + `sync_job` dans la même transaction → worker : extraire, découper, vectoriser → publication humaine → citable.
 
 - Indexation dès le dépôt ; publication refusée tant que la version n'est pas indexée (`409 NOT_INDEXED_YET`).
-- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. **Aucune implémentation réelle n'est branchée** (`RAG_COMPONENTS=none`) : les jobs attendent SA-44 (poussée par Oussema, pas encore intégrée) et SA-45, et aucun outil RAG n'est dans le registre (SA-53).
+- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. **Aucune implémentation réelle n'est branchée** (`RAG_COMPONENTS=none`) : l'extraction existe (SA-44, `extraction.py`) et les jobs attendent le découpage et les embeddings (SA-45), et aucun outil RAG n'est dans le registre (SA-53).
 
 ## Orientation et équivalences
 - **Orientation** (SA-66) : code seul. Diplôme, notes et années viennent du dossier. Information manquante : questions, aucune recommandation. 3 formations au plus, résultat indicatif.
@@ -81,7 +81,8 @@ En dev et test seulement, des en-têtes `X-Dev-*` permettent de parcourir les es
 À enlever ce jour-là :
 - frontend : `components/app/dev-role-switcher.tsx`, `lib/api/dev-identity.ts`, et leur usage dans `app/layout.tsx`, `components/auth/require-role.tsx`, `lib/api/client.ts`, `lib/config.ts` ;
 - backend : `DevHeaderAuthBackend` dans `app/core/security.py`, le réglage dans `app/core/config.py`, `scripts/dev_accounts.py` et son appel dans `scripts/import_official.py` ;
-- tests : passer des en-têtes `X-Dev-*` à de vrais jetons ;
+- tests : passer des en-têtes `X-Dev-*` à de vrais jetons, supprimer `tests/verification/test_selecteur_de_role.py` ;
+- `docker-compose.yml` : le montage de `dev-identity.ts` dans le service `backend` ;
 - `README.md` : les passages sur le sélecteur et les en-têtes.
 
 ## Prévu, pas construit

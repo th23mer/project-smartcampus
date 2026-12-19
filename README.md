@@ -64,15 +64,16 @@ Ouvrir http://localhost:3000.
 - `/candidat` et `/staff` demandent une connexion avec le bon rôle ; la session est retrouvée au rechargement de la page, **Se déconnecter** la ferme ;
 - compte staff : `make shell-backend` puis `uv run python scripts/create_staff.py --email … --full-name … --roles iit_academic_lead` (après `make seed`).
 
-**Sélecteur de rôle** (mode dev, en bas à droite) : il reste disponible pour parcourir les espaces sans compte, par en-têtes simulés (ignorés dès qu'un utilisateur est connecté) :
+**Sélecteur de rôle** (mode dev, en bas à droite) : il reste disponible pour parcourir l'espace staff sans compte, par en-têtes simulés (ignorés dès qu'un utilisateur est connecté) :
 
 | Identité | Espace | Pages |
 |---|---|---|
 | Visiteur (sans compte) | `/` | Accueil et chat |
-| Candidat | `/candidat` | Tableau de bord, profil, pré-inscription, rendez-vous |
 | Staff (responsable IIT, ISB, entretiens, direction, admin) | `/staff` | Tableau de bord, catalogue, validations, documents, radar des lacunes |
 
-Raccourci (mode dev) : ajouter `?dev_role=<clé>` à l'URL, par exemple http://localhost:3000/staff?dev_role=iit_academic_lead (clés : `visitor`, `candidate`, `iit_academic_lead`, `isb_academic_lead`, `interview_lead`, `direction`, `platform_admin`).
+Pour l'espace candidat (`/candidat` : tableau de bord, profil, pré-inscription, rendez-vous), créer un vrai compte sur `/inscription` : le sélecteur ne propose pas de candidat, car l'import n'en crée aucun.
+
+Raccourci (mode dev) : ajouter `?dev_role=<clé>` à l'URL, par exemple http://localhost:3000/staff?dev_role=iit_academic_lead (clés : `visitor`, `iit_academic_lead`, `isb_academic_lead`, `interview_lead`, `direction`, `platform_admin`).
 
 Les pages candidat et staff sont pour l'instant des **squelettes** : la structure est en place, le contenu métier arrive avec les prochains sprints. Un indicateur montre en permanence si le backend répond.
 
@@ -182,7 +183,7 @@ L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle
 |---|---|---|
 | Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` |
 | Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | extraction et embeddings réels (SA-44 / SA-45), choisis par `RAG_COMPONENTS` (`none` aujourd'hui) |
-| Sélecteur de rôle | en dev seulement : en-têtes `X-Dev-*` pour parcourir les espaces sans compte | inactif hors `APP_ENV=dev` ou `test` |
+| Sélecteur de rôle | en dev seulement : en-têtes `X-Dev-*` pour parcourir l'espace staff sans compte | inactif hors `APP_ENV=dev` ou `test` |
 
 **Base de dev créée avant le 18/12/2026** : la recréer avec `make reset-db` (**supprime** la base de dev), puis `make up && make migrate && make seed`. Les anciens vecteurs restent dans le volume Chroma mais ne sont jamais cités : la recherche ne garde que les passages présents dans PostgreSQL.
 

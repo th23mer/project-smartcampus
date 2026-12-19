@@ -53,7 +53,14 @@ describe("createApiClient", () => {
     const h1 = calls[1].init.headers as Record<string, string>;
     expect(h0["X-Dev-User-Id"]).toBe(staff.userId);
     expect(h0["X-Dev-Roles"]).toBe("iit_academic_lead");
+    expect(h0["X-Dev-Institution-Id"]).toBe(staff.institutionId);
     expect(h1["X-Dev-User-Id"]).toBeUndefined();
+    expect(h1["X-Dev-Institution-Id"]).toBeUndefined();
+  });
+
+  it("n'envoie l'établissement que pour les responsables IIT et ISB", () => {
+    const scoped = DEV_IDENTITIES.filter((d) => "X-Dev-Institution-Id" in devAuthHeaders(d));
+    expect(scoped.map((d) => d.key)).toEqual(["iit_academic_lead", "isb_academic_lead"]);
   });
 
   it("n'envoie aucun en-tête de dev pour un visiteur", () => {

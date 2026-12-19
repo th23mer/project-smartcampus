@@ -102,7 +102,7 @@
 - Sens et année de « 556DT/9 mois » ; conditions d'admission à confirmer par un responsable.
 - Poids et seuils d'équivalence à valider par l'équipe pédagogique, dont le seuil de contenu (0,5) ajouté le 19/12.
 - **Orientation et équivalence**, à trancher : effet de l'objectif du candidat sur le classement (SA-66) ; import des 4 cursus d'ingénieur en brouillon, coefficient facultatif (SA-71) ; correction d'une ligne déjà décidée et `partially_approved` imposé si une ligne est refusée (SA-72) ; lecture par motif des relevés simples avant le LLM (SA-70) ; vérificateur de chiffres et badge « aucune source » (SA-65).
-- Page Profil du candidat : encore un squelette. Sans elle, l'orientation ne marche que par l'API.
+- Page Profil du candidat : construite le 19/12 (`/candidat/profil`), le bouton « Compléter mon profil » du chat y mène. Reste à confirmer : le tutoiement, alors que les textes de l'agent vouvoient.
 - Fournisseur LLM de secours pour une démonstration (Colab coupe et change d'URL).
 - Modèle d'embedding définitif, découpage et nombre de passages (SA-45, SA-58).
 - Extraction Word (SA-44) : certains contenus sont ignorés sans avertissement (tableaux imbriqués, zones de texte, en-têtes, suivi des modifications). À corriger avant de brancher l'extracteur.

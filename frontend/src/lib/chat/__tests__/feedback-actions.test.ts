@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAuthForTests } from "@/lib/auth/session";
 import type { SuggestedAction } from "@/lib/api/chat-types";
-import { actionMode, confirmationText } from "../actions";
+import { LINK_ACTIONS, actionMode, confirmationText } from "../actions";
 import {
   FEEDBACK_REASONS,
   FEEDBACK_REASON_LABELS,
@@ -101,6 +101,11 @@ describe("actions proposées", () => {
     expect(actionMode(ACTION, { isLast: true, busy: true })).toBe("disabled");
     expect(actionMode({ ...ACTION, id: undefined }, { isLast: true, busy: false })).toBe("disabled");
     expect(actionMode({ ...ACTION, type: "create_account" }, { isLast: false, busy: false })).toBe("link");
+  });
+
+  it("« Compléter mon profil » ouvre la page Profil", () => {
+    expect(actionMode({ ...ACTION, type: "complete_profile" }, { isLast: true, busy: false })).toBe("link");
+    expect(LINK_ACTIONS.complete_profile).toBe("/candidat/profil");
   });
 
   it("confirmation demandée seulement si l'action l'exige", () => {

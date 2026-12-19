@@ -75,7 +75,7 @@ Pour l'espace candidat (`/candidat` : tableau de bord, profil, pré-inscription,
 
 Raccourci (mode dev) : ajouter `?dev_role=<clé>` à l'URL, par exemple http://localhost:3000/staff?dev_role=iit_academic_lead (clés : `visitor`, `iit_academic_lead`, `isb_academic_lead`, `interview_lead`, `direction`, `platform_admin`).
 
-Les pages candidat et staff sont pour l'instant des **squelettes** : la structure est en place, le contenu métier arrive avec les prochains sprints. Un indicateur montre en permanence si le backend répond.
+**Mon profil** (`/candidat/profil`) est relié à l'API : le candidat y saisit son bac, ses études et ses intérêts, dont l'orientation et la pré-inscription ont besoin. Les autres pages candidat et staff sont pour l'instant des **squelettes** : la structure est en place, le contenu métier arrive avec les prochains sprints. Un indicateur montre en permanence si le backend répond.
 
 ## 4. Utiliser l'API
 

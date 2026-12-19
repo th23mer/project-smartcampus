@@ -20,10 +20,10 @@ def facts(name: str, **kw) -> SubjectFacts:
     return SubjectFacts(id=uuid.uuid4(), name=name, **numbers, **kw)
 
 
-def run(origins: list[SubjectFacts], targets: list[SubjectFacts]):
+def run(origins: list[SubjectFacts], targets: list[SubjectFacts], granted=None):
     texts = texts_to_embed(origins, targets)
     vectors = dict(zip(texts, FakeEmbedder(dimension=4096).embed(texts), strict=True))
-    return compare(origins, targets, vectors, CONFIG)
+    return compare(origins, targets, vectors, CONFIG, granted)
 
 
 FULL = {"content": ALGO, "competencies": ALGO_SKILLS, "credits": 5, "hours": 42}
@@ -45,7 +45,8 @@ def test_intitule_seul_jamais_equivalent_et_criteres_dits() -> None:
     assert line.score is None and line.verdict is None
     assert [m["criterion"] for m in line.missing] == ["content", "competencies", "credits", "hours"]
     assert {m["side"] for m in line.missing} == {"both"}
-    assert result.rate is None  # rien d'évaluable : pas de 0 % ni de 100 % inventé
+    assert result.rate is None  # pas de 0 % ni de 100 % inventé
+    assert result.rate_reason == "official_credits_missing"
 
 
 @pytest.mark.parametrize("absent", ["credits", "hours"])
@@ -96,3 +97,33 @@ def test_aucune_correspondance_donne_zero() -> None:
     result = run([facts("Poterie ancienne")], [facts("Algorithmique", **FULL)])
     assert result.lines[0].target is None and result.lines[0].verdict is None
     assert result.rate == Decimal("0.00")
+
+
+def test_contenu_sans_rapport_jamais_propose() -> None:
+    """Crédits, heures et compétences identiques ne compensent pas un contenu étranger."""
+    origin = facts("Algorithmique", **{**FULL, "content": NETWORK})
+    [line] = run([origin], [facts("Algorithmique", **FULL)]).lines
+    assert line.scores["content"] < CONFIG.content_min_score
+    assert line.score >= CONFIG.partial_min_score and line.verdict == "not_equivalent"
+
+
+def test_credits_obligatoires_absents_taux_non_calcule() -> None:
+    targets = [facts("Algorithmique", **FULL), facts("Réseaux", content=NETWORK)]
+    result = run([facts("Algorithmique", **FULL)], targets)
+    assert result.lines[0].verdict == "equivalent"
+    assert result.rate is None and result.rate_reason == "official_credits_missing"
+
+
+def test_matiere_obligatoire_avant_l_option() -> None:
+    option = facts("Algorithmique", **FULL, is_elective=True)
+    mandatory = facts("Algorithmique appliquée", **FULL)
+    result = run([facts("Algorithmique", **FULL)], [option, mandatory])
+    assert result.lines[0].target is mandatory and result.rate == Decimal("100.00")
+
+
+def test_matiere_accordee_comptee_et_non_reproposee() -> None:
+    algo, network = facts("Algorithmique", **FULL), facts("Réseaux", content=NETWORK, credits=4)
+    result = run([facts("Algorithmique", **FULL)], [algo, network], {algo.id: Decimal(3)})
+    assert result.lines[0].target is None
+    assert result.covered_credits == 3 and result.rate == Decimal("33.33")  # 3 crédits sur 9
+    assert result.missing_subjects == [network]

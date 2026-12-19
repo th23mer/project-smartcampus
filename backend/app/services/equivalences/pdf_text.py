@@ -25,8 +25,11 @@ class PdfTextError(Exception):
         self.code = code
 
 
-def pdf_pages(data: bytes, max_pages: int) -> list[str]:
-    """Texte des pages qui en contiennent ; `PdfTextError` s'il n'y a rien à lire."""
+def pdf_pages(data: bytes, max_pages: int) -> tuple[list[str], list[int]]:
+    """Texte des pages lisibles et numéros (dès 1) des pages sans texte, souvent scannées.
+
+    `PdfTextError` s'il n'y a rien à lire.
+    """
     try:
         reader = PdfReader(io.BytesIO(data))
         if len(reader.pages) > max_pages:
@@ -36,10 +39,11 @@ def pdf_pages(data: bytes, max_pages: int) -> list[str]:
         raise
     except Exception as exc:  # fichier fourni par un tiers : pypdf lève des erreurs très variées
         raise PdfTextError("pdf_unreadable") from exc
-    pages = [text for text in pages if any(c.isalnum() for c in text)]
-    if not pages:
+    unread = [n for n, text in enumerate(pages, 1) if not any(c.isalnum() for c in text)]
+    readable = [text for n, text in enumerate(pages, 1) if n not in unread]
+    if not readable:
         raise PdfTextError("pdf_without_text")
-    return pages
+    return readable, unread
 
 
 def segments(page: str, max_chars: int) -> list[str]:

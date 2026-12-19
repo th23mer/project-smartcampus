@@ -25,6 +25,8 @@ from app.models import (
     CurriculumSubject,
     EquivalenceRequest,
     Job,
+    Programme,
+    Speciality,
     StatusHistory,
     Subject,
 )
@@ -92,15 +94,19 @@ class ScriptedLlm:
     raw: str | None = None
     error: Exception | None = None
     status: int = 200
+    #: Matières renvoyées appel par appel (descriptif sur plusieurs pages), sinon `subjects`.
+    by_page: list[list[dict[str, Any]]] = field(default_factory=list)
     requests: list[dict[str, Any]] = field(default_factory=list)
+    timeouts: list[float] = field(default_factory=list)
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.timeouts.append(request.extensions["timeout"]["read"])
         if self.error is not None:
             raise self.error
         body = json.loads(request.content)
         self.requests.append(body)
         if body["response_format"]["json_schema"]["name"] == "equivalence_extraction":
-            content = {"subjects": self.subjects}
+            content = {"subjects": self.by_page.pop(0) if self.by_page else self.subjects}
         else:
             content = {"rationale": self.rationale}
         text = self.raw if self.raw is not None else json.dumps(content, ensure_ascii=False)
@@ -135,7 +141,9 @@ class Scene:
     def lead(self) -> dict[str, str]:
         return self.world.h_lead_a()
 
-    async def worker(self, llm: ScriptedLlm | None, *, embedder: bool = True) -> PassReport:
+    async def worker(
+        self, llm: ScriptedLlm | None, *, embedder: bool = True, components: Any = None
+    ) -> PassReport:
         """Une passe du worker. `llm=None` : aucun LLM configuré ; `embedder=False` : pas livré."""
         settings = (
             make_settings()
@@ -147,7 +155,7 @@ class Scene:
                 session_factory=lambda: _session(self.conn),
                 store=None,  # type: ignore[arg-type]  (aucune écriture vectorielle ici)
                 storage=self.storage,
-                components=fake_components() if embedder else None,
+                components=(components or fake_components()) if embedder else None,
                 config=WorkerConfig(worker_id="worker-test"),
                 settings=settings,
                 http=http,
@@ -207,6 +215,12 @@ class Scene:
         assert r.json()["status"] == "analysis_in_progress"
         return rid
 
+    async def speciality_curriculum(self, *lines: tuple[uuid.UUID, int, str]) -> Curriculum:
+        """Cursus publié de la spécialité : (matière, semestre, crédits) ; 0 = non renseigné."""
+        return await add_curriculum(
+            self.world, [(s, n, c, 30) for s, n, c in lines], speciality_id=self.world.speciality
+        )
+
     async def job(self, dedup_key: str) -> Job:
         async with _session(self.conn) as session:
             job = await session.scalar(select(Job).where(Job.dedup_key == dedup_key))
@@ -244,10 +258,69 @@ ALGO_LINE: dict[str, Any] = {
 }
 
 
+async def add_curriculum(
+    world: World,
+    lines: list[tuple[uuid.UUID, int, Any, int]],
+    speciality_id: uuid.UUID | None = None,
+) -> Curriculum:
+    """Cursus publié : (matière, semestre, crédits, heures)."""
+    s = world.session
+    curriculum = Curriculum(
+        programme_id=world.programme,
+        speciality_id=speciality_id,
+        version_label="v-test",
+        academic_year="2026-2027",
+        **{**world._published(), "publication_status": "draft"},
+    )
+    s.add(curriculum)
+    await s.flush()
+    for subject_id, semester, credits, hours in lines:
+        s.add(
+            CurriculumSubject(
+                curriculum_id=curriculum.id,
+                subject_id=subject_id,
+                semester=semester,
+                coefficient=Decimal(1),
+                ects_credits=Decimal(credits),
+                hours_lecture=Decimal(hours),
+            )
+        )
+    await s.flush()
+    curriculum.publication_status = "published"
+    await s.commit()
+    return curriculum
+
+
+async def _use_engineering_programme(world: World) -> None:
+    """Remplace la licence du jeu commun : seules les formations d'ingénieur sont comparées."""
+    s = world.session
+    programme = Programme(
+        institution_id=world.iit,
+        code=f"ING-{world.tag}",
+        name_fr="Ingénieur informatique (fictif)",
+        programme_type="engineering",
+        duration_years=3,
+        **world._published(),
+    )
+    s.add(programme)
+    await s.flush()
+    speciality = Speciality(
+        programme_id=programme.id,
+        code="GL",
+        name_fr="Génie logiciel (fictif)",
+        **world._published(),
+    )
+    s.add(speciality)
+    await s.flush()
+    world.programme, world.programme_code = programme.id, programme.code
+    world.speciality = speciality.id
+
+
 async def build_scene(
     world: World, api: httpx.AsyncClient, conn: AsyncConnection, storage: LocalFileStorage
 ) -> Scene:
     s = world.session
+    await _use_engineering_programme(world)
     rows = [
         Subject(
             institution_id=world.iit,
@@ -263,27 +336,8 @@ async def build_scene(
         )
     ]
     s.add_all(rows)
-    curriculum = Curriculum(
-        programme_id=world.programme,
-        version_label="v-test",
-        academic_year="2026-2027",
-        **{**world._published(), "publication_status": "draft"},
-    )
-    s.add(curriculum)
-    await s.flush()
-    for row, semester, credits, hours in zip(rows, (1, 2, 3), (5, 4, 6), (42, 30, 45), strict=True):
-        s.add(
-            CurriculumSubject(
-                curriculum_id=curriculum.id,
-                subject_id=row.id,
-                semester=semester,
-                coefficient=Decimal(1),
-                ects_credits=Decimal(credits),
-                hours_lecture=Decimal(hours),
-            )
-        )
     s.add(CandidateProfile(user_id=world.candidate, candidate_type="transfer"))
     await s.flush()
-    curriculum.publication_status = "published"
-    await s.commit()
+    plan = zip(rows, (1, 2, 3), (5, 4, 6), (42, 30, 45), strict=True)
+    await add_curriculum(world, [(row.id, n, c, h) for row, n, c, h in plan])
     return Scene(world, api, conn, storage, *(row.id for row in rows))

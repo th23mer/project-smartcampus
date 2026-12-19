@@ -37,10 +37,14 @@ equivalence:
   weight_credits: 0.2
   weight_hours: 0.2
   pair_min_similarity: 0.5
+  # Contenus sans rapport : jamais « equivalent » ni « partial » (à valider par l'équipe pédagogique).
+  content_min_score: 0.5
   equivalent_min_score: 0.8
   partial_min_score: 0.5
   partial_credit_share: 0.5
   grade_alert_below: 10
   pdf_max_pages: 20
   llm_segment_max_chars: 6000
+  # Travail de fond du worker : délai plus long que celui du chat (LLM_TIMEOUT_S).
+  llm_timeout_s: 180
   model_wait_s: 60

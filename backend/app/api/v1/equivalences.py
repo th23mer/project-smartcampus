@@ -165,9 +165,11 @@ async def restart_analysis(
     request_id: uuid.UUID,
     user: CurrentUserDep,
     session: SessionDep,
+    settings: SettingsDep,
     _idem: IdempotencyKey = None,
 ) -> AnalysisAccepted:
-    return await svc.restart_analysis(session, user, request_id)
+    """409 `CONFLICT` si aucun modèle n'est disponible : le dossier ne change pas d'état."""
+    return await svc.restart_analysis(session, settings, user, request_id)
 
 
 # --- Pièces --------------------------------------------------------------------------------------

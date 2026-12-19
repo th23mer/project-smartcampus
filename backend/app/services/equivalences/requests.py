@@ -9,6 +9,7 @@ Transitions (SA-3 P4) :
 | submitted                    | incomplete / analysis_in_progress        | système (complétude)   |
 | analysis_in_progress         | analysis_ready                           | agent IA (worker)      |
 | analysis_in_progress         | under_review                             | système (échec)        |
+| analysis_in_progress         | under_review (examen manuel)             | responsable            |
 | analysis_ready               | under_review                             | responsable            |
 | under_review                 | incomplete (motif)                       | responsable            |
 | under_review                 | approved, partially_approved, rejected   | responsable, HITL      |
@@ -38,6 +39,7 @@ from app.models import (
     EquivalenceItem,
     EquivalenceReport,
     EquivalenceRequest,
+    Notification,
     Preregistration,
     StatusHistory,
 )
@@ -81,6 +83,7 @@ from app.services.equivalences.catalogue import (
     official_subjects,
     subject_names,
 )
+from app.services.equivalences.comparison import RATE_REASONS
 from app.services.equivalences.documents import attach_existing
 from app.services.preregistrations import FINAL_STATUSES as FINAL_PREREGISTRATION
 from app.services.preregistrations import _programme_summary, now_utc
@@ -100,7 +103,7 @@ CANDIDATE_TRANSITIONS: dict[str, frozenset[str]] = {
     "withdrawn": NON_FINAL,
 }
 STAFF_TRANSITIONS: dict[str, frozenset[str]] = {
-    "under_review": frozenset({"analysis_ready"}),
+    "under_review": frozenset({"analysis_ready", "analysis_in_progress"}),
     "incomplete": frozenset({"under_review"}),
     "approved": frozenset({"under_review"}),
     "partially_approved": frozenset({"under_review"}),
@@ -115,9 +118,18 @@ REVIEW_STATES = {
     "rejected": "rejected",
     "withdrawn": None,
 }
+#: Titre de la notification envoyée au candidat.
+DECISION_TITLES = {
+    "approved": "Équivalence accordée",
+    "partially_approved": "Équivalence accordée en partie",
+    "rejected": "Équivalence refusée",
+}
 REPORT_NOTICE = (
     "Estimation indicative préparée automatiquement. Seul le responsable académique décide de "
     "l'équivalence."
+)
+NO_ANALYSIS_NOTICE = (
+    "Aucune analyse automatique pour cette demande : le responsable académique l'examine à la main."
 )
 
 
@@ -175,7 +187,9 @@ def _decision_summary(
     if request.status not in DECISIONS:
         return None
     counts = {d: sum(i.decision == d for i in items) for d in ("accepted", "modified", "rejected")}
-    granted = sum((i.final_credits or Decimal(0) for i in items), Decimal(0))
+    granted = Decimal(0)
+    if request.status != "rejected":  # demande refusée : les lignes acceptées ne donnent rien
+        granted = sum((i.final_credits or Decimal(0) for i in items), Decimal(0))
     return DecisionSummary(**counts, credits_granted=granted)
 
 
@@ -407,11 +421,15 @@ def _is_extracted(subject: SubjectIn, document: CandidateAttachment | None) -> b
     def number(value: Any) -> Decimal | None:
         return None if value is None else Decimal(str(value))
 
-    wanted = (subject.name, *(number(v) for v in (subject.hours, subject.credits, subject.grade)))
-    return any(
-        wanted == (s["name"], *(number(s.get(k)) for k in ("hours", "credits", "grade")))
-        for s in (document.extraction or {}).get("subjects", [])
-    )
+    def values(line: dict[str, Any]) -> tuple[Any, ...]:
+        texts = (line.get(k) for k in ("name", "content", "competencies"))
+        return (
+            *(None if t is None else " ".join(t.split()) for t in texts),
+            *(number(line.get(k)) for k in ("hours", "credits", "grade")),
+        )
+
+    wanted = values(subject.model_dump())
+    return any(wanted == values(line) for line in (document.extraction or {}).get("subjects", []))
 
 
 async def put_subjects(
@@ -565,6 +583,25 @@ async def _decide(
     request.decision_note = reason
 
 
+async def _notify_decision(
+    session: AsyncSession, request: EquivalenceRequest, target: str, reason: str | None
+) -> None:
+    owner = await session.scalar(
+        select(CandidateProfile.user_id).where(CandidateProfile.id == request.candidate_profile_id)
+    )
+    session.add(
+        Notification(
+            user_id=owner,
+            type="equivalence_decided",
+            title=DECISION_TITLES[target],
+            body=reason or "Le détail des matières est visible dans votre demande.",
+            link="/candidat/pre-inscription",
+            entity_type=REQUEST_ENTITY,
+            entity_id=request.id,
+        )
+    )
+
+
 async def transition(
     session: AsyncSession,
     settings: Settings,
@@ -594,8 +631,12 @@ async def transition(
         return await _commit(session, settings, request)
     if target in DECISIONS:
         await _decide(session, user, request, target, reason)
+        await _notify_decision(session, request, target, reason)
     elif target == "withdrawn":
         await queue.cancel_pending(session, queue.COMPARISON, request.id)
+    elif target == "under_review" and request.status == "analysis_in_progress":
+        await queue.cancel_pending(session, queue.COMPARISON, request.id)
+        reason = reason or "Examen manuel, sans attendre l'analyse automatique."
     previous, request.status = request.status, target
     record(
         session,
@@ -612,12 +653,20 @@ async def transition(
 
 
 async def restart_analysis(
-    session: AsyncSession, user: CurrentUser, request_id: uuid.UUID
+    session: AsyncSession, settings: Settings, user: CurrentUser, request_id: uuid.UUID
 ) -> AnalysisAccepted:
     """Relance demandée par un responsable ; les lignes déjà décidées ne changent pas."""
     request = await get_accessible(session, user, request_id, lock=True, staff_only=True)
     if request.status not in REANALYSIS_FROM:
         raise _invalid_transition(request, "analysis_in_progress", STAFF_TRANSITIONS)
+    missing = queue.missing_model(settings, queue.COMPARISON)
+    if missing is not None:
+        raise AppError(
+            ErrorCode.CONFLICT,
+            message="Analyse impossible pour l'instant : aucun modèle disponible. Le dossier reste "
+            "en l'état.",
+            details={"reason": missing, "current_status": request.status},
+        )
     job_id = await _start_analysis(
         session, request, request.status, "staff", user.id, requested_by=user.id
     )
@@ -705,9 +754,9 @@ async def decide_line(
             message="Cette ligne ne peut pas être décidée maintenant.",
             details={"current_status": request.status, "current_decision": item.decision},
         )
+    if data.decision != "accepted" and data.comment is None:
+        raise _invalid_field("comment", "required")
     if data.decision == "rejected":
-        if data.comment is None:
-            raise _invalid_field("comment", "required")
         target_id, verdict, credits = None, "not_equivalent", None
     else:
         target_id, verdict, credits = await _granted(session, request, item, data)
@@ -785,28 +834,61 @@ async def _granted(
             message="Cette matière du programme est déjà accordée sur une autre ligne.",
             details={"reason": "target_already_granted", "line_id": str(used)},
         )
-    return target_id, "equivalent" if credits == maximum else "partial", credits
+    if maximum is None:  # rien à comparer : le responsable dit si l'équivalence est complète
+        if data.verdict is None:
+            raise _invalid_field(
+                "verdict",
+                "required",
+                "Les crédits officiels de cette matière ne sont pas renseignés : précisez si "
+                "l'équivalence est complète ou partielle.",
+            )
+        return target_id, data.verdict, credits
+    verdict = "equivalent" if credits == maximum else "partial"
+    if data.verdict not in (None, verdict):
+        raise _invalid_field("verdict", "differs_from_credits")
+    return target_id, verdict, credits
 
 
 # --- Rapport -------------------------------------------------------------------------------------
 
 
 async def report(session: AsyncSession, user: CurrentUser, request_id: uuid.UUID) -> ReportOut:
-    """Dernier rapport enregistré ; le candidat n'y voit pas les propositions ligne à ligne."""
+    """Rapport du dernier envoi ; le candidat n'y voit pas les propositions ligne à ligne.
+
+    Analyse en échec ou abandonnée : rapport sans partie calculée, avec l'état et la décision.
+    """
     request = await get_accessible(session, user, request_id)
     row = await session.scalar(
         select(EquivalenceReport)
-        .where(EquivalenceReport.equivalence_request_id == request.id)
+        .join(EquivalenceRequest, EquivalenceRequest.id == EquivalenceReport.equivalence_request_id)
+        .where(
+            EquivalenceRequest.id == request.id,
+            # Un rapport antérieur au dernier envoi décrit un dossier qui a changé depuis.
+            EquivalenceReport.created_at >= EquivalenceRequest.submitted_at,
+        )
         .order_by(EquivalenceReport.created_at.desc())
         .limit(1)
     )
-    if row is None:
+    if row is None and request.status != "under_review" and request.status not in DECISIONS:
         raise AppError(
             ErrorCode.NOT_FOUND,
             message="Aucun rapport : l'analyse n'est pas terminée.",
             details={"reason": "report_not_ready"},
         )
+    items = await _items(session, request.id)
+    review: dict[str, Any] = {
+        "request_id": request.id,
+        "review_state": REVIEW_STATES.get(request.status, "to_review"),
+        "decision_summary": _decision_summary(request, items),
+        "decision_note": request.decision_note,
+    }
+    if row is None:
+        return ReportOut(analysis_available=False, notice=NO_ANALYSIS_NOTICE, **review)
     content = row.content
+    granted: set[str] = set()
+    if request.status in ("approved", "partially_approved"):
+        granted = {str(i.final_target_subject_id) for i in items if i.final_target_subject_id}
+    reason_code = content.get("rate_reason")
     details = None
     if not is_owner(user):
         details = ReportDetails(
@@ -819,16 +901,16 @@ async def report(session: AsyncSession, user: CurrentUser, request_id: uuid.UUID
         )
     return ReportOut(
         id=row.id,
-        request_id=request.id,
-        review_state=REVIEW_STATES.get(request.status, "to_review"),
+        analysis_available=True,
         notice=REPORT_NOTICE,
         indicative_rate=row.indicative_rate,
-        missing_subjects=content["missing_subjects"],
-        unassessed_subjects=content["unassessed_subjects"],
-        decision_summary=_decision_summary(request, await _items(session, request.id)),
-        decision_note=request.decision_note,
+        rate_reason_code=reason_code,
+        rate_reason=RATE_REASONS.get(reason_code),
+        missing_subjects=[s for s in content["missing_subjects"] if s["id"] not in granted],
+        unassessed_subjects=[s for s in content["unassessed_subjects"] if s["id"] not in granted],
         details=details,
         created_at=row.created_at,
+        **review,
     )
 
 

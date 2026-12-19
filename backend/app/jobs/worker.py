@@ -91,7 +91,7 @@ from app.rag.indexing import (
 from app.rag.pipeline import PipelineContractError, UnsupportedMimeTypeError
 from app.rag.vector_store import VectorStore
 from app.services.equivalences.pdf_text import PdfTextError
-from app.services.equivalences.queue import ModelUnavailableError
+from app.services.equivalences.queue import LlmTimeoutError, ModelUnavailableError
 
 logger = logging.getLogger("app.jobs.worker")
 
@@ -139,6 +139,8 @@ def classify_error(exc: BaseException) -> tuple[str, bool]:
     """(code, définitive ?) d'une exception levée pendant le traitement."""
     if isinstance(exc, DefinitiveJobError | PdfTextError):
         return exc.code, True
+    if isinstance(exc, LlmTimeoutError):
+        return exc.code, False
     for error_type, code in DEFINITIVE_ERRORS:
         if isinstance(exc, error_type):
             return code, True

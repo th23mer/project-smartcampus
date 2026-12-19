@@ -24,6 +24,18 @@ CRITERIA = (CONTENT, COMPETENCIES, CREDITS, HOURS)
 #: Sans ces trois critères des deux côtés, « equivalent » n'est jamais proposé.
 REQUIRED_FOR_EQUIVALENT = frozenset({CONTENT, CREDITS, HOURS})
 
+NOTHING_ASSESSED = "nothing_assessed"
+NO_MANDATORY_SUBJECT = "no_mandatory_subject"
+OFFICIAL_CREDITS_MISSING = "official_credits_missing"
+#: Taux impossible à calculer : code → message affiché.
+RATE_REASONS: dict[str, str] = {
+    NOTHING_ASSESSED: "Aucune correspondance n'a pu être évaluée : informations manquantes.",
+    NO_MANDATORY_SUBJECT: "Le programme comparé ne contient aucune matière obligatoire.",
+    OFFICIAL_CREDITS_MISSING: (
+        "Les crédits d'au moins une matière obligatoire du programme ne sont pas renseignés."
+    ),
+}
+
 
 @dataclass(frozen=True)
 class SubjectFacts:
@@ -73,8 +85,10 @@ class LineResult:
 @dataclass(frozen=True)
 class ComparisonResult:
     lines: list[LineResult]
-    #: Taux indicatif en % ; `None` si aucune correspondance n'a pu être évaluée.
+    #: Taux indicatif en % ; `None` s'il ne peut pas être calculé (`rate_reason`).
     rate: Decimal | None
+    #: Clé de `RATE_REASONS` quand `rate` est `None`.
+    rate_reason: str | None
     total_credits: Decimal
     covered_credits: Decimal
     #: Matières officielles sans correspondance suffisante.
@@ -171,6 +185,8 @@ def _verdict(
     """Verdict proposé ; `None` = impossible à évaluer (ni contenu ni compétences comparables)."""
     if score is None or not {CONTENT, COMPETENCIES} & scores.keys():
         return None
+    if scores.get(CONTENT, 1.0) < config.content_min_score:
+        return "not_equivalent"
     if score >= config.equivalent_min_score and scores.keys() >= REQUIRED_FOR_EQUIVALENT:
         return "equivalent"
     return "partial" if score >= config.partial_min_score else "not_equivalent"
@@ -181,29 +197,38 @@ def compare(
     targets: Sequence[SubjectFacts],
     vectors: Mapping[str, Sequence[float]],
     config: EquivalenceSettings,
+    granted: Mapping[uuid.UUID, Decimal] | None = None,
 ) -> ComparisonResult:
-    """Correspondances une à une (la plus proche d'abord), puis taux et matières manquantes."""
+    """Correspondances une à une, puis taux et matières manquantes.
+
+    Les matières obligatoires sont appariées avant les options, la plus proche d'abord.
+    `granted` : matières officielles déjà accordées par un responsable, avec leurs crédits ; elles
+    comptent dans le taux et ne sont plus proposées.
+    """
+    granted = granted or {}
     candidates = sorted(
-        (-similarity(o, t, vectors), i, j)
+        (t.is_elective, -similarity(o, t, vectors), i, j)
         for i, o in enumerate(origins)
         for j, t in enumerate(targets)
+        if t.id not in granted
     )
     pairs: dict[int, int] = {}
-    for negative, i, j in candidates:
-        if -negative < config.pair_min_similarity:
-            break
-        if i not in pairs and j not in pairs.values():
+    for _, negative, i, j in candidates:
+        if -negative >= config.pair_min_similarity and i not in pairs and j not in pairs.values():
             pairs[i] = j
 
     lines = [
         assess_pair(o, targets[pairs[i]], vectors, config) if i in pairs else LineResult(origin=o)
         for i, o in enumerate(origins)
     ]
-    return _summary(lines, targets, config)
+    return _summary(lines, targets, config, granted)
 
 
 def _summary(
-    lines: list[LineResult], targets: Sequence[SubjectFacts], config: EquivalenceSettings
+    lines: list[LineResult],
+    targets: Sequence[SubjectFacts],
+    config: EquivalenceSettings,
+    granted: Mapping[uuid.UUID, Decimal],
 ) -> ComparisonResult:
     """Taux = crédits obligatoires couverts / crédits obligatoires du périmètre comparé."""
     by_target = {line.target.id: line for line in lines if line.target is not None}
@@ -211,25 +236,33 @@ def _summary(
     total = covered = Decimal(0)
     missing: list[SubjectFacts] = []
     unassessed: list[SubjectFacts] = []
-    for target in targets:
-        if target.is_elective:
-            continue
+    mandatory = [target for target in targets if not target.is_elective]
+    for target in mandatory:
         credits = target.credits or Decimal(0)
         total += credits
         line = by_target.get(target.id)
-        if line is not None and line.verdict is None:
+        if target.id in granted:
+            covered += min(granted[target.id], credits)
+        elif line is not None and line.verdict is None:
             unassessed.append(target)
         elif line is None or line.verdict == "not_equivalent":
             missing.append(target)
         else:
             covered += credits * share[line.verdict]
-    assessed = any(line.verdict is not None for line in by_target.values())
-    rate = None
-    if total > 0 and (assessed or not by_target):
+    assessed = bool(granted) or any(line.verdict is not None for line in by_target.values())
+    rate = reason = None
+    if not mandatory:
+        reason = NO_MANDATORY_SUBJECT
+    elif any(target.credits is None for target in mandatory):
+        reason = OFFICIAL_CREDITS_MISSING
+    elif by_target and not assessed:
+        reason = NOTHING_ASSESSED
+    else:
         rate = (100 * covered / total).quantize(Decimal("0.01"), ROUND_HALF_UP)
     return ComparisonResult(
         lines=lines,
         rate=rate,
+        rate_reason=reason,
         total_credits=total,
         covered_credits=covered,
         missing_subjects=missing,

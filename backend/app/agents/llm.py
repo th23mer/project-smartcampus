@@ -20,6 +20,10 @@ _THINKING = re.compile(
 )
 
 
+#: Délai de connexion : un serveur injoignable se distingue ainsi d'une réponse trop lente.
+CONNECT_TIMEOUT_S = 10
+
+
 def _clean_content(content: object) -> str | None:
     """Texte utile de la réponse, sans le raisonnement ; `None` s'il n'en reste rien."""
     if not isinstance(content, str):
@@ -168,7 +172,8 @@ async def chat_with_tools(
     if response_format is not None:
         body["response_format"] = dict(response_format)
 
-    request = client.build_request("POST", url, json=body, timeout=timeout)
+    limits = httpx.Timeout(timeout, connect=min(timeout, CONNECT_TIMEOUT_S))
+    request = client.build_request("POST", url, json=body, timeout=limits)
     if settings.llm_api_key is None:
         request.headers.pop("Authorization", None)
     else:

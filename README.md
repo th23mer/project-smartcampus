@@ -181,9 +181,16 @@ L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle
 
 | Élément | Sans modèle | Pour l'activer |
 |---|---|---|
-| Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` ; `colab/SmartCampus_Qwen3_14B.ipynb` sert Qwen3-14B depuis Colab et affiche le bloc à coller |
+| Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` ; Qwen3-14B servi depuis Colab : voir ci-dessous |
 | Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | BGE-M3, désactivé par défaut : voir ci-dessous |
 | Sélecteur de rôle | en dev seulement : en-têtes `X-Dev-*` pour parcourir l'espace staff sans compte | inactif hors `APP_ENV=dev` ou `test` |
+
+**Brancher Qwen3-14B servi par Colab**
+
+1. Une seule fois : `make colab-setup`. Il faut un compte ngrok gratuit (adresse fixe) ; la commande donne les deux secrets à ajouter dans Colab.
+2. À chaque session : `make colab`, puis **Exécution > Tout exécuter** dans le notebook qui s'ouvre. La commande attend le modèle, relance le backend si besoin et pose une question de contrôle.
+
+Chacun utilise son propre compte ngrok et sa propre clé. Offre gratuite de ngrok : 1 Go et 20 000 requêtes par mois. La version gratuite de Colab peut couper la session, surtout pour un usage de type serveur : relancer alors `make colab`. N'envoyer aucune donnée personnelle réelle.
 
 **Activer l'indexation des documents (BGE-M3)** : compter 2,28 Go à télécharger et au moins 4 Go de mémoire libre pour le worker (estimation ; Docker Desktop à 2 Go ne suffit pas).
 
@@ -211,6 +218,7 @@ Le même guide couvre le lancement sans Docker, le premier document, le remplace
 | `make seed` | importer le catalogue officiel ; relancé, il ne crée aucun doublon et ne modifie rien |
 | `make test` | tous les tests (backend pytest + frontend vitest), ≈ 5 min |
 | `make lint` | ruff, eslint, tsc |
+| `make colab-setup`, `make colab` | brancher le modèle servi par Colab (§ 5) |
 | `make activate-bge-m3` | activer BGE-M3 pour l'indexation des documents (§ 5) |
 | `make psql`, `make shell-backend` | console SQL, shell dans le conteneur backend |
 | `make reset-db` | **supprime** la base de dev (demande confirmation) |

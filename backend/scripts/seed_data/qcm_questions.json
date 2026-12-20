@@ -1,0 +1,4782 @@
+[
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "suites",
+    "criterion_key": "logique",
+    "difficulty": 1,
+    "stem": "Quel nombre complète la suite : 3, 6, 12, 24, … ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "30"
+      },
+      {
+        "key": "B",
+        "text": "36"
+      },
+      {
+        "key": "C",
+        "text": "48"
+      },
+      {
+        "key": "D",
+        "text": "60"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Chaque nombre est le double du précédent.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "analogies",
+    "criterion_key": "logique",
+    "difficulty": 1,
+    "stem": "« Livre » est à « lire » ce que « chanson » est à :",
+    "options": [
+      {
+        "key": "A",
+        "text": "écouter"
+      },
+      {
+        "key": "B",
+        "text": "écrire"
+      },
+      {
+        "key": "C",
+        "text": "dessiner"
+      },
+      {
+        "key": "D",
+        "text": "courir"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "On lit un livre, on écoute une chanson.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "classement",
+    "criterion_key": "logique",
+    "difficulty": 2,
+    "stem": "Quel mot est l'intrus ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Pomme"
+      },
+      {
+        "key": "B",
+        "text": "Banane"
+      },
+      {
+        "key": "C",
+        "text": "Orange"
+      },
+      {
+        "key": "D",
+        "text": "Carotte"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "La carotte est un légume, les autres sont des fruits.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "déduction",
+    "criterion_key": "logique",
+    "difficulty": 2,
+    "stem": "Sami est plus grand que Lina. Lina est plus grande qu'Omar. Qui est le plus petit ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Sami"
+      },
+      {
+        "key": "B",
+        "text": "Omar"
+      },
+      {
+        "key": "C",
+        "text": "Lina"
+      },
+      {
+        "key": "D",
+        "text": "On ne peut pas savoir"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Du plus grand au plus petit : Sami, Lina, Omar.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "durées",
+    "criterion_key": "logique",
+    "difficulty": 2,
+    "stem": "Un train part à 9 h 40 et arrive à 11 h 15. Combien de temps dure le trajet ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1 h 25"
+      },
+      {
+        "key": "B",
+        "text": "1 h 35"
+      },
+      {
+        "key": "C",
+        "text": "1 h 45"
+      },
+      {
+        "key": "D",
+        "text": "2 h 35"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "De 9 h 40 à 10 h : 20 min ; de 10 h à 11 h 15 : 1 h 15.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "suites",
+    "criterion_key": "logique",
+    "difficulty": 3,
+    "stem": "Quel nombre complète la suite : 2, 3, 5, 8, 12, … ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "15"
+      },
+      {
+        "key": "B",
+        "text": "16"
+      },
+      {
+        "key": "C",
+        "text": "17"
+      },
+      {
+        "key": "D",
+        "text": "18"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "On ajoute 1, puis 2, puis 3, puis 4, puis 5.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "déduction",
+    "criterion_key": "logique",
+    "difficulty": 3,
+    "stem": "Tous les membres du club portent un badge. Yasmine ne porte pas de badge. Que peut-on conclure ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Yasmine n'est pas membre du club"
+      },
+      {
+        "key": "B",
+        "text": "Yasmine est membre du club"
+      },
+      {
+        "key": "C",
+        "text": "Yasmine a perdu son badge"
+      },
+      {
+        "key": "D",
+        "text": "On ne peut rien conclure"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Si Yasmine était membre, Yasmine porterait un badge.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "proportions",
+    "criterion_key": "logique",
+    "difficulty": 3,
+    "stem": "Au même rythme, 4 personnes peignent un bâtiment en 6 jours. Combien de jours faut-il à 3 personnes ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "4,5 jours"
+      },
+      {
+        "key": "B",
+        "text": "7 jours"
+      },
+      {
+        "key": "C",
+        "text": "9 jours"
+      },
+      {
+        "key": "D",
+        "text": "8 jours"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Le travail vaut 4 × 6 = 24 journées ; 24 ÷ 3 = 8.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "codage",
+    "criterion_key": "logique",
+    "difficulty": 3,
+    "stem": "Dans un code, CHAT s'écrit DIBU. Comment s'écrit LUNE ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "KTMD"
+      },
+      {
+        "key": "B",
+        "text": "MVOF"
+      },
+      {
+        "key": "C",
+        "text": "MVNF"
+      },
+      {
+        "key": "D",
+        "text": "NWPG"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Chaque lettre est remplacée par la suivante dans l'alphabet.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "calendrier",
+    "criterion_key": "logique",
+    "difficulty": 3,
+    "stem": "Aujourd'hui, c'est mercredi. Quel jour serons-nous dans 10 jours ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Vendredi"
+      },
+      {
+        "key": "B",
+        "text": "Dimanche"
+      },
+      {
+        "key": "C",
+        "text": "Samedi"
+      },
+      {
+        "key": "D",
+        "text": "Mercredi"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "7 jours plus tard, c'est encore mercredi ; puis 3 jours de plus.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "suites",
+    "criterion_key": "logique",
+    "difficulty": 4,
+    "stem": "Quel nombre complète la suite : 2, 6, 12, 20, 30, … ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "42"
+      },
+      {
+        "key": "B",
+        "text": "36"
+      },
+      {
+        "key": "C",
+        "text": "40"
+      },
+      {
+        "key": "D",
+        "text": "44"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "On ajoute 4, 6, 8, 10, puis 12.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "énigmes",
+    "criterion_key": "logique",
+    "difficulty": 4,
+    "stem": "Un cadeau est caché dans une seule des trois boîtes. Rouge : « Le cadeau est ici. » Bleue : « Le cadeau n'est pas ici. » Verte : « Le cadeau n'est pas dans la boîte rouge. » Une seule phrase est vraie. Où est le cadeau ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Boîte rouge"
+      },
+      {
+        "key": "B",
+        "text": "Boîte verte"
+      },
+      {
+        "key": "C",
+        "text": "Boîte bleue"
+      },
+      {
+        "key": "D",
+        "text": "On ne peut pas savoir"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "S'il est dans la bleue, seule la phrase de la verte est vraie. Dans les deux autres cas, deux phrases sont vraies.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "ordre",
+    "criterion_key": "logique",
+    "difficulty": 4,
+    "stem": "Quatre personnes font la queue. Salma est la première. Ali est devant Nour. Karim est juste derrière Nour. Qui est en deuxième position ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Nour"
+      },
+      {
+        "key": "B",
+        "text": "Ali"
+      },
+      {
+        "key": "C",
+        "text": "Karim"
+      },
+      {
+        "key": "D",
+        "text": "On ne peut pas savoir"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "L'ordre est Salma, Ali, Nour, Karim.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "raisonnement",
+    "criterion_key": "logique",
+    "difficulty": 5,
+    "stem": "Un tiroir contient 8 chaussettes noires et 8 blanches, mélangées. Sans regarder, combien faut-il en prendre au minimum pour être sûr d'en avoir deux de la même couleur ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "2"
+      },
+      {
+        "key": "B",
+        "text": "9"
+      },
+      {
+        "key": "C",
+        "text": "8"
+      },
+      {
+        "key": "D",
+        "text": "3"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Avec 2, on peut avoir une de chaque couleur ; la troisième forme forcément une paire.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "pourcentages",
+    "criterion_key": "logique",
+    "difficulty": 5,
+    "stem": "Un prix augmente de 20 %, puis le nouveau prix baisse de 20 %. Par rapport au prix de départ, le prix final :",
+    "options": [
+      {
+        "key": "A",
+        "text": "est 4 % plus bas"
+      },
+      {
+        "key": "B",
+        "text": "est le même"
+      },
+      {
+        "key": "C",
+        "text": "est 4 % plus haut"
+      },
+      {
+        "key": "D",
+        "text": "est 2 % plus bas"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Exemple : 100 devient 120, puis 120 − 24 = 96.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "matériel",
+    "criterion_key": "numerique",
+    "difficulty": 1,
+    "stem": "Quel appareil relie les équipements d'une maison à Internet ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "L'imprimante"
+      },
+      {
+        "key": "B",
+        "text": "Le routeur (la box)"
+      },
+      {
+        "key": "C",
+        "text": "L'écran"
+      },
+      {
+        "key": "D",
+        "text": "La clé USB"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Il fait le lien entre la maison et le réseau du fournisseur.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "sécurité",
+    "criterion_key": "numerique",
+    "difficulty": 1,
+    "stem": "Lequel de ces mots de passe est le plus solide ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "123456789"
+      },
+      {
+        "key": "B",
+        "text": "azerty2024"
+      },
+      {
+        "key": "C",
+        "text": "motdepasse"
+      },
+      {
+        "key": "D",
+        "text": "Lune7!bleu-Chat4"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Il est long et mélange lettres, chiffres et symboles.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "matériel et logiciel",
+    "criterion_key": "numerique",
+    "difficulty": 2,
+    "stem": "Parmi ces éléments, lequel est un logiciel ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le navigateur web"
+      },
+      {
+        "key": "B",
+        "text": "Le clavier"
+      },
+      {
+        "key": "C",
+        "text": "La souris"
+      },
+      {
+        "key": "D",
+        "text": "L'écran"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Les trois autres sont du matériel, que l'on peut toucher.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "suite d'instructions",
+    "criterion_key": "numerique",
+    "difficulty": 2,
+    "stem": "Un robot regarde vers le nord. Il avance de 2 pas, tourne à droite d'un quart de tour, puis avance de 3 pas. Vers où regarde-t-il à la fin ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le nord"
+      },
+      {
+        "key": "B",
+        "text": "L'ouest"
+      },
+      {
+        "key": "C",
+        "text": "L'est"
+      },
+      {
+        "key": "D",
+        "text": "Le sud"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Face au nord, un quart de tour à droite mène à l'est.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "vitesses",
+    "criterion_key": "bases",
+    "difficulty": 2,
+    "stem": "Un fichier de 600 Mo se télécharge à 20 Mo par seconde. Combien de temps faut-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "20 secondes"
+      },
+      {
+        "key": "B",
+        "text": "30 secondes"
+      },
+      {
+        "key": "C",
+        "text": "60 secondes"
+      },
+      {
+        "key": "D",
+        "text": "120 secondes"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "600 ÷ 20 = 30.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "pourcentages",
+    "criterion_key": "bases",
+    "difficulty": 2,
+    "stem": "Un clavier coûte 80 DT. Il y a 25 % de remise. Quel est son nouveau prix ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "55 DT"
+      },
+      {
+        "key": "B",
+        "text": "65 DT"
+      },
+      {
+        "key": "C",
+        "text": "60 DT"
+      },
+      {
+        "key": "D",
+        "text": "75 DT"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "25 % de 80 = 20 ; 80 − 20 = 60.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "répétitions",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Un compteur vaut 0. On répète 5 fois l'instruction « ajouter 3 ». Combien vaut-il à la fin ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "8"
+      },
+      {
+        "key": "B",
+        "text": "12"
+      },
+      {
+        "key": "C",
+        "text": "18"
+      },
+      {
+        "key": "D",
+        "text": "15"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "5 × 3 = 15.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "conditions",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Un billet est réduit si l'âge est « moins de 12 ans » ou « plus de 65 ans ». Qui a droit à la réduction ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Une personne de 70 ans"
+      },
+      {
+        "key": "B",
+        "text": "Une personne de 12 ans"
+      },
+      {
+        "key": "C",
+        "text": "Une personne de 65 ans"
+      },
+      {
+        "key": "D",
+        "text": "Une personne de 40 ans"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "12 n'est pas « moins de 12 » et 65 n'est pas « plus de 65 ».",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "sécurité",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Un message urgent de votre « banque » demande votre mot de passe par un lien. Que faire ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Répondre vite"
+      },
+      {
+        "key": "B",
+        "text": "Ne pas cliquer et appeler la banque au numéro officiel"
+      },
+      {
+        "key": "C",
+        "text": "Cliquer pour vérifier"
+      },
+      {
+        "key": "D",
+        "text": "L'envoyer à ses amis"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une banque ne demande jamais un mot de passe par message : c'est une arnaque courante.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "données",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Deux étudiants peuvent avoir le même nom. Quelle information permet de les distinguer à coup sûr dans un fichier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le prénom"
+      },
+      {
+        "key": "B",
+        "text": "La date de naissance"
+      },
+      {
+        "key": "C",
+        "text": "Le numéro d'inscription"
+      },
+      {
+        "key": "D",
+        "text": "La ville"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Il est unique ; les autres informations peuvent être identiques.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "dénombrement",
+    "criterion_key": "bases",
+    "difficulty": 3,
+    "stem": "Un interrupteur a 2 positions. Combien de combinaisons différentes peut-on faire avec 3 interrupteurs ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "3"
+      },
+      {
+        "key": "B",
+        "text": "6"
+      },
+      {
+        "key": "C",
+        "text": "9"
+      },
+      {
+        "key": "D",
+        "text": "8"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "2 × 2 × 2 = 8.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "fonctions",
+    "criterion_key": "bases",
+    "difficulty": 3,
+    "stem": "Soit f(x) = 2x + 3. Pour quelle valeur de x a-t-on f(x) = 11 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "4"
+      },
+      {
+        "key": "B",
+        "text": "3"
+      },
+      {
+        "key": "C",
+        "text": "5"
+      },
+      {
+        "key": "D",
+        "text": "7"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "2x = 8, donc x = 4.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "recherche",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "Quelqu'un choisit un nombre de 1 à 100 et répond « plus grand », « plus petit » ou « trouvé ». En proposant toujours le milieu, combien de propositions suffisent dans tous les cas ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5"
+      },
+      {
+        "key": "B",
+        "text": "7"
+      },
+      {
+        "key": "C",
+        "text": "50"
+      },
+      {
+        "key": "D",
+        "text": "100"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Chaque réponse élimine environ la moitié des nombres : 100, 50, 25, 12, 6, 3, 1.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "variables",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "Au départ, x = 5 et y = 2. On fait dans l'ordre : x devient x + y, puis y devient x − y. Quelles sont les valeurs finales ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "x = 7 et y = 2"
+      },
+      {
+        "key": "B",
+        "text": "x = 5 et y = 7"
+      },
+      {
+        "key": "C",
+        "text": "x = 7 et y = 3"
+      },
+      {
+        "key": "D",
+        "text": "x = 7 et y = 5"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "x devient 7 ; puis y devient 7 − 2 = 5, avec la nouvelle valeur de x.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "tri",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "Liste : 4, 2, 7, 1. On la parcourt une seule fois de gauche à droite, en échangeant deux voisins s'ils ne sont pas dans l'ordre croissant. Quel est le résultat ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1, 2, 4, 7"
+      },
+      {
+        "key": "B",
+        "text": "2, 4, 7, 1"
+      },
+      {
+        "key": "C",
+        "text": "2, 4, 1, 7"
+      },
+      {
+        "key": "D",
+        "text": "4, 2, 1, 7"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "On échange 4 et 2, on garde 4 et 7, puis on échange 7 et 1.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "représentation",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "En binaire, les positions valent 8, 4, 2 et 1. On additionne celles qui contiennent un 1. Que vaut 1011 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "11"
+      },
+      {
+        "key": "B",
+        "text": "7"
+      },
+      {
+        "key": "C",
+        "text": "13"
+      },
+      {
+        "key": "D",
+        "text": "1011"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "8 + 0 + 2 + 1 = 11.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "répétitions",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "Un robot répète 3 fois : « avancer de 1 pas, puis faire 2 fois : avancer de 2 pas ». De combien de pas avance-t-il au total ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "7"
+      },
+      {
+        "key": "B",
+        "text": "15"
+      },
+      {
+        "key": "C",
+        "text": "9"
+      },
+      {
+        "key": "D",
+        "text": "18"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Un tour = 1 + 2 × 2 = 5 pas ; 3 tours = 15 pas.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "dénombrement",
+    "criterion_key": "bases",
+    "difficulty": 4,
+    "stem": "Un code contient 2 lettres (26 possibles chacune), puis 1 chiffre (10 possibles). Les répétitions sont permises. Combien de codes existe-t-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "62"
+      },
+      {
+        "key": "B",
+        "text": "520"
+      },
+      {
+        "key": "C",
+        "text": "17 576"
+      },
+      {
+        "key": "D",
+        "text": "6 760"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "26 × 26 × 10 = 6 760.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "bénéfice",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "Une boutique achète un article 30 DT et le revend 45 DT. Combien gagne-t-elle par article ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "15 DT"
+      },
+      {
+        "key": "B",
+        "text": "10 DT"
+      },
+      {
+        "key": "C",
+        "text": "30 DT"
+      },
+      {
+        "key": "D",
+        "text": "75 DT"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "45 − 30 = 15.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "coûts",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "Quelle dépense d'un café reste la même chaque mois, quel que soit le nombre de clients ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le lait"
+      },
+      {
+        "key": "B",
+        "text": "Les gobelets"
+      },
+      {
+        "key": "C",
+        "text": "Les grains de café"
+      },
+      {
+        "key": "D",
+        "text": "Le loyer du local"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Les autres dépenses augmentent avec le nombre de clients.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "bénéfice",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Une boutique vend 40 articles à 25 DT. Ses dépenses totales sont de 700 DT. Quel est son bénéfice ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "700 DT"
+      },
+      {
+        "key": "B",
+        "text": "1 000 DT"
+      },
+      {
+        "key": "C",
+        "text": "300 DT"
+      },
+      {
+        "key": "D",
+        "text": "1 700 DT"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "40 × 25 = 1 000 ; 1 000 − 700 = 300.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "offre et demande",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Le prix d'un produit courant augmente fortement et rien d'autre ne change. Que font en général les clients ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Ils en achètent plus"
+      },
+      {
+        "key": "B",
+        "text": "Ils en achètent moins"
+      },
+      {
+        "key": "C",
+        "text": "Ils en achètent autant"
+      },
+      {
+        "key": "D",
+        "text": "Ils n'en achètent plus du tout"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "En général, la demande baisse quand le prix monte.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "seuil de rentabilité",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Un stand coûte 200 DT. Chaque article vendu rapporte 5 DT, une fois son achat payé. Combien d'articles faut-il vendre pour ne rien perdre ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "20"
+      },
+      {
+        "key": "B",
+        "text": "40"
+      },
+      {
+        "key": "C",
+        "text": "100"
+      },
+      {
+        "key": "D",
+        "text": "200"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "200 ÷ 5 = 40.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "évolution",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Ventes : 100 en janvier, 120 en février, 138 en mars. Quel mois a la plus forte hausse en pourcentage par rapport au mois précédent ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Février"
+      },
+      {
+        "key": "B",
+        "text": "Mars"
+      },
+      {
+        "key": "C",
+        "text": "La hausse est la même"
+      },
+      {
+        "key": "D",
+        "text": "Aucun : les ventes baissent"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Février : +20 %. Mars : 18 ÷ 120 = +15 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "équations",
+    "criterion_key": "bases",
+    "difficulty": 2,
+    "stem": "Quelle est la solution de 3x − 5 = 10 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "x = 3"
+      },
+      {
+        "key": "B",
+        "text": "x = 15"
+      },
+      {
+        "key": "C",
+        "text": "x = 2"
+      },
+      {
+        "key": "D",
+        "text": "x = 5"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "3x = 15, donc x = 5.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "dérivées",
+    "criterion_key": "bases",
+    "difficulty": 2,
+    "stem": "Quelle est la dérivée de x² ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "x"
+      },
+      {
+        "key": "B",
+        "text": "x³"
+      },
+      {
+        "key": "C",
+        "text": "2x"
+      },
+      {
+        "key": "D",
+        "text": "2"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "La dérivée de x² est 2x.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "second degré",
+    "criterion_key": "bases",
+    "difficulty": 3,
+    "stem": "Quelles sont les solutions de x² − 4x + 3 = 0 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "−1 et −3"
+      },
+      {
+        "key": "B",
+        "text": "1 et 3"
+      },
+      {
+        "key": "C",
+        "text": "2 et 4"
+      },
+      {
+        "key": "D",
+        "text": "0 et 4"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "(x − 1)(x − 3) = x² − 4x + 3.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "mécanique",
+    "criterion_key": "bases",
+    "difficulty": 3,
+    "stem": "On lâche une balle sans vitesse initiale et sans frottement. Avec g = 10 m/s², quelle est sa vitesse après 2 secondes ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "20 m/s"
+      },
+      {
+        "key": "B",
+        "text": "5 m/s"
+      },
+      {
+        "key": "C",
+        "text": "10 m/s"
+      },
+      {
+        "key": "D",
+        "text": "40 m/s"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "v = g × t = 10 × 2.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "suites",
+    "criterion_key": "bases",
+    "difficulty": 4,
+    "stem": "Une suite géométrique a pour premier terme u₀ = 3 et pour raison 2. Que vaut u₄ ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "48"
+      },
+      {
+        "key": "B",
+        "text": "11"
+      },
+      {
+        "key": "C",
+        "text": "24"
+      },
+      {
+        "key": "D",
+        "text": "96"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "3 × 2 × 2 × 2 × 2 = 48.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "probabilités",
+    "criterion_key": "bases",
+    "difficulty": 4,
+    "stem": "On lance deux fois un dé équilibré. Quelle est la probabilité d'obtenir deux fois 6 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1/6"
+      },
+      {
+        "key": "B",
+        "text": "1/12"
+      },
+      {
+        "key": "C",
+        "text": "1/3"
+      },
+      {
+        "key": "D",
+        "text": "1/36"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "1/6 × 1/6 = 1/36.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "démarche projet",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Un client demande un nouveau système. Que faut-il faire en premier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Choisir la technologie"
+      },
+      {
+        "key": "B",
+        "text": "Commencer la réalisation"
+      },
+      {
+        "key": "C",
+        "text": "Comprendre et écrire son besoin"
+      },
+      {
+        "key": "D",
+        "text": "Former les utilisateurs"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Les autres étapes dépendent du besoin.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "démarche projet",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Un client demande un nouveau système. Que faut-il faire en premier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Choisir la technologie"
+      },
+      {
+        "key": "B",
+        "text": "Commencer la réalisation"
+      },
+      {
+        "key": "C",
+        "text": "Comprendre et écrire son besoin"
+      },
+      {
+        "key": "D",
+        "text": "Former les utilisateurs"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Les autres étapes dépendent du besoin.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "démarche projet",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Un client demande un nouveau système. Que faut-il faire en premier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Choisir la technologie"
+      },
+      {
+        "key": "B",
+        "text": "Commencer la réalisation"
+      },
+      {
+        "key": "C",
+        "text": "Comprendre et écrire son besoin"
+      },
+      {
+        "key": "D",
+        "text": "Former les utilisateurs"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Les autres étapes dépendent du besoin.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "démarche projet",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Un client demande un nouveau système. Que faut-il faire en premier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Choisir la technologie"
+      },
+      {
+        "key": "B",
+        "text": "Commencer la réalisation"
+      },
+      {
+        "key": "C",
+        "text": "Comprendre et écrire son besoin"
+      },
+      {
+        "key": "D",
+        "text": "Former les utilisateurs"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Les autres étapes dépendent du besoin.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "démarche projet",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Un client demande un nouveau système. Que faut-il faire en premier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Choisir la technologie"
+      },
+      {
+        "key": "B",
+        "text": "Commencer la réalisation"
+      },
+      {
+        "key": "C",
+        "text": "Comprendre et écrire son besoin"
+      },
+      {
+        "key": "D",
+        "text": "Former les utilisateurs"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Les autres étapes dépendent du besoin.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "mesures",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Cinq mesures d'une même pièce donnent 9,8 ; 10,1 ; 10,0 ; 9,9 ; 14,0. Que faire de la valeur 14,0 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La supprimer sans le signaler"
+      },
+      {
+        "key": "B",
+        "text": "Vérifier la mesure avant de décider"
+      },
+      {
+        "key": "C",
+        "text": "La remplacer par 10,0"
+      },
+      {
+        "key": "D",
+        "text": "La garder sans rien vérifier"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une valeur étrange peut être une erreur ou un vrai défaut : on cherche la cause.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "mesures",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Cinq mesures d'une même pièce donnent 9,8 ; 10,1 ; 10,0 ; 9,9 ; 14,0. Que faire de la valeur 14,0 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La supprimer sans le signaler"
+      },
+      {
+        "key": "B",
+        "text": "Vérifier la mesure avant de décider"
+      },
+      {
+        "key": "C",
+        "text": "La remplacer par 10,0"
+      },
+      {
+        "key": "D",
+        "text": "La garder sans rien vérifier"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une valeur étrange peut être une erreur ou un vrai défaut : on cherche la cause.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "mesures",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Cinq mesures d'une même pièce donnent 9,8 ; 10,1 ; 10,0 ; 9,9 ; 14,0. Que faire de la valeur 14,0 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La supprimer sans le signaler"
+      },
+      {
+        "key": "B",
+        "text": "Vérifier la mesure avant de décider"
+      },
+      {
+        "key": "C",
+        "text": "La remplacer par 10,0"
+      },
+      {
+        "key": "D",
+        "text": "La garder sans rien vérifier"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une valeur étrange peut être une erreur ou un vrai défaut : on cherche la cause.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "mesures",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Cinq mesures d'une même pièce donnent 9,8 ; 10,1 ; 10,0 ; 9,9 ; 14,0. Que faire de la valeur 14,0 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La supprimer sans le signaler"
+      },
+      {
+        "key": "B",
+        "text": "Vérifier la mesure avant de décider"
+      },
+      {
+        "key": "C",
+        "text": "La remplacer par 10,0"
+      },
+      {
+        "key": "D",
+        "text": "La garder sans rien vérifier"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une valeur étrange peut être une erreur ou un vrai défaut : on cherche la cause.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "mesures",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Cinq mesures d'une même pièce donnent 9,8 ; 10,1 ; 10,0 ; 9,9 ; 14,0. Que faire de la valeur 14,0 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La supprimer sans le signaler"
+      },
+      {
+        "key": "B",
+        "text": "Vérifier la mesure avant de décider"
+      },
+      {
+        "key": "C",
+        "text": "La remplacer par 10,0"
+      },
+      {
+        "key": "D",
+        "text": "La garder sans rien vérifier"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une valeur étrange peut être une erreur ou un vrai défaut : on cherche la cause.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "planification",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "La tâche A dure 3 jours et B dure 5 jours ; elles peuvent se faire en même temps. C dure 2 jours et commence quand A et B sont finies. Quelle est la durée minimale ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 jours"
+      },
+      {
+        "key": "B",
+        "text": "7 jours"
+      },
+      {
+        "key": "C",
+        "text": "8 jours"
+      },
+      {
+        "key": "D",
+        "text": "10 jours"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "La plus longue de A et B (5 jours), puis C (2 jours).",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "planification",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "La tâche A dure 3 jours et B dure 5 jours ; elles peuvent se faire en même temps. C dure 2 jours et commence quand A et B sont finies. Quelle est la durée minimale ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 jours"
+      },
+      {
+        "key": "B",
+        "text": "7 jours"
+      },
+      {
+        "key": "C",
+        "text": "8 jours"
+      },
+      {
+        "key": "D",
+        "text": "10 jours"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "La plus longue de A et B (5 jours), puis C (2 jours).",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "planification",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "La tâche A dure 3 jours et B dure 5 jours ; elles peuvent se faire en même temps. C dure 2 jours et commence quand A et B sont finies. Quelle est la durée minimale ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 jours"
+      },
+      {
+        "key": "B",
+        "text": "7 jours"
+      },
+      {
+        "key": "C",
+        "text": "8 jours"
+      },
+      {
+        "key": "D",
+        "text": "10 jours"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "La plus longue de A et B (5 jours), puis C (2 jours).",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "planification",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "La tâche A dure 3 jours et B dure 5 jours ; elles peuvent se faire en même temps. C dure 2 jours et commence quand A et B sont finies. Quelle est la durée minimale ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 jours"
+      },
+      {
+        "key": "B",
+        "text": "7 jours"
+      },
+      {
+        "key": "C",
+        "text": "8 jours"
+      },
+      {
+        "key": "D",
+        "text": "10 jours"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "La plus longue de A et B (5 jours), puis C (2 jours).",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "planification",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "La tâche A dure 3 jours et B dure 5 jours ; elles peuvent se faire en même temps. C dure 2 jours et commence quand A et B sont finies. Quelle est la durée minimale ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 jours"
+      },
+      {
+        "key": "B",
+        "text": "7 jours"
+      },
+      {
+        "key": "C",
+        "text": "8 jours"
+      },
+      {
+        "key": "D",
+        "text": "10 jours"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "La plus longue de A et B (5 jours), puis C (2 jours).",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "fiabilité",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Un système marche seulement si ses deux composants marchent. Chacun a 90 % de chances de marcher, indépendamment de l'autre. Quelle est la fiabilité du système ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "81 %"
+      },
+      {
+        "key": "B",
+        "text": "90 %"
+      },
+      {
+        "key": "C",
+        "text": "99 %"
+      },
+      {
+        "key": "D",
+        "text": "45 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "0,9 × 0,9 = 0,81.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "fiabilité",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Un système marche seulement si ses deux composants marchent. Chacun a 90 % de chances de marcher, indépendamment de l'autre. Quelle est la fiabilité du système ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "81 %"
+      },
+      {
+        "key": "B",
+        "text": "90 %"
+      },
+      {
+        "key": "C",
+        "text": "99 %"
+      },
+      {
+        "key": "D",
+        "text": "45 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "0,9 × 0,9 = 0,81.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "fiabilité",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Un système marche seulement si ses deux composants marchent. Chacun a 90 % de chances de marcher, indépendamment de l'autre. Quelle est la fiabilité du système ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "81 %"
+      },
+      {
+        "key": "B",
+        "text": "90 %"
+      },
+      {
+        "key": "C",
+        "text": "99 %"
+      },
+      {
+        "key": "D",
+        "text": "45 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "0,9 × 0,9 = 0,81.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "fiabilité",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Un système marche seulement si ses deux composants marchent. Chacun a 90 % de chances de marcher, indépendamment de l'autre. Quelle est la fiabilité du système ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "81 %"
+      },
+      {
+        "key": "B",
+        "text": "90 %"
+      },
+      {
+        "key": "C",
+        "text": "99 %"
+      },
+      {
+        "key": "D",
+        "text": "45 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "0,9 × 0,9 = 0,81.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "fiabilité",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Un système marche seulement si ses deux composants marchent. Chacun a 90 % de chances de marcher, indépendamment de l'autre. Quelle est la fiabilité du système ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "81 %"
+      },
+      {
+        "key": "B",
+        "text": "90 %"
+      },
+      {
+        "key": "C",
+        "text": "99 %"
+      },
+      {
+        "key": "D",
+        "text": "45 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "0,9 × 0,9 = 0,81.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "probabilités",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Sur 1 000 pièces, 10 sont défectueuses. Un contrôle les repère toutes, mais signale aussi à tort 10 % des bonnes pièces. Parmi les pièces signalées, quelle part est vraiment défectueuse ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Environ 50 %"
+      },
+      {
+        "key": "B",
+        "text": "Environ 90 %"
+      },
+      {
+        "key": "C",
+        "text": "100 %"
+      },
+      {
+        "key": "D",
+        "text": "Environ 9 %"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Signalées : 10 + 99 = 109 ; 10 ÷ 109 ≈ 9 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "probabilités",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Sur 1 000 pièces, 10 sont défectueuses. Un contrôle les repère toutes, mais signale aussi à tort 10 % des bonnes pièces. Parmi les pièces signalées, quelle part est vraiment défectueuse ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Environ 50 %"
+      },
+      {
+        "key": "B",
+        "text": "Environ 90 %"
+      },
+      {
+        "key": "C",
+        "text": "100 %"
+      },
+      {
+        "key": "D",
+        "text": "Environ 9 %"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Signalées : 10 + 99 = 109 ; 10 ÷ 109 ≈ 9 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "probabilités",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Sur 1 000 pièces, 10 sont défectueuses. Un contrôle les repère toutes, mais signale aussi à tort 10 % des bonnes pièces. Parmi les pièces signalées, quelle part est vraiment défectueuse ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Environ 50 %"
+      },
+      {
+        "key": "B",
+        "text": "Environ 90 %"
+      },
+      {
+        "key": "C",
+        "text": "100 %"
+      },
+      {
+        "key": "D",
+        "text": "Environ 9 %"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Signalées : 10 + 99 = 109 ; 10 ÷ 109 ≈ 9 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "probabilités",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Sur 1 000 pièces, 10 sont défectueuses. Un contrôle les repère toutes, mais signale aussi à tort 10 % des bonnes pièces. Parmi les pièces signalées, quelle part est vraiment défectueuse ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Environ 50 %"
+      },
+      {
+        "key": "B",
+        "text": "Environ 90 %"
+      },
+      {
+        "key": "C",
+        "text": "100 %"
+      },
+      {
+        "key": "D",
+        "text": "Environ 9 %"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Signalées : 10 + 99 = 109 ; 10 ÷ 109 ≈ 9 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "probabilités",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Sur 1 000 pièces, 10 sont défectueuses. Un contrôle les repère toutes, mais signale aussi à tort 10 % des bonnes pièces. Parmi les pièces signalées, quelle part est vraiment défectueuse ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Environ 50 %"
+      },
+      {
+        "key": "B",
+        "text": "Environ 90 %"
+      },
+      {
+        "key": "C",
+        "text": "100 %"
+      },
+      {
+        "key": "D",
+        "text": "Environ 9 %"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Signalées : 10 + 99 = 109 ; 10 ÷ 109 ≈ 9 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "ordre de grandeur",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Un traitement compare chaque élément à tous les autres. Si le nombre d'éléments est multiplié par 10, par combien environ le nombre de comparaisons est-il multiplié ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10"
+      },
+      {
+        "key": "B",
+        "text": "20"
+      },
+      {
+        "key": "C",
+        "text": "100"
+      },
+      {
+        "key": "D",
+        "text": "1 000"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Le nombre de comparaisons dépend du carré du nombre d'éléments.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "ordre de grandeur",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Un traitement compare chaque élément à tous les autres. Si le nombre d'éléments est multiplié par 10, par combien environ le nombre de comparaisons est-il multiplié ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10"
+      },
+      {
+        "key": "B",
+        "text": "20"
+      },
+      {
+        "key": "C",
+        "text": "100"
+      },
+      {
+        "key": "D",
+        "text": "1 000"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Le nombre de comparaisons dépend du carré du nombre d'éléments.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "ordre de grandeur",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Un traitement compare chaque élément à tous les autres. Si le nombre d'éléments est multiplié par 10, par combien environ le nombre de comparaisons est-il multiplié ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10"
+      },
+      {
+        "key": "B",
+        "text": "20"
+      },
+      {
+        "key": "C",
+        "text": "100"
+      },
+      {
+        "key": "D",
+        "text": "1 000"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Le nombre de comparaisons dépend du carré du nombre d'éléments.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "ordre de grandeur",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Un traitement compare chaque élément à tous les autres. Si le nombre d'éléments est multiplié par 10, par combien environ le nombre de comparaisons est-il multiplié ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10"
+      },
+      {
+        "key": "B",
+        "text": "20"
+      },
+      {
+        "key": "C",
+        "text": "100"
+      },
+      {
+        "key": "D",
+        "text": "1 000"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Le nombre de comparaisons dépend du carré du nombre d'éléments.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "ordre de grandeur",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Un traitement compare chaque élément à tous les autres. Si le nombre d'éléments est multiplié par 10, par combien environ le nombre de comparaisons est-il multiplié ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10"
+      },
+      {
+        "key": "B",
+        "text": "20"
+      },
+      {
+        "key": "C",
+        "text": "100"
+      },
+      {
+        "key": "D",
+        "text": "1 000"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Le nombre de comparaisons dépend du carré du nombre d'éléments.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Pourquoi as-tu choisi cette formation ?",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "une raison concrète, pas seulement « c'est bien »",
+      "un lien avec ses goûts ou ses matières",
+      "un exemple personnel"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Quel métier ou quel domaine t'attire après tes études, et pourquoi ?",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "un métier ou un domaine cité",
+      "une raison",
+      "un lien avec la formation"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Raconte un projet ou une activité dont tu es fier ou fière.",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "le projet est décrit",
+      "son rôle personnel est clair",
+      "ce que cela lui a appris"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Décris une difficulté que tu as rencontrée dans tes études. Comment as-tu réagi ?",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "une difficulté précise",
+      "une action pour avancer",
+      "le résultat ou la leçon tirée"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Quelle matière préfères-tu, et qu'est-ce qui te plaît dans cette matière ?",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "une matière citée",
+      "une raison précise",
+      "un exemple de cours, d'exercice ou de travail"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Comment t'organises-tu quand tu as plusieurs travaux à rendre en même temps ?",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "un ordre de priorité",
+      "une méthode ou un outil",
+      "un exemple vécu ou réaliste"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Raconte une situation où tu as travaillé en groupe. Quel était ton rôle ?",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "la situation est décrite",
+      "son rôle est précisé",
+      "une façon de régler un problème ou de s'entendre"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Qu'as-tu déjà fait pour découvrir cette formation ou ce domaine ?",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "une démarche concrète (lecture, vidéo, rencontre, essai)",
+      "ce que cela lui a appris",
+      "une question ou une envie d'aller plus loin"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Quel est ton point fort, et quel point voudrais-tu améliorer ?",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "un point fort avec un exemple",
+      "un point à améliorer",
+      "une idée pour progresser"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": null,
+    "speciality_code": null,
+    "question_type": "open",
+    "topic": "motivation",
+    "criterion_key": "motivation",
+    "difficulty": 1,
+    "stem": "Qu'attends-tu de ta première année dans cette formation ?",
+    "options": [],
+    "correct_keys": [],
+    "expected_points": [
+      "une attente précise",
+      "un lien avec son projet",
+      "un effort que la personne est prête à faire"
+    ],
+    "explanation": null,
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "conversions",
+    "criterion_key": "bases",
+    "difficulty": 2,
+    "stem": "Une voiture roule à 72 km/h. Quelle est sa vitesse en mètres par seconde ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "7,2 m/s"
+      },
+      {
+        "key": "B",
+        "text": "36 m/s"
+      },
+      {
+        "key": "C",
+        "text": "20 m/s"
+      },
+      {
+        "key": "D",
+        "text": "72 m/s"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "72 ÷ 3,6 = 20.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "équations",
+    "criterion_key": "bases",
+    "difficulty": 2,
+    "stem": "Quelles sont les solutions de x² = 9 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "3 seulement"
+      },
+      {
+        "key": "B",
+        "text": "−3 et 3"
+      },
+      {
+        "key": "C",
+        "text": "9 et −9"
+      },
+      {
+        "key": "D",
+        "text": "81"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "(−3)² = 9 et 3² = 9.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "mouvement",
+    "criterion_key": "bases",
+    "difficulty": 3,
+    "stem": "Une voiture roule à 20 m/s et freine régulièrement. Elle s'arrête en 4 secondes. Que vaut sa décélération ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 m/s²"
+      },
+      {
+        "key": "B",
+        "text": "4 m/s²"
+      },
+      {
+        "key": "C",
+        "text": "16 m/s²"
+      },
+      {
+        "key": "D",
+        "text": "80 m/s²"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "20 ÷ 4 = 5.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "électricité",
+    "criterion_key": "bases",
+    "difficulty": 3,
+    "stem": "On applique 12 volts à une résistance de 100 ohms. Quel courant la traverse ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1,2 A"
+      },
+      {
+        "key": "B",
+        "text": "8,3 A"
+      },
+      {
+        "key": "C",
+        "text": "1 200 A"
+      },
+      {
+        "key": "D",
+        "text": "0,12 A"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "I = U ÷ R = 12 ÷ 100.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "dérivées",
+    "criterion_key": "bases",
+    "difficulty": 4,
+    "stem": "Quelle est la dérivée de x³ + 2x ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "x² + 2"
+      },
+      {
+        "key": "B",
+        "text": "3x + 2"
+      },
+      {
+        "key": "C",
+        "text": "3x²"
+      },
+      {
+        "key": "D",
+        "text": "3x² + 2"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "La dérivée de x³ est 3x² et celle de 2x est 2.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "PREPA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "énergie",
+    "criterion_key": "bases",
+    "difficulty": 4,
+    "stem": "L'énergie cinétique vaut ½ × m × v². Si la vitesse double, l'énergie est :",
+    "options": [
+      {
+        "key": "A",
+        "text": "multipliée par 2"
+      },
+      {
+        "key": "B",
+        "text": "multipliée par 8"
+      },
+      {
+        "key": "C",
+        "text": "multipliée par 4"
+      },
+      {
+        "key": "D",
+        "text": "inchangée"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "La vitesse est au carré : 2² = 4.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "bases de données",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Dans une table, à quoi sert une clé primaire ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Chiffrer les données"
+      },
+      {
+        "key": "B",
+        "text": "Identifier chaque ligne de façon unique"
+      },
+      {
+        "key": "C",
+        "text": "Trier les colonnes"
+      },
+      {
+        "key": "D",
+        "text": "Sauvegarder la table"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Deux lignes ne peuvent pas avoir la même clé primaire.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "tests",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Un champ accepte les âges entiers de 18 à 60 inclus. Quelles valeurs testent le mieux les limites ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "17, 18, 60 et 61"
+      },
+      {
+        "key": "B",
+        "text": "30 et 40"
+      },
+      {
+        "key": "C",
+        "text": "18 et 30"
+      },
+      {
+        "key": "D",
+        "text": "0 et 100"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "On teste juste avant et juste sur chaque limite.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "algorithmique",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "On cherche une valeur dans 1 000 éléments triés, par dichotomie. Combien de comparaisons faut-il au maximum, environ ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10"
+      },
+      {
+        "key": "B",
+        "text": "100"
+      },
+      {
+        "key": "C",
+        "text": "500"
+      },
+      {
+        "key": "D",
+        "text": "1 000"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "2¹⁰ = 1 024 : on divise par deux environ 10 fois.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "sécurité",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Comment une application doit-elle enregistrer les mots de passe ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "En clair dans la base"
+      },
+      {
+        "key": "B",
+        "text": "Dans le code source"
+      },
+      {
+        "key": "C",
+        "text": "Dans un fichier partagé"
+      },
+      {
+        "key": "D",
+        "text": "Hachés avec un sel"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Même en cas de fuite, les mots de passe ne sont pas directement lisibles.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "SQL",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Il y a 3 clients ; un seul a passé des commandes, et il en a 2. Combien de lignes renvoie « Clients LEFT JOIN Commandes » ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "2"
+      },
+      {
+        "key": "B",
+        "text": "3"
+      },
+      {
+        "key": "C",
+        "text": "4"
+      },
+      {
+        "key": "D",
+        "text": "6"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "2 lignes pour ce client, plus 1 pour chacun des deux autres.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "concurrence",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Deux utilisateurs réservent la dernière place au même instant. Quelle protection est fiable ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un message d'avertissement"
+      },
+      {
+        "key": "B",
+        "text": "Une contrainte ou un verrou dans la base"
+      },
+      {
+        "key": "C",
+        "text": "Un bouton désactivé dans la page"
+      },
+      {
+        "key": "D",
+        "text": "Une actualisation automatique de la page"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Seule la base voit les deux demandes et peut en refuser une.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "contraintes",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Une force de 1 000 N s'exerce sur une section de 100 mm². Que vaut la contrainte ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10 MPa"
+      },
+      {
+        "key": "B",
+        "text": "0,1 MPa"
+      },
+      {
+        "key": "C",
+        "text": "100 MPa"
+      },
+      {
+        "key": "D",
+        "text": "1 100 MPa"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "1 000 ÷ 100 = 10 N/mm² = 10 MPa.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "fabrication",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Quel procédé fabrique une pièce en enlevant de la matière ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le moulage"
+      },
+      {
+        "key": "B",
+        "text": "Le soudage"
+      },
+      {
+        "key": "C",
+        "text": "Le collage"
+      },
+      {
+        "key": "D",
+        "text": "Le tournage"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "L'outil de coupe retire des copeaux.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "traction",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Une barre est tirée par une force constante. Si on double sa section, la contrainte est :",
+    "options": [
+      {
+        "key": "A",
+        "text": "multipliée par 2"
+      },
+      {
+        "key": "B",
+        "text": "inchangée"
+      },
+      {
+        "key": "C",
+        "text": "divisée par 4"
+      },
+      {
+        "key": "D",
+        "text": "divisée par 2"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Contrainte = force ÷ section.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "puissance",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Puissance = couple × vitesse de rotation. Un moteur fournit 100 N·m à 100 rad/s. Quelle est sa puissance ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1 kW"
+      },
+      {
+        "key": "B",
+        "text": "200 W"
+      },
+      {
+        "key": "C",
+        "text": "10 kW"
+      },
+      {
+        "key": "D",
+        "text": "100 kW"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "100 × 100 = 10 000 W.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "flexion",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "La flèche d'une poutre vaut F × L³ ÷ (3 × E × I). Si seule la longueur L double, la flèche est multipliée par :",
+    "options": [
+      {
+        "key": "A",
+        "text": "2"
+      },
+      {
+        "key": "B",
+        "text": "8"
+      },
+      {
+        "key": "C",
+        "text": "4"
+      },
+      {
+        "key": "D",
+        "text": "6"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "2³ = 8.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-MECA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "défaillance",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Une pièce casse après des milliers de petits efforts répétés, chacun bien plus faible que sa résistance. Quelle est la cause la plus probable ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La fatigue du matériau"
+      },
+      {
+        "key": "B",
+        "text": "Une surcharge unique"
+      },
+      {
+        "key": "C",
+        "text": "Une erreur de couleur"
+      },
+      {
+        "key": "D",
+        "text": "Un excès de rigidité"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Les efforts répétés font grandir de petites fissures.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "appuis",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Une poutre repose sur un appui à chaque extrémité. On place 10 kN au centre, sans compter son poids. Que porte chaque appui ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 kN"
+      },
+      {
+        "key": "B",
+        "text": "10 kN"
+      },
+      {
+        "key": "C",
+        "text": "20 kN"
+      },
+      {
+        "key": "D",
+        "text": "2,5 kN"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "La charge est centrée : elle se partage en deux.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "matériaux",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "À quel type d'effort le béton résiste-t-il le mieux ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La traction"
+      },
+      {
+        "key": "B",
+        "text": "La torsion"
+      },
+      {
+        "key": "C",
+        "text": "Tous de la même façon"
+      },
+      {
+        "key": "D",
+        "text": "La compression"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Il résiste environ dix fois moins en traction.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "béton armé",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Pourquoi place-t-on des barres d'acier dans une poutre en béton ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Pour l'alléger"
+      },
+      {
+        "key": "B",
+        "text": "Pour accélérer le séchage"
+      },
+      {
+        "key": "C",
+        "text": "Pour reprendre les efforts de traction"
+      },
+      {
+        "key": "D",
+        "text": "Pour l'isoler du froid"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "L'acier compense la faiblesse du béton en traction.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "hydraulique",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "L'eau coule à 2 m/s dans une conduite pleine de section 0,5 m². Quel est le débit ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "0,25 m³/s"
+      },
+      {
+        "key": "B",
+        "text": "1 m³/s"
+      },
+      {
+        "key": "C",
+        "text": "2,5 m³/s"
+      },
+      {
+        "key": "D",
+        "text": "4 m³/s"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Débit = vitesse × section = 2 × 0,5.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "flexion",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Le moment maximal d'une poutre sur deux appuis vaut q × L² ÷ 8. Avec q = 10 kN/m et L = 4 m, que vaut-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 kN·m"
+      },
+      {
+        "key": "B",
+        "text": "20 kN·m"
+      },
+      {
+        "key": "C",
+        "text": "40 kN·m"
+      },
+      {
+        "key": "D",
+        "text": "160 kN·m"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "10 × 16 ÷ 8 = 20.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-CIVIL",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "rigidité",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "L'inertie d'une section rectangulaire vaut b × h³ ÷ 12. Si seule la hauteur h double, l'inertie est multipliée par :",
+    "options": [
+      {
+        "key": "A",
+        "text": "8"
+      },
+      {
+        "key": "B",
+        "text": "2"
+      },
+      {
+        "key": "C",
+        "text": "4"
+      },
+      {
+        "key": "D",
+        "text": "6"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "2³ = 8 : la hauteur compte bien plus que la largeur.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "qualité",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "On trouve 10 défauts sur 200 pièces. Quel est le taux de défauts ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "2 %"
+      },
+      {
+        "key": "B",
+        "text": "10 %"
+      },
+      {
+        "key": "C",
+        "text": "20 %"
+      },
+      {
+        "key": "D",
+        "text": "5 %"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "10 ÷ 200 = 0,05.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "flux",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Trois machines à la suite produisent 10, 6 et 8 pièces par heure. Quelle est la cadence de la ligne ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "8 pièces par heure"
+      },
+      {
+        "key": "B",
+        "text": "10 pièces par heure"
+      },
+      {
+        "key": "C",
+        "text": "6 pièces par heure"
+      },
+      {
+        "key": "D",
+        "text": "24 pièces par heure"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "La machine la plus lente fixe la cadence.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "stocks",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "On utilise 40 unités par jour. La livraison prend 5 jours et on garde 60 unités de sécurité. À quel niveau de stock faut-il commander ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "100"
+      },
+      {
+        "key": "B",
+        "text": "200"
+      },
+      {
+        "key": "C",
+        "text": "260"
+      },
+      {
+        "key": "D",
+        "text": "300"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "40 × 5 + 60 = 260.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "cadence",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Une équipe dispose de 480 minutes pour livrer 240 pièces. À quel rythme doit-elle produire ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Deux pièces par minute"
+      },
+      {
+        "key": "B",
+        "text": "Une pièce toutes les 2 minutes"
+      },
+      {
+        "key": "C",
+        "text": "Une pièce par minute"
+      },
+      {
+        "key": "D",
+        "text": "Une pièce toutes les 4 minutes"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "480 ÷ 240 = 2 minutes par pièce.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "performance",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Une machine a 90 % de disponibilité, 80 % de performance et 95 % de qualité. Son rendement global est le produit des trois. Combien vaut-il, environ ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "68 %"
+      },
+      {
+        "key": "B",
+        "text": "80 %"
+      },
+      {
+        "key": "C",
+        "text": "88 %"
+      },
+      {
+        "key": "D",
+        "text": "95 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "0,90 × 0,80 × 0,95 = 0,684.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INDUS",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "goulot",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "On accélère une machine qui n'est pas la plus lente de la ligne. Que devient la production totale ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Elle augmente d'autant"
+      },
+      {
+        "key": "B",
+        "text": "Elle double"
+      },
+      {
+        "key": "C",
+        "text": "Elle diminue de moitié"
+      },
+      {
+        "key": "D",
+        "text": "Elle ne change presque pas"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "La machine la plus lente limite toujours la ligne.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "matériaux",
+    "criterion_key": "espace",
+    "difficulty": 1,
+    "stem": "Quel matériau laisse passer la lumière ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le béton"
+      },
+      {
+        "key": "B",
+        "text": "La brique"
+      },
+      {
+        "key": "C",
+        "text": "Le verre"
+      },
+      {
+        "key": "D",
+        "text": "Le bois"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Le verre est transparent ; les trois autres sont opaques.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "formes",
+    "criterion_key": "espace",
+    "difficulty": 1,
+    "stem": "Quelle forme ressemble à une boîte à chaussures ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le cylindre"
+      },
+      {
+        "key": "B",
+        "text": "Le pavé droit"
+      },
+      {
+        "key": "C",
+        "text": "Le cône"
+      },
+      {
+        "key": "D",
+        "text": "La sphère"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Toutes ses faces sont des rectangles.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "dessin",
+    "criterion_key": "espace",
+    "difficulty": 2,
+    "stem": "Quel dessin montre les pièces d'une maison vues de dessus ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La façade"
+      },
+      {
+        "key": "B",
+        "text": "Le plan"
+      },
+      {
+        "key": "C",
+        "text": "La perspective"
+      },
+      {
+        "key": "D",
+        "text": "La photo"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Le plan est une coupe horizontale vue de dessus.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "habitat",
+    "criterion_key": "espace",
+    "difficulty": 2,
+    "stem": "Quel est l'un des rôles d'un patio dans une maison traditionnelle ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Apporter lumière et fraîcheur"
+      },
+      {
+        "key": "B",
+        "text": "Garer une voiture"
+      },
+      {
+        "key": "C",
+        "text": "Cacher la porte d'entrée"
+      },
+      {
+        "key": "D",
+        "text": "Soutenir le toit"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Il éclaire et aère les pièces qui l'entourent.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "surfaces",
+    "criterion_key": "espace",
+    "difficulty": 2,
+    "stem": "Une chambre rectangulaire mesure 4 m sur 3 m. Quelle est sa surface ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "7 m²"
+      },
+      {
+        "key": "B",
+        "text": "14 m²"
+      },
+      {
+        "key": "C",
+        "text": "24 m²"
+      },
+      {
+        "key": "D",
+        "text": "12 m²"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "4 × 3 = 12.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "dessin",
+    "criterion_key": "espace",
+    "difficulty": 2,
+    "stem": "Quel dessin montre l'extérieur d'un bâtiment vu de face ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le plan"
+      },
+      {
+        "key": "B",
+        "text": "La coupe"
+      },
+      {
+        "key": "C",
+        "text": "La façade"
+      },
+      {
+        "key": "D",
+        "text": "Le plan de situation"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Elle montre les portes, les fenêtres et les hauteurs.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "échelle",
+    "criterion_key": "espace",
+    "difficulty": 3,
+    "stem": "Sur un plan au 1/100, une pièce mesure 5 cm. Quelle est sa longueur réelle ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "50 cm"
+      },
+      {
+        "key": "B",
+        "text": "50 m"
+      },
+      {
+        "key": "C",
+        "text": "5 m"
+      },
+      {
+        "key": "D",
+        "text": "500 m"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "5 cm × 100 = 500 cm = 5 m.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "orientation",
+    "criterion_key": "espace",
+    "difficulty": 3,
+    "stem": "En Tunisie, quelle façade reçoit le plus de soleil en hiver ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La façade nord"
+      },
+      {
+        "key": "B",
+        "text": "La façade sud"
+      },
+      {
+        "key": "C",
+        "text": "La façade est"
+      },
+      {
+        "key": "D",
+        "text": "La façade ouest"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "En hiver, le soleil reste bas, côté sud.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "dessin",
+    "criterion_key": "espace",
+    "difficulty": 3,
+    "stem": "Quel dessin montre l'intérieur d'un bâtiment comme si on l'avait tranché de haut en bas ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La coupe"
+      },
+      {
+        "key": "B",
+        "text": "Le plan"
+      },
+      {
+        "key": "C",
+        "text": "La façade"
+      },
+      {
+        "key": "D",
+        "text": "La vue du toit"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Une coupe est une tranche verticale : on y voit les étages et les hauteurs.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "accessibilité",
+    "criterion_key": "espace",
+    "difficulty": 3,
+    "stem": "L'entrée d'une école a trois marches. Que faut-il ajouter pour une personne en fauteuil roulant ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Des marches plus hautes"
+      },
+      {
+        "key": "B",
+        "text": "Un tapis épais"
+      },
+      {
+        "key": "C",
+        "text": "Une porte plus étroite"
+      },
+      {
+        "key": "D",
+        "text": "Une rampe en pente douce"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "La rampe permet d'entrer sans marche.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "climat",
+    "criterion_key": "espace",
+    "difficulty": 3,
+    "stem": "En été, comment rafraîchir une pièce sans électricité ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Peindre le toit en noir"
+      },
+      {
+        "key": "B",
+        "text": "Ajouter une grande vitre à l'ouest"
+      },
+      {
+        "key": "C",
+        "text": "Ouvrir en plein soleil à midi"
+      },
+      {
+        "key": "D",
+        "text": "Ouvrir deux fenêtres opposées le soir pour créer un courant d'air"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "L'air plus frais du soir traverse la pièce et chasse l'air chaud.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "maquette",
+    "criterion_key": "espace",
+    "difficulty": 3,
+    "stem": "Un bâtiment mesure 12 m de haut. Quelle est sa hauteur sur une maquette au 1/100 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1,2 cm"
+      },
+      {
+        "key": "B",
+        "text": "24 cm"
+      },
+      {
+        "key": "C",
+        "text": "12 cm"
+      },
+      {
+        "key": "D",
+        "text": "120 cm"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "1 200 cm ÷ 100 = 12 cm.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "vision dans l'espace",
+    "criterion_key": "espace",
+    "difficulty": 4,
+    "stem": "Un cube peint est découpé en 27 petits cubes égaux. Combien ont exactement 3 faces peintes ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "6"
+      },
+      {
+        "key": "B",
+        "text": "8"
+      },
+      {
+        "key": "C",
+        "text": "12"
+      },
+      {
+        "key": "D",
+        "text": "27"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Ce sont les petits cubes des 8 coins.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "climat",
+    "criterion_key": "espace",
+    "difficulty": 4,
+    "stem": "Au-dessus d'une fenêtre au sud, pourquoi ajouter une avancée horizontale ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Elle arrête le soleil haut de l'été, mais laisse entrer celui de l'hiver"
+      },
+      {
+        "key": "B",
+        "text": "Elle arrête le soleil toute l'année"
+      },
+      {
+        "key": "C",
+        "text": "Elle chauffe la pièce en été"
+      },
+      {
+        "key": "D",
+        "text": "Elle augmente le bruit"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Le soleil est haut en été et bas en hiver.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "vision dans l'espace",
+    "criterion_key": "espace",
+    "difficulty": 4,
+    "stem": "Vu de dessus, un objet est un disque. Vu de face, c'est un triangle. Quel est cet objet ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un cône"
+      },
+      {
+        "key": "B",
+        "text": "Un cylindre"
+      },
+      {
+        "key": "C",
+        "text": "Une sphère"
+      },
+      {
+        "key": "D",
+        "text": "Une pyramide à base carrée"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Le cylindre serait un rectangle de face, et la sphère un disque.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "escalier",
+    "criterion_key": "espace",
+    "difficulty": 4,
+    "stem": "Un escalier monte de 3,06 m, avec des marches de 17 cm de haut. Combien de hauteurs de marche faut-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "15"
+      },
+      {
+        "key": "B",
+        "text": "17"
+      },
+      {
+        "key": "C",
+        "text": "20"
+      },
+      {
+        "key": "D",
+        "text": "18"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "306 ÷ 17 = 18.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "terrain",
+    "criterion_key": "espace",
+    "difficulty": 4,
+    "stem": "Un terrain mesure 20 m sur 15 m. On peut construire sur 40 % de sa surface au maximum. Quelle surface cela représente-t-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "100 m²"
+      },
+      {
+        "key": "B",
+        "text": "140 m²"
+      },
+      {
+        "key": "C",
+        "text": "120 m²"
+      },
+      {
+        "key": "D",
+        "text": "180 m²"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "20 × 15 = 300 ; 40 % de 300 = 120.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ARCHI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "pliage",
+    "criterion_key": "espace",
+    "difficulty": 4,
+    "stem": "On plie une feuille en deux, puis encore en deux. On perce un seul trou au milieu de la feuille pliée, puis on la déplie. Combien y a-t-il de trous ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "2"
+      },
+      {
+        "key": "B",
+        "text": "4"
+      },
+      {
+        "key": "C",
+        "text": "3"
+      },
+      {
+        "key": "D",
+        "text": "8"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "La feuille a 4 épaisseurs : le trou les traverse toutes.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-SEIER",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "matériaux",
+    "criterion_key": "sciences",
+    "difficulty": 2,
+    "stem": "Quel matériau conduit le mieux l'électricité ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le bois"
+      },
+      {
+        "key": "B",
+        "text": "Le verre"
+      },
+      {
+        "key": "C",
+        "text": "Le plastique"
+      },
+      {
+        "key": "D",
+        "text": "Le cuivre"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Le cuivre est un métal ; les trois autres sont des isolants.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-SEIER",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "unités",
+    "criterion_key": "sciences",
+    "difficulty": 2,
+    "stem": "Dans quelle unité mesure-t-on une tension électrique ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "L'ampère"
+      },
+      {
+        "key": "B",
+        "text": "Le watt"
+      },
+      {
+        "key": "C",
+        "text": "Le volt"
+      },
+      {
+        "key": "D",
+        "text": "Le mètre"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "L'ampère mesure l'intensité et le watt la puissance.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-SEIER",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "loi d'Ohm",
+    "criterion_key": "sciences",
+    "difficulty": 3,
+    "stem": "La loi d'Ohm est U = R × I. Si R = 10 ohms et I = 2 ampères, que vaut U ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 volts"
+      },
+      {
+        "key": "B",
+        "text": "12 volts"
+      },
+      {
+        "key": "C",
+        "text": "20 volts"
+      },
+      {
+        "key": "D",
+        "text": "0,2 volt"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "10 × 2 = 20.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-SEIER",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "circuits",
+    "criterion_key": "sciences",
+    "difficulty": 3,
+    "stem": "Deux lampes sont branchées en série. On dévisse la première. Que fait la seconde ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Elle brille plus"
+      },
+      {
+        "key": "B",
+        "text": "Elle s'éteint"
+      },
+      {
+        "key": "C",
+        "text": "Elle brille pareil"
+      },
+      {
+        "key": "D",
+        "text": "Elle clignote"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Le circuit est ouvert : le courant ne passe plus.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-SEIER",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "énergie",
+    "criterion_key": "sciences",
+    "difficulty": 4,
+    "stem": "Un appareil de 2 000 watts fonctionne pendant 3 heures. Quelle énergie consomme-t-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "6 kWh"
+      },
+      {
+        "key": "B",
+        "text": "0,67 kWh"
+      },
+      {
+        "key": "C",
+        "text": "600 kWh"
+      },
+      {
+        "key": "D",
+        "text": "6 000 kWh"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "2 kW × 3 h = 6 kWh.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-SEIER",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "circuits",
+    "criterion_key": "sciences",
+    "difficulty": 4,
+    "stem": "Deux résistances de 10 ohms sont branchées en parallèle. Quelle est la résistance totale ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10 ohms"
+      },
+      {
+        "key": "B",
+        "text": "20 ohms"
+      },
+      {
+        "key": "C",
+        "text": "100 ohms"
+      },
+      {
+        "key": "D",
+        "text": "5 ohms"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Deux résistances égales en parallèle : la moitié de l'une.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "SDIA",
+    "question_type": "choice",
+    "topic": "surapprentissage",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Un modèle réussit à 99 % sur ses données d'entraînement, mais à 60 % sur de nouvelles données. C'est un cas de :",
+    "options": [
+      {
+        "key": "A",
+        "text": "modèle idéal"
+      },
+      {
+        "key": "B",
+        "text": "données trop nombreuses"
+      },
+      {
+        "key": "C",
+        "text": "panne de la machine"
+      },
+      {
+        "key": "D",
+        "text": "surapprentissage"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Il a retenu les exemples au lieu de généraliser.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "SDIA",
+    "question_type": "choice",
+    "topic": "statistiques",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Salaires : 800, 900, 1 000, 1 100 et 9 000 DT. Quelle mesure représente le mieux le salaire typique ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La moyenne"
+      },
+      {
+        "key": "B",
+        "text": "Le maximum"
+      },
+      {
+        "key": "C",
+        "text": "La médiane"
+      },
+      {
+        "key": "D",
+        "text": "L'étendue"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "La moyenne (2 560) est tirée vers le haut par 9 000.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "SDIA",
+    "question_type": "choice",
+    "topic": "évaluation",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Un modèle signale 50 fraudes, dont 40 sont vraies. Quelle est sa précision (vraies ÷ signalées) ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "40 %"
+      },
+      {
+        "key": "B",
+        "text": "80 %"
+      },
+      {
+        "key": "C",
+        "text": "50 %"
+      },
+      {
+        "key": "D",
+        "text": "90 %"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "40 ÷ 50 = 0,80.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "SDIA",
+    "question_type": "choice",
+    "topic": "méthode",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Pourquoi garde-t-on des données de test que le modèle n'a jamais vues ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Pour mesurer ses résultats sur des cas nouveaux"
+      },
+      {
+        "key": "B",
+        "text": "Pour accélérer l'entraînement"
+      },
+      {
+        "key": "C",
+        "text": "Pour réduire la taille du modèle"
+      },
+      {
+        "key": "D",
+        "text": "Pour corriger les erreurs de saisie"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Le but est d'estimer son comportement réel.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "SDIA",
+    "question_type": "choice",
+    "topic": "données déséquilibrées",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "1 % des opérations sont des fraudes. Un modèle répond toujours « pas de fraude » et a raison à 99 %. Que conclure ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Il est inutile malgré ce score"
+      },
+      {
+        "key": "B",
+        "text": "Il est excellent"
+      },
+      {
+        "key": "C",
+        "text": "Il faut l'utiliser tout de suite"
+      },
+      {
+        "key": "D",
+        "text": "Il détecte 99 % des fraudes"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Il ne détecte aucune fraude : il faut une autre mesure.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "SDIA",
+    "question_type": "choice",
+    "topic": "fuite de données",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Pour prédire une fraude, on donne au modèle le « montant remboursé après enquête ». Quel est le problème ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le montant est un nombre"
+      },
+      {
+        "key": "B",
+        "text": "Le modèle sera trop lent"
+      },
+      {
+        "key": "C",
+        "text": "Il n'y a aucun problème"
+      },
+      {
+        "key": "D",
+        "text": "Cette information n'existe pas au moment de prédire"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Elle n'est connue qu'après la fraude : les résultats seraient trompeurs.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  }
+]

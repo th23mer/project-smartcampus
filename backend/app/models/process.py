@@ -16,6 +16,7 @@ from sqlalchemy import (
     REAL,
     CheckConstraint,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     Numeric,
@@ -88,7 +89,12 @@ class Preregistration(UUIDPrimaryKey, Timestamps, Base):
 
 
 class McqQuestion(UUIDPrimaryKey, Timestamps, Base):
-    """Banque de questions (C6) : utilisable seulement une fois validée par le staff."""
+    """Banque de questions (C6) : utilisable seulement une fois validée par le staff.
+
+    SA-78 : `choice` = choix + une bonne réponse ; `open` = éléments attendus. `criterion_key`
+    renvoie à `mcq_criterion.key` de la formation (contrôlé par le service à la validation :
+    une question commune n'a pas de formation).
+    """
 
     __tablename__ = "mcq_question"
 
@@ -104,12 +110,40 @@ class McqQuestion(UUIDPrimaryKey, Timestamps, Base):
     validated_by: Mapped[uuid.UUID | None] = fk("user_account.id")
     validated_at: Mapped[TZNull]
     retired_at: Mapped[TZNull]
+    #: NULL = question commune à toute la formation.
+    speciality_id: Mapped[uuid.UUID | None]
+    question_type: Mapped[str] = mapped_column(Text, server_default=text("'choice'"))
+    criterion_key: Mapped[StrNull]
+    expected_points: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=text("'{}'::text[]")
+    )
+    explanation: Mapped[StrNull]
+    created_by: Mapped[uuid.UUID | None] = fk("user_account.id")
 
     __table_args__ = (
         CheckConstraint("difficulty BETWEEN 1 AND 5", name="difficulty"),
+        ForeignKeyConstraint(
+            ["speciality_id", "programme_id"],
+            ["speciality.id", "speciality.programme_id"],
+            name="fk_mcq_question_speciality",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "speciality_id IS NULL OR programme_id IS NOT NULL", name="speciality_programme"
+        ),
+        enum_check("question_type", enums.MCQ_QUESTION_TYPE),
         enum_check("origin", enums.MCQ_QUESTION_ORIGIN),
         enum_check("status", enums.MCQ_QUESTION_STATUS),
-        CheckConstraint("status = 'draft' OR validated_by IS NOT NULL", name="human_validation"),
+        CheckConstraint(
+            "status <> 'validated' OR validated_by IS NOT NULL", name="human_validation"
+        ),
+        CheckConstraint(
+            "status <> 'validated' "
+            "OR (question_type = 'choice' AND cardinality(correct_keys) = 1 "
+            "AND jsonb_array_length(options) >= 2) "
+            "OR (question_type = 'open' AND cardinality(expected_points) >= 1)",
+            name="reference_answer",
+        ),
         Index(
             "ix_mcq_question_validated",
             "programme_id",
@@ -117,6 +151,27 @@ class McqQuestion(UUIDPrimaryKey, Timestamps, Base):
             "difficulty",
             postgresql_where=text("status = 'validated'"),
         ),
+    )
+
+
+class McqCriterion(UUIDPrimaryKey, Timestamps, Base):
+    """Critère de notation propre à une formation ; total des poids = 100 (service, SA-78)."""
+
+    __tablename__ = "mcq_criterion"
+
+    programme_id: Mapped[uuid.UUID] = fk("programme.id", nullable=False)
+    key: Mapped[Str]
+    label_fr: Mapped[Str]
+    description_fr: Mapped[StrNull]
+    weight_percent: Mapped[int] = mapped_column(SmallInteger)
+    position: Mapped[int] = mapped_column(SmallInteger)
+    updated_by: Mapped[uuid.UUID | None] = fk("user_account.id")
+
+    __table_args__ = (
+        CheckConstraint("weight_percent BETWEEN 1 AND 100", name="weight_percent"),
+        CheckConstraint("position >= 1", name="position"),
+        CheckConstraint("key ~ '^[a-z][a-z0-9_]{1,39}$'", name="key"),
+        UniqueConstraint("programme_id", "key"),
     )
 
 

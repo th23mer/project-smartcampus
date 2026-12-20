@@ -1,0 +1,2 @@
+Votre rendez-vous « {reason_label} » du {slot_label} a été annulé par l'établissement. Motif : {cancel_reason}
+Vous pouvez en choisir un autre maintenant.

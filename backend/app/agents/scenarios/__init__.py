@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from app.agents.scenarios.appointment import SCENARIO as APPOINTMENT
 from app.agents.scenarios.base import Scenario
 from app.agents.scenarios.preregistration import SCENARIO as PREREGISTRATION
-from app.agents.scenarios.skeletons import APPOINTMENT, EQUIVALENCE, INTERVIEW_MCQ
+from app.agents.scenarios.skeletons import EQUIVALENCE, INTERVIEW_MCQ
 
 SCENARIOS: dict[str, Scenario] = {
     s.code: s for s in (PREREGISTRATION, APPOINTMENT, INTERVIEW_MCQ, EQUIVALENCE)

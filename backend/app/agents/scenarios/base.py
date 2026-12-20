@@ -54,7 +54,7 @@ class Choice:
 
 @dataclass(frozen=True)
 class Parsed:
-    status: Literal["ok", "ambiguous", "unavailable", "cancel"]
+    status: Literal["ok", "ambiguous", "unavailable", "cancel", "gone"]
     value: str | None = None
     label: str | None = None
 
@@ -66,6 +66,8 @@ class Parsed:
 AMBIGUOUS = Parsed("ambiguous")
 #: Réponse libre que seul le LLM peut interpréter, alors qu'il est absent ou en panne.
 UNAVAILABLE = Parsed("unavailable")
+#: Bouton proposé plus tôt, mais retiré depuis (ex. créneau pris par un autre candidat).
+GONE = Parsed("gone")
 _CANCEL = re.compile(
     r"^(annuler|annule|annulez|stop|arrete|arreter|laisse tomber|abandon\w*|cancel"
     r"|khalli|5alli|barra|ma nhebch)\b"
@@ -357,6 +359,7 @@ async def _interpret(
             match = [c for c in choices if c.value == payload.get("value")]
             if match:
                 return Parsed.of(match[0]), "action"
+            return GONE, "action"
         return AMBIGUOUS, "action"
     text = answer.get("text", "")
     if _CANCEL.search(normalize(text)):
@@ -400,7 +403,7 @@ def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Comman
             step_type="tool_call",
             tool_name=f"scenario.{scenario.code}.{step.code}",
             tool_kind="deterministic" if route != "scenario_llm" else "ai",
-            status="refused" if parsed.status in ("ambiguous", "unavailable") else "succeeded",
+            status="succeeded" if parsed.status in ("ok", "cancel") else "refused",
             arguments={"answer_kind": answer.get("kind")},
             result={"status": parsed.status, "value": parsed.value},
             result_summary=f"{step.code} : {parsed.status}",
@@ -408,12 +411,9 @@ def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Comman
         if parsed.status == "cancel":
             text = load_prompt("scenarios/cancelled.txt")
             return _end({"route": route, "reply": reply(text)})
-        if parsed.status in ("ambiguous", "unavailable"):
-            notice = load_prompt(
-                "scenarios/llm_unavailable.txt"
-                if parsed.status == "unavailable"
-                else "scenarios/not_understood.txt"
-            )
+        if parsed.status != "ok":
+            notices = {"unavailable": "llm_unavailable", "gone": "choice_gone"}
+            notice = load_prompt(f"scenarios/{notices.get(parsed.status, 'not_understood')}.txt")
             return Command(goto=step.code, update={"route": route, "notice": notice})
         data[step.code] = parsed.value
         data[f"{step.code}_label"] = parsed.label
@@ -467,12 +467,14 @@ def build_subgraph(scenario: Scenario) -> CompiledStateGraph:
             early = await scenario.on_start(ctx, data)
             if early is not None:
                 return _end({"reply": early})
+        # `on_start` peut laisser une information à dire avant la première question.
+        notice = data.pop("notice", None)
         return Command(
             goto=first,
             update={
                 "scenario": scenario.code,
                 "scenario_data": data,
-                "notice": None,
+                "notice": notice,
                 "confirmation": None,
             },
         )

@@ -1,21 +1,24 @@
 """Créneaux et rendez-vous (SA-75 ; SA-3 P5, contrat SA-5 §5.8).
 
 Tout est **déterministe** : créneaux libres, verrou de réservation, statuts et droits sont du
-code. L'agent (SA-76) appellera `list_slots` et `book_direct` comme outils ; il ne fera que
+code. L'agent (SA-76) passe par `bookable_types`, `slot_offer`, `create` et `book` ; il ne fait que
 comprendre le choix du candidat (« jeudi matin »).
 
 Règles principales (décisions du 15/12/2026) :
 
 - un créneau = **un** candidat ; il passe `open → closed` dès qu'il est réservé, et revient à
-  `open` si le rendez-vous est annulé et que le créneau est encore à venir (« blocage
-  automatique ») ; la base l'empêche aussi (index unique `uq_appointment_active_slot`) ;
+  `open` si le **candidat** annule et que le créneau est encore à venir (« blocage
+  automatique ») ; si l'établissement annule, le créneau reste fermé ;
+  la base empêche aussi la double réservation (index unique `uq_appointment_active_slot`) ;
 - deux façons d'obtenir un rendez-vous : le staff **propose** 1 à 5 créneaux (`proposed`)
   et le candidat en choisit un (`book`), ou le candidat **réserve directement** un créneau
   libre (`scheduled`) ;
 - moment autorisé selon le type : entretien si le dossier est `under_review` ou
-  `interview_stage` ; inscription s'il est `admitted` ; conseiller pour tout dossier non
+  `interview_stage` **et que le QCM est terminé**, quel que soit le score (20/12/2026, à
+  confirmer par Thamer) ; inscription s'il est `admitted` ; conseiller pour tout dossier non
   final ;
-- à la réservation et à l'annulation, une **notification** est enregistrée pour le candidat ;
+- à la réservation et à l'annulation, une **notification** est enregistrée pour le candidat et
+  pour le responsable du créneau (sauf s'il est l'auteur de l'annulation) ;
   l'e-mail viendra quand le worker traitera les jobs `email`.
 
 Machine à états du rendez-vous (SA-3 P5) :
@@ -50,6 +53,7 @@ from app.models import (
     AppointmentSlot,
     CandidateProfile,
     Institution,
+    McqAttempt,
     Notification,
     Preregistration,
     Programme,
@@ -83,6 +87,8 @@ ALLOWED_PREREG_STATUSES: dict[str, frozenset[str]] = {
         }
     ),
 }
+#: QCM terminé par le candidat : condition de l'entretien, sans seuil de score (D9).
+MCQ_DONE = ("submitted", "graded")
 ACTIVE = ("scheduled", "confirmed")
 OPEN_APPOINTMENT = ("proposed", "scheduled", "confirmed")
 SLOT_MANAGER_ROLES = LEAD_ROLES | {Role.INTERVIEW_LEAD}
@@ -388,6 +394,7 @@ async def update_slot(
                         None,
                         f"Créneau annulé par l'établissement : {data.reason.strip()}",
                         reopen_slot=False,
+                        triggered_by=user.id,
                     )
         slot.status = target
         _history(
@@ -452,7 +459,16 @@ async def _get_appointment(
 # --- Rendez-vous : règles -------------------------------------------------------------------------
 
 
-def _check_prereg_allows(prereg: Preregistration, type_: str) -> None:
+async def _mcq_done(session: AsyncSession, prereg_id: uuid.UUID) -> bool:
+    found = await session.scalar(
+        select(McqAttempt.id)
+        .where(McqAttempt.preregistration_id == prereg_id, McqAttempt.status.in_(MCQ_DONE))
+        .limit(1)
+    )
+    return found is not None
+
+
+async def _check_prereg_allows(session: AsyncSession, prereg: Preregistration, type_: str) -> None:
     allowed = ALLOWED_PREREG_STATUSES[type_]
     if prereg.status not in allowed:
         raise AppError(
@@ -463,6 +479,12 @@ def _check_prereg_allows(prereg: Preregistration, type_: str) -> None:
                 "appointment_type": type_,
                 "allowed_preregistration_statuses": sorted(allowed),
             },
+        )
+    if type_ == "interview" and not await _mcq_done(session, prereg.id):
+        raise AppError(
+            ErrorCode.CONFLICT,
+            message="Le test (QCM) doit être terminé avant de réserver l'entretien.",
+            details={"reason": "mcq_required", "appointment_type": type_},
         )
 
 
@@ -538,6 +560,25 @@ def _notify(
     )
 
 
+def _notify_slot_owner(
+    session: AsyncSession, slot: AppointmentSlot, appt: Appointment, type_: str, title: str
+) -> None:
+    """Prévient le responsable du créneau. Ni nom ni lien : le détail se lit par `entity_id`, avec
+    les droits du responsable (la page staff des rendez-vous n'existe pas encore)."""
+    if slot.staff_user_id is None:
+        return
+    session.add(
+        Notification(
+            user_id=slot.staff_user_id,
+            type=type_,
+            title=title,
+            body=f"Créneau concerné : {_when(slot)}.",
+            entity_type="appointment",
+            entity_id=appt.id,
+        )
+    )
+
+
 def _when(slot: AppointmentSlot) -> str:
     local = slot.starts_at.astimezone(TUNIS)
     where = f", {slot.location}" if slot.location else ""
@@ -587,6 +628,13 @@ async def _take_slot(
         f"Rendez-vous {TYPE_LABEL[appt.appointment_type]} réservé",
         f"Votre rendez-vous est réservé {_when(slot)}. Pensez à le confirmer.",
     )
+    _notify_slot_owner(
+        session,
+        slot,
+        appt,
+        "appointment_confirmed",
+        f"Un candidat a réservé un rendez-vous {TYPE_LABEL[appt.appointment_type]}",
+    )
 
 
 async def _cancel(
@@ -597,8 +645,14 @@ async def _cancel(
     reason: str | None,
     *,
     reopen_slot: bool = True,
+    triggered_by: uuid.UUID | None = None,
 ) -> None:
-    """Annule et **libère** le créneau s'il est encore à venir (SA-3 P5, slot closed → open)."""
+    """Annule le rendez-vous et prévient le candidat et le responsable du créneau.
+
+    `reopen_slot` : libère le créneau encore à venir (SA-3 P5, `closed → open`). Faux quand c'est
+    l'établissement qui annule : le responsable n'est sans doute pas disponible, il rouvre
+    lui-même son créneau si besoin. `triggered_by` : auteur réel d'une annulation en cascade.
+    """
     previous = appt.status
     appt.status = "cancelled"
     appt.cancelled_at = now_utc()
@@ -606,11 +660,16 @@ async def _cancel(
     _history(
         session, "appointment", appt.id, previous, "cancelled", actor_type, actor_id, reason=reason
     )
-    if appt.slot_id and reopen_slot:
+    if appt.slot_id:
         slot = await session.scalar(
             select(AppointmentSlot).where(AppointmentSlot.id == appt.slot_id).with_for_update()
         )
-        if slot is not None and slot.status == "closed" and slot.starts_at > now_utc():
+        if (
+            reopen_slot
+            and slot is not None
+            and slot.status == "closed"
+            and slot.starts_at > now_utc()
+        ):
             slot.status = "open"
             _history(
                 session,
@@ -621,6 +680,14 @@ async def _cancel(
                 "system",
                 None,
                 metadata={"rule": "appointment_cancelled", "appointment_id": str(appt.id)},
+            )
+        if slot is not None and slot.staff_user_id not in (actor_id, triggered_by):
+            _notify_slot_owner(
+                session,
+                slot,
+                appt,
+                "appointment_cancelled",
+                f"Rendez-vous {TYPE_LABEL[appt.appointment_type]} annulé",
             )
     _notify(
         session,
@@ -649,6 +716,130 @@ async def release_for_preregistration(session: AsyncSession, prereg_id: uuid.UUI
 # --- Rendez-vous : cas d'usage --------------------------------------------------------------------
 
 
+async def bookable_types(
+    session: AsyncSession, user: CurrentUser, preregistration_id: uuid.UUID
+) -> dict[str, str | None]:
+    """Types de rendez-vous du dossier → `None` si réservable, sinon la raison du blocage.
+
+    Raisons : `status` (dossier pas au bon stade), `mcq_required`, `appointment_exists`. Une
+    proposition du staff en attente est réservable (`slot_offer` en donne les créneaux).
+    Sert à proposer les bons choix ; `create` refait tous les contrôles.
+    """
+    prereg = await preregs.get_accessible(session, user, preregistration_id)
+    open_types = set(
+        await session.scalars(
+            select(Appointment.appointment_type).where(
+                Appointment.preregistration_id == prereg.id,
+                Appointment.status.in_(ACTIVE),
+            )
+        )
+    )
+    result: dict[str, str | None] = {}
+    for type_, statuses in ALLOWED_PREREG_STATUSES.items():
+        if type_ in open_types:
+            result[type_] = "appointment_exists"
+        elif prereg.status not in statuses:
+            result[type_] = "status"
+        elif type_ == "interview" and not await _mcq_done(session, prereg.id):
+            result[type_] = "mcq_required"
+        else:
+            result[type_] = None
+    return result
+
+
+@dataclass(frozen=True)
+class SlotOffer:
+    """Créneaux à présenter au candidat ; `appointment_id` : proposition du staff à accepter."""
+
+    slots: list[SlotOut]
+    appointment_id: uuid.UUID | None = None
+
+
+async def slot_offer(
+    session: AsyncSession,
+    user: CurrentUser,
+    preregistration_id: uuid.UUID,
+    type_: str,
+    params: PageParams,
+) -> SlotOffer:
+    """Créneaux encore libres pour ce dossier : ceux **proposés par le staff** s'il y a une
+    proposition en attente, sinon tous ceux du bon type et du bon établissement."""
+    prereg = await preregs.get_accessible(session, user, preregistration_id)
+    proposal = await session.scalar(
+        select(Appointment).where(
+            Appointment.preregistration_id == prereg.id,
+            Appointment.appointment_type == type_,
+            Appointment.status == "proposed",
+        )
+    )
+    if proposal is not None:
+        rows = await session.scalars(
+            select(AppointmentSlot)
+            .where(
+                AppointmentSlot.id.in_(proposal.offered_slot_ids or []),
+                AppointmentSlot.status == "open",
+                AppointmentSlot.starts_at > now_utc(),
+            )
+            .order_by(AppointmentSlot.starts_at, AppointmentSlot.id)
+        )
+        return SlotOffer([await _slot_out(session, s) for s in rows], proposal.id)
+    page = await list_slots(
+        session,
+        user,
+        params,
+        type_=type_,
+        institution_id=await _programme_institution(session, prereg),
+    )
+    return SlotOffer(page.items)
+
+
+async def last_staff_cancellation(
+    session: AsyncSession, user: CurrentUser, preregistration_ids: list[uuid.UUID]
+) -> AppointmentOut | None:
+    """Dernier rendez-vous annulé par l'établissement, à signaler au candidat.
+
+    Rien si le candidat a annulé lui-même, s'il a déjà un autre rendez-vous de ce type, ou si la
+    date prévue est passée.
+    """
+    appt = await session.scalar(
+        select(Appointment)
+        .join(AppointmentSlot, AppointmentSlot.id == Appointment.slot_id)
+        .join(CandidateProfile, CandidateProfile.id == Appointment.candidate_profile_id)
+        .where(
+            CandidateProfile.user_id == user.id,
+            Appointment.preregistration_id.in_(preregistration_ids),
+            Appointment.status == "cancelled",
+            AppointmentSlot.starts_at > now_utc(),
+        )
+        .order_by(Appointment.cancelled_at.desc())
+        .limit(1)
+    )
+    if appt is None:
+        return None
+    by_candidate = await session.scalar(
+        select(StatusHistory.id)
+        .where(
+            StatusHistory.entity_type == "appointment",
+            StatusHistory.entity_id == appt.id,
+            StatusHistory.to_status == "cancelled",
+            StatusHistory.actor_type == "candidate",
+        )
+        .limit(1)
+    )
+    replaced = await session.scalar(
+        select(Appointment.id)
+        .where(
+            Appointment.preregistration_id == appt.preregistration_id,
+            Appointment.appointment_type == appt.appointment_type,
+            Appointment.status.in_(ACTIVE),
+        )
+        .limit(1)
+    )
+    if by_candidate is not None or replaced is not None:
+        return None
+    return await appointment_out(session, appt)
+
+
 async def create(
     session: AsyncSession, user: CurrentUser, data: AppointmentCreate, channel: Channel = UI
 ) -> AppointmentOut:
@@ -667,7 +858,7 @@ async def create(
             raise _slot_unavailable(data.slot_id, "not_found")
         if data.type is not None and data.type != slot_type:
             raise _slot_unavailable(data.slot_id, "type_mismatch")
-        _check_prereg_allows(prereg, slot_type)
+        await _check_prereg_allows(session, prereg, slot_type)
         await _ensure_no_open_of_type(session, prereg, slot_type)
         slot = await _lock_bookable_slot(
             session, data.slot_id, slot_type, await _programme_institution(session, prereg)
@@ -692,7 +883,7 @@ async def create(
                 details=[{"field": "proposed_slot_ids", "issue": "required", "location": "body"}],
             )
         prereg = await preregs.get_accessible(session, user, data.preregistration_id, lock=True)
-        _check_prereg_allows(prereg, data.type)
+        await _check_prereg_allows(session, prereg, data.type)
         await _ensure_no_open_of_type(session, prereg, data.type)
         institution = await _programme_institution(session, prereg)
         ids = list(dict.fromkeys(data.proposed_slot_ids))
@@ -756,7 +947,7 @@ async def book(
         raise _slot_unavailable(slot_id, "not_proposed")
     prereg = await session.get(Preregistration, appt.preregistration_id)
     assert prereg is not None
-    _check_prereg_allows(prereg, appt.appointment_type)
+    await _check_prereg_allows(session, prereg, appt.appointment_type)
     slot = await _lock_bookable_slot(
         session, slot_id, appt.appointment_type, await _programme_institution(session, prereg)
     )
@@ -801,6 +992,7 @@ async def transition(
             "candidate" if candidate else "staff",
             user.id,
             clean or "Annulé par le candidat.",
+            reopen_slot=candidate,
         )
     else:
         if target in ("completed", "no_show"):

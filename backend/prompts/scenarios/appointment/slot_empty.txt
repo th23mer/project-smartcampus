@@ -1,0 +1,1 @@
+Aucun créneau n'est libre pour le moment pour : {reason_label}. Un conseiller peut vous renseigner.

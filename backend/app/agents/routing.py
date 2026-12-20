@@ -61,6 +61,11 @@ _INFO = re.compile(
     r"|conditions?|documents?|papiers?)\b"
 )
 _SHORT_MESSAGE_WORDS = 4
+#: « rdv pour l'entretien », « rendez-vous d'inscription » : deux démarches citées, mais c'est bien
+#: un rendez-vous qui est demandé.
+_APPOINTMENT_FOR = re.compile(
+    r"\b(rendez-? ?vous|rdv)\s+(pour\s+|de\s+|d')(l'|un\s+|mon\s+|une\s+)?(entretien|inscription)\b"
+)
 
 
 def detect_intent(text: str) -> str | None:
@@ -69,6 +74,8 @@ def detect_intent(text: str) -> str | None:
     if not norm or _INFO.search(norm):
         return None
     hits = [code for code, pattern in _TARGETS.items() if pattern.search(norm)]
+    if _APPOINTMENT_FOR.search(norm):
+        hits = ["appointment"]
     if len(hits) != 1:
         return None
     if _REQUEST.search(norm) or len(norm.split()) <= _SHORT_MESSAGE_WORDS:

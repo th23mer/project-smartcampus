@@ -10,7 +10,7 @@
 | Agent (SA-61 à 63) | architecture consignée (ADR-07, SA-61), graphe, outils, cartes sources, droits, sécurité des actions (SA-63 : confirmation explicite, rôles, appels répétés limités) | essai avec le vrai modèle, vérificateur de chiffres, langue et repli |
 | Orientation (SA-65 à 67) | outils, orientation, réglages admin, page Profil du candidat | effet de l'objectif |
 | Équivalence (SA-70 à 72) | dossier, calcul, rapport, décision | cursus officiels publiés, embeddings ; aucun résultat réel avant |
-| Pré-inscription et rendez-vous (SA-74 à 76) | pré-inscription guidée, API des rendez-vous | relier les rendez-vous au chat |
+| Pré-inscription et rendez-vous (SA-74 à 76) | pré-inscription et rendez-vous guidés dans le chat, API | page « Rendez-vous », e-mails |
 | Entretien (SA-78 à 80) | banque de questions (SA-78) : toutes les formations et spécialités officielles, en brouillon | relecture des questions par un responsable, passage du test, notation |
 
 ## À ne pas oublier

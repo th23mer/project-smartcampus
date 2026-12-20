@@ -1,0 +1,1 @@
+Ce créneau ({slot_label}) vient d'être pris ou n'est plus disponible. Rien n'a été réservé. Voulez-vous choisir un autre créneau ?

@@ -1,1 +1,1 @@
-Quel est l'objet du rendez-vous ?
+Quel est l'objet du rendez-vous pour {preregistration_label} ?

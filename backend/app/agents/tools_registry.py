@@ -9,6 +9,7 @@ outil déclare :
 - une classe : `read` (lecture libre), `write` (écriture, seulement depuis un scénario qui a
   obtenu la confirmation de l'utilisateur), `official` (crée seulement une demande de validation
   humaine, jamais la décision) ;
+- les rôles autorisés (`allowed_roles`), vérifiés **avant chaque exécution** (SA-63) ;
 - une fonction `run(ctx, params)` qui reçoit le **contexte de l'appelant injecté par le code**
   (identité, conversation, date du jour), jamais fourni par le LLM.
 
@@ -17,23 +18,26 @@ désactiver un outil ou une source (SA-67) : il disparaît de la liste montrée 
 `execute_tool` le refuse.
 
 `execute_tool(...)` applique dans l'ordre : outil connu ? → activé ? → classe autorisée sur ce
-chemin ? → droits de l'appelant ? → arguments valides ? → exécution. Il ne lève jamais
+chemin (écriture : confirmation explicite valide, SA-63) ? → droits de l'appelant ? → tentatives
+d'écriture sous la limite ? → arguments valides ? → exécution. Il ne lève jamais
 d'exception métier : il renvoie un `ToolOutcome` (succès ou erreur structurée) que la boucle
 renvoie au LLM et qui est journalisé dans `agent_action_log`.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.arguments import normalize_arguments, resolve_programme_code
@@ -41,6 +45,7 @@ from app.agents.tool_results import fit_result, to_json
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.security import CurrentUser, Role
+from app.models import AgentActionLog
 from app.schemas.appointments import AppointmentCreate
 from app.schemas.catalogue_common import AcademicYear
 from app.schemas.preregistrations import ConsentsIn, PreregistrationCreate
@@ -74,6 +79,10 @@ class CallerContext:
     @property
     def is_candidate(self) -> bool:
         return self.user is not None and Role.CANDIDATE in self.user.roles
+
+    @property
+    def roles(self) -> frozenset[Role]:
+        return frozenset(self.user.roles) if self.user is not None else frozenset()
 
     @property
     def actor_type(self) -> str:
@@ -123,8 +132,11 @@ class ToolDef:
     kind: ToolKind
     display_label: str
     run: RunFn
-    #: Vrai si l'outil agit au nom d'un candidat connecté (visiteur refusé).
-    requires_candidate: bool = False
+    #: Rôles autorisés (SA-63) ; None = tout appelant, visiteur compris. Vérifiés avant chaque
+    #: exécution ; le service métier revérifie ses propres droits (SA-4 D7).
+    allowed_roles: frozenset[Role] | None = None
+    #: Outil d'écriture : scénario guidé qui le porte et dont la confirmation l'autorise.
+    scenario: str | None = None
     #: Source lue (`TOOL_SOURCES`) ; None pour un outil d'action.
     source: str | None = None
     #: Outils dont il réutilise les données : l'un d'eux coupé, il l'est aussi.
@@ -286,7 +298,7 @@ ORIENTATION_TOOL = ToolDef(
     kind="deterministic",
     display_label=DISPLAY_LABELS["recommend_orientation"],
     run=_recommend_orientation,
-    requires_candidate=True,
+    allowed_roles=frozenset({Role.CANDIDATE}),
     source=CATALOGUE_SOURCE,
     # `get_fees` coupé : l'orientation reste possible, sans tarif (`with_fees`).
     depends_on=("search_catalogue", "get_admission_conditions", "check_eligibility"),
@@ -368,7 +380,8 @@ WRITE_TOOLS = [
         kind="deterministic",
         display_label="Création du brouillon de préinscription",
         run=_create_preregistration,
-        requires_candidate=True,
+        allowed_roles=frozenset({Role.CANDIDATE}),
+        scenario="preregistration",
     ),
     ToolDef(
         name="book_appointment",
@@ -381,15 +394,13 @@ WRITE_TOOLS = [
         kind="deterministic",
         display_label="Réservation du rendez-vous",
         run=_book_appointment,
-        requires_candidate=True,
+        allowed_roles=frozenset({Role.CANDIDATE}),
+        scenario="appointment",
     ),
 ]
 
 #: Scénario guidé qui porte chaque outil d'écriture (bouton proposé si l'agent tente l'outil).
-WRITE_TOOL_SCENARIO = {
-    "create_preregistration": "preregistration",
-    "book_appointment": "appointment",
-}
+WRITE_TOOL_SCENARIO = {t.name: t.scenario for t in WRITE_TOOLS if t.scenario}
 
 REGISTRY: dict[str, ToolDef] = {
     t.name: t for t in [*_catalogue_defs(), ORIENTATION_TOOL, *WRITE_TOOLS]
@@ -422,6 +433,42 @@ def llm_tools(availability: ToolAvailability) -> list[dict[str, Any]]:
     return [t.openai_spec() for t in readable_tools(availability)]
 
 
+# --- Confirmation explicite (SA-63) --------------------------------------------------------------
+
+
+def values_hash(values: dict[str, Any]) -> str:
+    """Empreinte stable des valeurs montrées à l'utilisateur au moment de sa confirmation."""
+    shown = {k: v for k, v in values.items() if not k.startswith("_")}
+    return hashlib.sha256(
+        json.dumps(shown, sort_keys=True, ensure_ascii=False, default=str).encode()
+    ).hexdigest()
+
+
+@dataclass(frozen=True)
+class Confirmation:
+    """Preuve qu'un utilisateur a confirmé **explicitement** une écriture (SA-63).
+
+    Créée **seulement** par le moteur des scénarios (`scenarios/base.py`), quand l'étape
+    `confirm=True` reçoit un « oui » clair (bouton ou texte sans ambiguïté, jamais le LLM). Elle
+    lie l'écriture au scénario confirmé, aux valeurs récapitulées et à l'heure de la réponse.
+    La boucle libre de l'agent n'en a jamais : ses écritures sont refusées.
+    """
+
+    scenario: str
+    values_hash: str
+    given_at: datetime
+
+    def problem(self, tool: ToolDef, values: dict[str, Any], ttl_s: int) -> str | None:
+        """Raison du refus (None : confirmation valide pour cet outil et ces valeurs)."""
+        if tool.scenario is None or tool.scenario != self.scenario:
+            return "other_scenario"
+        if values_hash(values) != self.values_hash:
+            return "values_changed"
+        if datetime.now(UTC) - self.given_at > timedelta(seconds=ttl_s):
+            return "expired"
+        return None
+
+
 # --- Exécution ----------------------------------------------------------------------------------
 
 
@@ -443,6 +490,20 @@ def _error(
     )
 
 
+def refused(name: str, code: str, message: str, details: Any = None) -> ToolOutcome:
+    """Appel refusé avant exécution (garde de la boucle, SA-63)."""
+    return _error(name, "refused", code, message, details)
+
+
+def call_signature(name: str, raw_arguments: str | dict[str, Any] | None) -> str:
+    """Empreinte d'un appel (outil + arguments normalisés) pour repérer un appel répété."""
+    try:
+        arguments: Any = normalize_arguments(_parse_arguments(raw_arguments))
+    except ValueError:
+        arguments = raw_arguments
+    return f"{name}:{json.dumps(arguments, sort_keys=True, ensure_ascii=False, default=str)}"
+
+
 def _parse_arguments(raw: str | dict[str, Any] | None) -> dict[str, Any]:
     if raw is None or raw == "":
         return {}
@@ -454,16 +515,59 @@ def _parse_arguments(raw: str | dict[str, Any] | None) -> dict[str, Any]:
     return value
 
 
+def permission_error(tool: ToolDef, ctx: CallerContext) -> ToolOutcome | None:
+    """Droits de l'appelant sur l'outil, vérifiés avant chaque exécution (SA-63)."""
+    if tool.allowed_roles is None or ctx.roles & tool.allowed_roles:
+        return None
+    if ctx.user is None:
+        return _error(
+            tool.name,
+            "refused",
+            "FORBIDDEN",
+            "Un compte connecté est requis pour cette action.",
+            {"reason": "account_required"},
+        )
+    return _error(
+        tool.name,
+        "refused",
+        "FORBIDDEN",
+        "Votre compte n'a pas le droit d'effectuer cette action.",
+        {"reason": "role_not_allowed"},
+    )
+
+
+async def write_attempts(ctx: CallerContext, tool_name: str, since: datetime) -> int:
+    """Tentatives d'un outil d'écriture par l'utilisateur depuis `since` (journal de l'agent)."""
+    if ctx.user is None:
+        return 0
+    return (
+        await ctx.session.scalar(
+            select(func.count())
+            .select_from(AgentActionLog)
+            .where(
+                AgentActionLog.actor_user_id == ctx.user.id,
+                AgentActionLog.tool_name == tool_name,
+                AgentActionLog.step_type == "tool_call",
+                AgentActionLog.occurred_at >= since,
+            )
+        )
+        or 0
+    )
+
+
 async def execute_tool(
     name: str,
     raw_arguments: str | dict[str, Any] | None,
     ctx: CallerContext,
     *,
-    allow_write: bool = False,
+    confirmation: Confirmation | None = None,
+    confirmed_values: dict[str, Any] | None = None,
 ) -> ToolOutcome:
     """Valide puis exécute un outil ; ne lève jamais d'erreur métier (résultat structuré).
 
-    `allow_write=True` est réservé aux scénarios guidés (confirmation explicite obtenue).
+    Un outil d'écriture exige une `Confirmation` (SA-63), produite par le moteur des scénarios,
+    et les valeurs qu'elle couvre (`confirmed_values`, les valeurs du scénario) : sans elle, ou
+    si elle ne couvre pas cet outil et ces valeurs, l'écriture est refusée.
     """
     tool = REGISTRY.get(name)
     availability = await load_availability(ctx.session)
@@ -475,16 +579,40 @@ async def execute_tool(
         )
         available = sorted(t.name for t in readable_tools(availability))
         return _error(name, "refused", code, message, {"available_tools": available})
-    if tool.access != "read" and not allow_write:
-        return _error(
-            name,
-            "refused",
-            "WRITE_REQUIRES_SCENARIO",
-            "Cette action passe par une démarche guidée avec confirmation de l'utilisateur.",
-            {"scenario": WRITE_TOOL_SCENARIO.get(name)},
+    if tool.access != "read":
+        if confirmation is None:
+            return _error(
+                name,
+                "refused",
+                "WRITE_REQUIRES_SCENARIO",
+                "Cette action passe par une démarche guidée avec confirmation de l'utilisateur.",
+                {"scenario": WRITE_TOOL_SCENARIO.get(name)},
+            )
+        problem = confirmation.problem(
+            tool, confirmed_values or {}, ctx.settings.agent_confirmation_ttl_s
         )
-    if tool.requires_candidate and not ctx.is_candidate:
-        return _error(name, "refused", "FORBIDDEN", "Un compte candidat connecté est requis.")
+        if problem is not None:
+            return _error(
+                name,
+                "refused",
+                "CONFIRMATION_REQUIRED",
+                "Une confirmation explicite de l'utilisateur est requise avant cette action.",
+                {"reason": problem, "scenario": tool.scenario},
+            )
+    denied = permission_error(tool, ctx)
+    if denied is not None:
+        return denied
+    if tool.access != "read":
+        limit = ctx.settings.agent_write_attempts_per_hour
+        since = datetime.now(UTC) - timedelta(hours=1)
+        if await write_attempts(ctx, name, since) >= limit:
+            return _error(
+                name,
+                "refused",
+                "RATE_LIMITED",
+                "Trop de tentatives pour cette action. Réessayez plus tard.",
+                {"limit": limit, "window_h": 1},
+            )
     try:
         arguments = _parse_arguments(raw_arguments)
     except ValueError as exc:

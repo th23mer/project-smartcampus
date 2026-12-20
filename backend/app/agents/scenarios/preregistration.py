@@ -30,7 +30,7 @@ from app.agents.scenarios.base import (
     yes_no_choices,
 )
 from app.agents.state import AgentContext, AgentReply
-from app.agents.tools_registry import execute_tool
+from app.agents.tools_registry import Confirmation, execute_tool
 from app.models import AdmissionCondition, CandidateProfile, Programme
 from app.services.agent_config import load_availability
 from app.services.catalogue.publication import official_academic_years, official_filter
@@ -97,8 +97,12 @@ async def yes_no(ctx: AgentContext, data: dict[str, Any]) -> list[Choice]:
     return yes_no_choices()
 
 
-async def finish(ctx: AgentContext, data: dict[str, Any]) -> AgentReply:
-    """Écriture **après confirmation** : outil `create_preregistration` (service SA-74)."""
+async def finish(
+    ctx: AgentContext, data: dict[str, Any], confirmation: Confirmation | None
+) -> AgentReply:
+    """Écriture **après confirmation** : outil `create_preregistration` (service SA-74).
+
+    `execute_tool` vérifie la `Confirmation` (scénario, valeurs, délai) et les droits (SA-63)."""
     outcome = await execute_tool(
         "create_preregistration",
         {
@@ -108,7 +112,8 @@ async def finish(ctx: AgentContext, data: dict[str, Any]) -> AgentReply:
             "data_processing": data["consent"] == "yes",
         },
         ctx.caller,
-        allow_write=True,
+        confirmation=confirmation,
+        confirmed_values=data,
     )
     ctx.record(
         agent=f"scenario:{CODE}",

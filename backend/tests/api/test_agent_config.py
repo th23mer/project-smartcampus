@@ -15,7 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.tools_registry import REGISTRY, execute_tool
 from app.core.security import CurrentUser, Role
-from tests.agents.test_agent_graph import ScriptedChatLlm, make_ctx, text_msg, tool_msg, turn
+from tests.agents.test_agent_graph import (
+    ScriptedChatLlm,
+    confirmed,
+    make_ctx,
+    text_msg,
+    tool_msg,
+    turn,
+)
 from tests.api.conftest import World, headers
 from tests.api.test_preregistrations import put_profile
 
@@ -223,7 +230,9 @@ async def test_outil_d_ecriture_desactive(
     assert (await switch(api, world, "create_preregistration", False)).status_code == 200
     user = CurrentUser(id=world.candidate, roles=frozenset({Role.CANDIDATE}))
     ctx = make_ctx(session=db_session, user=user)
-    outcome = await execute_tool("create_preregistration", {}, ctx.caller, allow_write=True)
+    outcome = await execute_tool(
+        "create_preregistration", {}, ctx.caller, confirmation=confirmed({}), confirmed_values={}
+    )
     assert outcome.error_code == "TOOL_DISABLED"
     result = await turn(ctx, "Je veux m'inscrire")
     assert "désactivée" in result.reply["text"]

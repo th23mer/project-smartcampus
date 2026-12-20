@@ -21,7 +21,7 @@ Worker : indexation, équivalences (FOR UPDATE SKIP LOCKED)
 4. **L'humain décide** : admission, orientation officielle, équivalence, publication.
 5. **Le code d'abord** : pas d'appel au LLM si la réponse est évidente ou déterminable par le code.
 6. **Aucune donnée simulée dans l'application.** Sans modèle, on attend et on l'affiche. Les doublures du LLM et de l'embedder vivent sous `backend/tests/`.
-7. **Aucune écriture par la boucle libre de l'agent** : elle passe par un scénario, après confirmation explicite.
+7. **Aucune écriture par la boucle libre de l'agent** : elle passe par un scénario, après confirmation explicite (bouton ou « oui » écrit sans ambiguïté, jamais interprétée par le LLM). `execute_tool` refuse toute écriture sans `Confirmation` valide (SA-63).
 8. **L'identité de l'appelant vient du code**, jamais d'un argument fourni par le LLM.
 9. **PostgreSQL fait foi** ; Chroma est une copie reconstruite. La vue `v_searchable_chunk` décide de ce qui est citable.
 10. **Prompts = fichiers versionnés** dans `backend/prompts/`, jamais en dur.
@@ -46,6 +46,7 @@ Un seul agent et quatre scénarios guidés dans un graphe LangGraph, avec l'éta
 | `equivalence` | squelette ; l'API SA-70 à 72 existe |
 
 - **Registre unique** des outils : `backend/app/agents/tools_registry.py`. Lecture : `search_catalogue`, `explore_paths_from`, `get_fees`, `get_admission_conditions`, `check_eligibility`, `recommend_orientation`. Écriture : `create_preregistration`. Le LLM ne voit que la lecture.
+- **Sécurité des actions (SA-63)** : rôles autorisés vérifiés avant chaque exécution ; appel identique jamais rejoué dans un tour, 4 appels par outil et par tour (les outils lisent une formation à la fois) ; 3 tentatives d'écriture par outil et par heure ; 60 tours traités par le LLM par candidat sur 24 h. Valeurs dans `config/app.yaml`.
 - L'admin plateforme active ou coupe outils et sources en base (SA-67) ; il ne peut pas en créer.
 - Chaque étape est tracée dans `agent_action_log`.
 - **Cartes sources** : `citations.py` relève les sources officielles dans les résultats des outils (S1 à S8).
@@ -55,7 +56,7 @@ Un seul agent et quatre scénarios guidés dans un graphe LangGraph, avec l'éta
 Dépôt (PDF / DOCX) → MinIO → `job` + `sync_job` dans la même transaction → worker : extraire, découper, vectoriser → publication humaine → citable.
 
 - Indexation dès le dépôt ; publication refusée tant que la version n'est pas indexée (`409 NOT_INDEXED_YET`).
-- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. **Aucune implémentation réelle n'est branchée** (`RAG_COMPONENTS=none`) : l'extraction existe (SA-44, `extraction.py`) et les jobs attendent le découpage et les embeddings (SA-45), et aucun outil RAG n'est dans le registre (SA-53).
+- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. L'extraction, le découpage et BGE-M3 (SA-44, SA-45) sont branchés mais **désactivés par défaut** (`RAG_COMPONENTS=none`) : les jobs attendent que le modèle soit activé (`backend/app/rag/README.md`). Aucun outil RAG n'est dans le registre (SA-53).
 
 ## Orientation et équivalences
 - **Orientation** (SA-66) : code seul. Diplôme, notes et années viennent du dossier. Information manquante : questions, aucune recommandation. 3 formations au plus, résultat indicatif.
@@ -86,4 +87,4 @@ En dev et test seulement, des en-têtes `X-Dev-*` permettent de parcourir les es
 - `README.md` : les passages sur le sélecteur et les en-têtes.
 
 ## Prévu, pas construit
-Extraction / découpage / embeddings réels, outil et réponses RAG avec sources, vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), QCM et entretien, relances et e-mails, LoRA tunisien / Arabizi, RLHF.
+Outil et réponses RAG avec sources, vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), QCM et entretien, relances et e-mails, LoRA tunisien / Arabizi, RLHF.

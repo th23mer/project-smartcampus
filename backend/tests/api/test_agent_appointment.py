@@ -5,6 +5,7 @@ Aucun LLM configuré : tout le parcours doit fonctionner par le code (boutons et
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -13,7 +14,7 @@ from sqlalchemy import text
 
 from app.agents.scenarios.appointment import SCENARIO, parse_slot
 from app.agents.scenarios.base import Choice
-from app.agents.tools_registry import execute_tool
+from app.agents.tools_registry import Confirmation, execute_tool, values_hash
 from app.core.security import CurrentUser, Role
 from tests.api.conftest import World
 from tests.api.e3_helpers import send, visitor_with_messages
@@ -231,7 +232,21 @@ async def test_dossier_d_un_autre_candidat_refuse(
     args = {"preregistration_id": other, "slot_id": s["id"]}
     refused = await execute_tool("book_appointment", args, caller)
     assert refused.error_code == "WRITE_REQUIRES_SCENARIO"
-    outcome = await execute_tool("book_appointment", args, caller, allow_write=True)
+    # Une confirmation donnée pour une autre démarche, ou un autre créneau, ne vaut rien (SA-63).
+    shown = {"preregistration": other, "slot": s["id"]}
+    for scenario, confirmed in (
+        ("preregistration", shown),
+        ("appointment", {**shown, "slot": "autre"}),
+    ):
+        proof = Confirmation(scenario, values_hash(confirmed), datetime.now(UTC))
+        outcome = await execute_tool(
+            "book_appointment", args, caller, confirmation=proof, confirmed_values=shown
+        )
+        assert outcome.error_code == "CONFIRMATION_REQUIRED"
+    proof = Confirmation("appointment", values_hash(shown), datetime.now(UTC))
+    outcome = await execute_tool(
+        "book_appointment", args, caller, confirmation=proof, confirmed_values=shown
+    )
     assert outcome.error_code == "NOT_FOUND"
     assert await booked(api, h2) == []
 
@@ -326,8 +341,7 @@ async def test_confirmation_floue_jamais_confiee_au_llm(
     campaign: World, api: httpx.AsyncClient
 ) -> None:
     """« hmm pourquoi pas » n'est pas un oui : la question est reposée, rien n'est réservé."""
-    confirm = SCENARIO.steps[-1]
-    assert confirm.confirm and confirm.llm_extraction is False
+    assert SCENARIO.steps[-1].confirm  # étape de confirmation explicite (SA-63)
     w, h = campaign, campaign.h_candidate()
     s = await slot(api, w.h_lead_a(), type="advisory")
     pid = await dossier(api, w, h, submit=False)

@@ -9,6 +9,11 @@ Un scénario est une suite d'**étapes** connues. Chaque étape déclare :
 - l'extraction par le LLM (`llm_extraction`) quand le texte est libre et ambigu : le LLM ne fait
   que **choisir une valeur parmi les choix** (schéma JSON avec `enum`), jamais décider.
 
+Étape de confirmation (`confirm=True`, SA-63) : seuls le bouton « oui » ou un « oui » écrit sans
+ambiguïté (`parse_explicit_yes_no`) confirment ; le LLM n'est **jamais** consulté et toute autre
+réponse fait reposer la question. Un « oui » produit une `Confirmation` (scénario, empreinte des
+valeurs récapitulées, heure), transmise à `finish` : sans elle, `execute_tool` refuse l'écriture.
+
 Chaque étape est un nœud LangGraph qui pose sa question par `interrupt()` ; le message suivant de
 l'utilisateur reprend le graphe par `Command(resume=...)`. La réponse est analysée, journalisée,
 puis le nœud passe à l'étape suivante (ou repose la question avec une remarque).
@@ -19,6 +24,7 @@ from __future__ import annotations
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from langgraph.graph import END, START, StateGraph
@@ -31,6 +37,7 @@ from app.agents.llm import chat_completion_target, chat_with_tools, json_object
 from app.agents.prompts import load_prompt, render_prompt
 from app.agents.routing import normalize
 from app.agents.state import AgentContext, AgentReply, AgentState, TurnInput
+from app.agents.tools_registry import Confirmation, values_hash
 from app.core.errors import AppError, ErrorCode
 
 # --- Choix et analyse déterministe --------------------------------------------------------------
@@ -99,6 +106,32 @@ def parse_yes_no(text: str, choices: list[Choice]) -> Parsed:
     if yes == no:
         return parse_choice(text, choices)
     wanted = "yes" if yes else "no"
+    match = [c for c in choices if c.value == wanted]
+    return Parsed.of(match[0]) if match else AMBIGUOUS
+
+
+#: Réponses écrites qui valent confirmation **à elles seules** (étape `confirm=True`, SA-63).
+_EXPLICIT_YES = (
+    r"oui|ouais|yes|ok|okay|d'accord|daccord|je confirme|confirme|je confirme oui|j'accepte"
+    r"|c'est bon|na3am|naam|ey+|eyh|behi|bahi|mrigel"
+)
+_EXPLICIT_NO = r"non|no|nope|je refuse|refuse|je ne confirme pas|la+|lala|mouch|nn"
+_POLITE = r"merci|svp|stp|s'il vous plait|s'il te plait|bien sur"
+
+
+def _only(words: str) -> re.Pattern[str]:
+    return re.compile(rf"^(?:{words})(?: (?:{words}|{_POLITE}))*$")
+
+
+_ONLY_YES, _ONLY_NO = _only(_EXPLICIT_YES), _only(_EXPLICIT_NO)
+
+
+def parse_explicit_yes_no(text: str, choices: list[Choice]) -> Parsed:
+    """Oui / non **sans ambiguïté** : la réponse entière doit l'être (« oui », « oui je
+    confirme », « non merci »). « oui mais change l'année » reste ambigu : question reposée."""
+    norm = re.sub(r"[.!?,;:]+", " ", normalize(text))
+    norm = re.sub(r"\s+", " ", norm).strip()
+    wanted = "yes" if _ONLY_YES.match(norm) else "no" if _ONLY_NO.match(norm) else None
     match = [c for c in choices if c.value == wanted]
     return Parsed.of(match[0]) if match else AMBIGUOUS
 
@@ -173,7 +206,8 @@ class Step:
 
 
 StartFn = Callable[[AgentContext, dict[str, Any]], Awaitable[AgentReply | None]]
-FinishFn = Callable[[AgentContext, dict[str, Any]], Awaitable[AgentReply]]
+#: Fin du scénario : reçoit la `Confirmation` obtenue à l'étape `confirm=True` (None sinon).
+FinishFn = Callable[[AgentContext, dict[str, Any], Confirmation | None], Awaitable[AgentReply]]
 
 
 @dataclass(frozen=True)
@@ -330,6 +364,8 @@ async def _interpret(
     text = answer.get("text", "")
     if _CANCEL.search(normalize(text)):
         return Parsed("cancel"), "scenario_code"
+    if step.confirm:  # SA-63 : confirmation explicite, jamais interprétée par le LLM
+        return parse_explicit_yes_no(text, choices), "scenario_code"
     parsed = step.parse_text(text, choices)
     if parsed.status != "ambiguous" or not step.llm_extraction:
         return parsed, "scenario_code"
@@ -340,7 +376,9 @@ async def _interpret(
 
 
 def _end(update: dict[str, Any]) -> Command:
-    return Command(goto=END, update={"scenario": None, "notice": None, **update})
+    return Command(
+        goto=END, update={"scenario": None, "notice": None, "confirmation": None, **update}
+    )
 
 
 def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Command]]:
@@ -382,11 +420,37 @@ def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Comman
         if parsed.value in step.stop_on:
             text = render_prompt(scenario.prompt(step.stop_on[parsed.value]), data)
             return _end({"route": route, "scenario_data": data, "reply": reply(text)})
-        return Command(
-            goto=next_node, update={"route": route, "scenario_data": data, "notice": None}
-        )
+        update: dict[str, Any] = {"route": route, "scenario_data": data, "notice": None}
+        if step.confirm and parsed.value == "yes":
+            update["confirmation"] = {
+                "scenario": scenario.code,
+                "values_hash": values_hash(data),
+                "given_at": datetime.now(UTC).isoformat(),
+            }
+            ctx.record(
+                agent=f"scenario:{scenario.code}",
+                step_type="guardrail",
+                status="succeeded",
+                tool_name="confirmation",
+                tool_kind="deterministic",
+                arguments={"answer_kind": answer.get("kind")},
+                result_summary=f"confirmation explicite ({scenario.code})",
+            )
+        return Command(goto=next_node, update=update)
 
     return node
+
+
+def _confirmation(state: AgentState, scenario: Scenario) -> Confirmation | None:
+    """Confirmation obtenue dans **ce** scénario (état persisté), sinon None."""
+    raw = state.get("confirmation") or {}
+    if raw.get("scenario") != scenario.code:
+        return None
+    return Confirmation(
+        scenario=raw["scenario"],
+        values_hash=raw["values_hash"],
+        given_at=datetime.fromisoformat(raw["given_at"]),
+    )
 
 
 def build_subgraph(scenario: Scenario) -> CompiledStateGraph:
@@ -406,14 +470,20 @@ def build_subgraph(scenario: Scenario) -> CompiledStateGraph:
         # `on_start` peut laisser une information à dire avant la première question.
         notice = data.pop("notice", None)
         return Command(
-            goto=first, update={"scenario": scenario.code, "scenario_data": data, "notice": notice}
+            goto=first,
+            update={
+                "scenario": scenario.code,
+                "scenario_data": data,
+                "notice": notice,
+                "confirmation": None,
+            },
         )
 
     async def finish(state: AgentState, runtime: Runtime[AgentContext]) -> dict[str, Any]:
         data = dict(state.get("scenario_data") or {})
         assert scenario.finish is not None
-        out = await scenario.finish(runtime.context, data)
-        return {"reply": out, "scenario": None, "notice": None}
+        out = await scenario.finish(runtime.context, data, _confirmation(state, scenario))
+        return {"reply": out, "scenario": None, "notice": None, "confirmation": None}
 
     graph = StateGraph(AgentState, context_schema=AgentContext)
     graph.add_node("start", start, destinations=(first, END))

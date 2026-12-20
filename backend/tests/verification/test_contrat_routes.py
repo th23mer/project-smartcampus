@@ -46,8 +46,8 @@ def _operations() -> list[tuple[str, str, dict[str, Any]]]:
 OPERATIONS = _operations()
 STAFF = [(m, p, op) for m, p, op in OPERATIONS if p.startswith("/staff/")]
 #: Routes qui exigent un jeton Bearer ou le cookie visiteur `sc_visitor` (SA-5 §1.2) :
-#: E3, plus le profil candidat, les pré-inscriptions (SA-74), les rendez-vous et les
-#: notifications (SA-75).
+#: E3, plus le profil candidat, les pré-inscriptions (SA-74), les rendez-vous, les
+#: notifications (SA-75) et la banque QCM (SA-78).
 _OPEN_E3 = {("POST", "/auth/register"), ("POST", "/auth/login"), ("POST", "/visitor-sessions")}
 IDENTIFIED = [
     (m, p, op)
@@ -64,6 +64,7 @@ IDENTIFIED = [
             "/admin/",  # SA-67
             "/appointment",  # SA-75
             "/notifications",  # SA-75
+            "/qcm-",  # SA-78
         )
     )
     and (m, p) not in _OPEN_E3

@@ -34,12 +34,11 @@ from app.agents.scenarios.base import (
     Scenario,
     Step,
     parse_choice,
-    parse_yes_no,
     reply,
     yes_no_choices,
 )
 from app.agents.state import AgentContext, AgentReply
-from app.agents.tools_registry import execute_tool
+from app.agents.tools_registry import Confirmation, execute_tool
 from app.core.errors import ErrorCode
 from app.core.pagination import MAX_PAGE_SIZE, PageParams
 from app.schemas.appointments import SlotOut
@@ -274,8 +273,12 @@ async def yes_no(ctx: AgentContext, data: dict[str, Any]) -> list[Choice]:
     return yes_no_choices()
 
 
-async def finish(ctx: AgentContext, data: dict[str, Any]) -> AgentReply:
-    """Écriture **après confirmation** : le service refait tous les contrôles, avec verrou."""
+async def finish(
+    ctx: AgentContext, data: dict[str, Any], confirmation: Confirmation | None
+) -> AgentReply:
+    """Écriture **après confirmation** : le service refait tous les contrôles, avec verrou.
+
+    `execute_tool` vérifie la `Confirmation` (scénario, valeurs, délai) et les droits (SA-63)."""
     outcome = await execute_tool(
         TOOL,
         {
@@ -284,7 +287,8 @@ async def finish(ctx: AgentContext, data: dict[str, Any]) -> AgentReply:
             "appointment_id": data.get("proposal"),
         },
         ctx.caller,
-        allow_write=True,
+        confirmation=confirmation,
+        confirmed_values=data,
     )
     ctx.record(
         agent=f"scenario:{CODE}",
@@ -322,11 +326,8 @@ SCENARIO = Scenario(
         Step(
             "confirm",
             choices=yes_no,
-            parse_text=parse_yes_no,
             confirm=True,
             stop_on={"no": "not_confirmed"},
-            # « hmm pourquoi pas » n'est pas un accord : oui clair ou clic, sinon on redemande.
-            llm_extraction=False,
         ),
     ),
     on_start=on_start,

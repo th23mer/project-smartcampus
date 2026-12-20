@@ -52,11 +52,16 @@ class AgentState(TypedDict, total=False):
     scenario_data: dict[str, Any]
     #: Remarque ajoutée devant la prochaine question (réponse non comprise, etc.).
     notice: str | None
+    #: Confirmation explicite obtenue dans le scénario en cours (SA-63) :
+    #: {scenario, values_hash, given_at}. Effacée à la fin du scénario.
+    confirmation: dict[str, Any] | None
     reply: AgentReply | None
     #: Boucle de l'agent (remise à zéro à chaque tour).
     agent_messages: list[dict[str, Any]]
     agent_steps: int
     tool_errors: int
+    #: Appels d'outils du tour (SA-63) : empreintes `nom + arguments` déjà exécutées.
+    tool_calls: list[str]
     #: Boutons proposés par le code en plus de la réponse de l'agent (ex. démarrer un scénario).
     pending_actions: list[dict[str, Any]]
     #: Cartes sources relevées dans les résultats des outils du tour.
@@ -70,10 +75,12 @@ def fresh_turn_state(turn: TurnInput) -> AgentState:
         "route": None,
         "scenario": None,
         "notice": None,
+        "confirmation": None,
         "reply": None,
         "agent_messages": [],
         "agent_steps": 0,
         "tool_errors": 0,
+        "tool_calls": [],
         "pending_actions": [],
         "citations": [],
     }

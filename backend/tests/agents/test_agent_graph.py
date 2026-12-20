@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +34,7 @@ from app.agents.scenarios.base import (
     reply,
 )
 from app.agents.state import AgentContext, fresh_turn_state
-from app.agents.tools_registry import CallerContext, execute_tool
+from app.agents.tools_registry import CallerContext, Confirmation, execute_tool, values_hash
 from app.core.errors import AppError, ErrorCode
 from app.services.agent_config import ToolAvailability
 from tests.api.conftest import World
@@ -76,14 +77,20 @@ def tool_msg(name: str, arguments: Any, call_id: str = "c1") -> dict[str, Any]:
 
 
 def make_ctx(
-    llm: ScriptedChatLlm | None = None, *, user=None, session: AsyncSession | None = None
+    llm: ScriptedChatLlm | None = None,
+    *,
+    user=None,
+    session: AsyncSession | None = None,
+    **settings_overrides: Any,
 ) -> AgentContext:
     """Contexte d'un tour ; `session` est nécessaire dès que la boucle de l'agent est utilisée."""
     if llm is None:
-        settings = make_settings()
+        settings = make_settings(**settings_overrides)
         transport = httpx.MockTransport(lambda r: pytest.fail("aucun appel LLM attendu"))
     else:
-        settings = make_settings(llm_base_url="https://llm.test/v1", llm_model="doublure-llm")
+        settings = make_settings(
+            llm_base_url="https://llm.test/v1", llm_model="doublure-llm", **settings_overrides
+        )
         transport = httpx.MockTransport(llm)
     caller = CallerContext(
         session=session or AsyncSession(),
@@ -92,6 +99,13 @@ def make_ctx(
         user=user,
     )
     return AgentContext(caller=caller, history=[], http=httpx.AsyncClient(transport=transport))
+
+
+def confirmed(
+    values: dict[str, Any], scenario: str = "preregistration", at: datetime | None = None
+) -> Confirmation:
+    """Confirmation telle que le moteur des scénarios la produit (SA-63)."""
+    return Confirmation(scenario, values_hash(values), at or datetime.now(UTC))
 
 
 def text_turn(text: str) -> dict[str, Any]:
@@ -198,8 +212,11 @@ async def test_execute_tool_gardes(world: World, db_session: AsyncSession) -> No
     assert injected.error_code == "INVALID_ARGUMENTS"
     write = await execute_tool("create_preregistration", {}, ctx)
     assert write.status == "refused" and write.error_code == "WRITE_REQUIRES_SCENARIO"
-    visitor = await execute_tool("create_preregistration", {}, ctx, allow_write=True)
+    visitor = await execute_tool(
+        "create_preregistration", {}, ctx, confirmation=confirmed({}), confirmed_values={}
+    )
     assert visitor.error_code == "FORBIDDEN"
+    assert visitor.result["details"]["reason"] == "account_required"
     ok = await execute_tool(SEARCH, json.dumps({"query": world.programme_code}), ctx)
     assert ok.ok
     assert [r["code"] for r in ok.result["data"]["results"]] == [world.programme_code]
@@ -293,8 +310,9 @@ async def test_arguments_invalides_renvoyes_au_llm(db_session: AsyncSession) -> 
 
 @pytest.mark.db
 async def test_limite_d_etapes(db_session: AsyncSession) -> None:
-    llm = ScriptedChatLlm(tool_msg(SEARCH, {"query": "encore"}))  # demande un outil à chaque fois
-    ctx = make_ctx(llm, session=db_session)
+    # Un outil demandé à chaque passage, avec des arguments différents (sinon : appel répété).
+    llm = ScriptedChatLlm(*(tool_msg(SEARCH, {"query": f"encore {i}"}) for i in range(6)))
+    ctx = make_ctx(llm, session=db_session, agent_max_calls_per_tool=10)
     result = await turn(ctx, "question")
     assert result.route == "fallback"
     assert len(llm.requests) == ctx.settings.agent_max_steps == 5
@@ -356,7 +374,7 @@ def two_step_graph(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[
     async def sizes(ctx, data):
         return [Choice("s", "Petite"), Choice("l", "Grande")]
 
-    async def finish(ctx, data):
+    async def finish(ctx, data, confirmation):
         return reply(f"fini : {data['color']} {data['size']}")
 
     scenario = Scenario(

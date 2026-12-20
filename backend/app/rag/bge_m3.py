@@ -26,6 +26,9 @@ class BgeM3Embedder:
     model_revision = "5617a9f61b028005a4858fdac845db406aefb181"
     dimension = 1024
     max_input_tokens = 8192
+    counter_version = f"bge-m3-{model_revision}"
+    chunk_tokens = 512
+    chunker_version = DocumentChunker.version(chunk_tokens, counter_version)
 
     @classmethod
     def from_local(cls, directory: Path) -> "BgeM3Embedder":
@@ -57,9 +60,7 @@ class BgeM3Embedder:
     def chunker(self, max_tokens: int = 8192) -> DocumentChunker:
         if max_tokens > self.max_input_tokens:
             raise ValueError("Budget supérieur à la capacité de BGE-M3.")
-        return DocumentChunker(
-            self.count_tokens, max_tokens, counter_version=f"bge-m3-{self.model_revision}"
-        )
+        return DocumentChunker(self.count_tokens, max_tokens, counter_version=self.counter_version)
 
     def embed(self, texts: Sequence[str], *, is_query: bool = False) -> list[list[float]]:
         """BGE-M3 encode questions et passages sans préfixe, avec la même sortie dense."""

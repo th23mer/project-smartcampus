@@ -49,7 +49,11 @@ class DocumentChunker:
             raise ValueError("Le budget de jetons doit être positif.")
         self.count_tokens = count_tokens
         self.max_tokens = max_tokens
-        self.chunker_version = f"chunker-v1-{max_tokens}-{counter_version}"
+        self.chunker_version = self.version(max_tokens, counter_version)
+
+    @staticmethod
+    def version(max_tokens: int, counter_version: str) -> str:
+        return f"chunker-v1-{max_tokens}-{counter_version}"
 
     def _parts(self, text: str, start: int, end: int, level: int = 0) -> Iterator[tuple[int, int]]:
         """Conserver le bloc entier si possible, puis essayer lignes, phrases et mots."""

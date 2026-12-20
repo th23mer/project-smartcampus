@@ -46,7 +46,7 @@ Un seul agent et quatre scénarios guidés dans un graphe LangGraph, avec l'éta
 | `equivalence` | squelette ; l'API SA-70 à 72 existe |
 
 - **Registre unique** des outils : `backend/app/agents/tools_registry.py`. Lecture : `search_catalogue`, `explore_paths_from`, `get_fees`, `get_admission_conditions`, `check_eligibility`, `recommend_orientation`. Écriture : `create_preregistration`. Le LLM ne voit que la lecture.
-- **Sécurité des actions (SA-63)** : rôles autorisés vérifiés avant chaque exécution ; appel identique jamais rejoué dans un tour, 2 appels par outil et par tour ; 3 tentatives d'écriture par outil et par heure ; 60 tours traités par le LLM par candidat sur 24 h. Valeurs dans `config/app.yaml`.
+- **Sécurité des actions (SA-63)** : rôles autorisés vérifiés avant chaque exécution ; appel identique jamais rejoué dans un tour, 4 appels par outil et par tour (les outils lisent une formation à la fois) ; 3 tentatives d'écriture par outil et par heure ; 60 tours traités par le LLM par candidat sur 24 h. Valeurs dans `config/app.yaml`.
 - L'admin plateforme active ou coupe outils et sources en base (SA-67) ; il ne peut pas en créer.
 - Chaque étape est tracée dans `agent_action_log`.
 - **Cartes sources** : `citations.py` relève les sources officielles dans les résultats des outils (S1 à S8).

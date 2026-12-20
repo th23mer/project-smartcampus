@@ -199,7 +199,8 @@ class Settings(BaseSettings):
     agent_timeout_s: float = Field(default=45, gt=0, allow_inf_nan=False)
     # --- Sécurité des actions de l'agent (SA-63) ---
     #: Appels d'un même outil au plus dans un tour (un appel identique n'est jamais rejoué).
-    agent_max_calls_per_tool: int = Field(default=2, gt=0)
+    #: 4 : les outils lisent une formation à la fois, il faut pouvoir en comparer plusieurs.
+    agent_max_calls_per_tool: int = Field(default=4, gt=0)
     #: Tentatives d'écriture d'un même outil par utilisateur sur une heure glissante.
     agent_write_attempts_per_hour: int = Field(default=3, gt=0)
     #: Tours traités par le LLM pour un candidat connecté sur 24 h glissantes (les visiteurs

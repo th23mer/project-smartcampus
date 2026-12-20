@@ -27,7 +27,7 @@
 | 16/11 | LLM indisponible : erreur + secours déterministe, aucun texte généré | ne rien inventer |
 | 18/12 | Réglages des outils de l'agent en base, modifiables par l'admin plateforme seul | SA-67 |
 | 20/12 | **Confirmation avant écriture** : bouton « oui » ou « oui » écrit sans ambiguïté ; le LLM n'interprète jamais une confirmation ; toute écriture exige une `Confirmation` liée au scénario, aux valeurs récapitulées et à un délai de 10 min (Waddah, SA-63, à valider en revue) | une réponse ambiguë interprétée « oui » par le LLM pouvait écrire |
-| 20/12 | **Limites des appels** : appel identique jamais rejoué dans un tour, 2 appels par outil et par tour, 3 tentatives d'écriture par outil et par heure, 60 tours LLM par candidat sur 24 h ; réglables dans `config/app.yaml` (Waddah, SA-63, à valider en revue) | boucles du petit modèle, coût de Colab ; comptage dans `agent_action_log`, sans Redis |
+| 20/12 | **Limites des appels** : appel identique jamais rejoué dans un tour, 4 appels par outil et par tour (les outils lisent une formation à la fois), 3 tentatives d'écriture par outil et par heure, 60 tours LLM par candidat sur 24 h ; réglables dans `config/app.yaml` (Waddah, SA-63, à valider en revue) | boucles du petit modèle, coût de Colab ; comptage dans `agent_action_log`, sans Redis |
 
 ## Entraînement (prévu)
 | Date | Décision |

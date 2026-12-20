@@ -26,7 +26,7 @@ db_ready_timeout_s: 2.0
 agent_max_steps: 5
 agent_timeout_s: 45
 # Sécurité des actions de l'agent (SA-63) : appels répétés et confirmation.
-agent_max_calls_per_tool: 2         # appels d'un même outil par tour
+agent_max_calls_per_tool: 4         # appels d'un même outil par tour (comparer des formations)
 agent_write_attempts_per_hour: 3    # tentatives d'écriture d'un outil, par utilisateur
 agent_candidate_turns_per_day: 60   # tours traités par le LLM, par candidat connecté
 agent_confirmation_ttl_s: 600       # validité d'une confirmation avant l'écriture

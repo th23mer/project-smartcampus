@@ -285,6 +285,21 @@ async def test_nombre_d_appels_par_outil_limite(db_session: AsyncSession) -> Non
 
 
 @pytest.mark.db
+@pytest.mark.parametrize("count", [4, 6])
+async def test_comparer_plusieurs_formations(db_session: AsyncSession, count: int) -> None:
+    """Limite par défaut : 4 formations comparées ; au-delà, la réponse n'est pas perdue."""
+    calls = [tool_msg(SEARCH, {"query": f"f{i}"}, f"c{i}")["tool_calls"][0] for i in range(count)]
+    llm = ScriptedChatLlm(
+        {"role": "assistant", "content": None, "tool_calls": calls}, text_msg("Comparaison.")
+    )
+    ctx = make_ctx(llm, session=db_session)
+    result = await turn(ctx, "Compare ces formations")
+    assert result.route == "agent" and result.reply["text"] == "Comparaison."
+    codes = [s.error_code for s in ctx.steps if s.tool_name == SEARCH]
+    assert codes == [None] * 4 + ["TOOL_CALL_LIMIT"] * (count - 4)
+
+
+@pytest.mark.db
 async def test_tours_d_un_candidat_limites(world: World, db_session: AsyncSession) -> None:
     conv = Conversation(user_id=world.candidate)
     db_session.add(conv)

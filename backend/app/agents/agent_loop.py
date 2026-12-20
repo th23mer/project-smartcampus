@@ -10,9 +10,11 @@
   bouton du scénario guidé correspondant ;
 - appels répétés (SA-63) : un appel identique (même outil, mêmes arguments) n'est jamais rejoué
   dans un tour (`DUPLICATE_CALL`), un même outil est appelé `agent_max_calls_per_tool` fois au
-  plus (`TOOL_CALL_LIMIT`) ; ces refus comptent comme des erreurs d'appel. Un candidat connecté
-  a au plus `agent_candidate_turns_per_day` tours traités par le LLM sur 24 h ; au-delà, réponse
-  fixe sans appel au LLM (boutons et scénarios restent utilisables) ;
+  plus (`TOOL_CALL_LIMIT`). Un appel identique compte comme une erreur d'appel ; un appel
+  au-delà de la limite non : les résultats déjà obtenus (comparaison) restent utilisables et
+  `agent_max_steps` borne la boucle ;
+- un candidat connecté a au plus `agent_candidate_turns_per_day` tours traités par le LLM sur
+  24 h ; au-delà, réponse fixe sans appel au LLM (boutons et scénarios restent utilisables) ;
 - LLM absent ou en panne : l'erreur `LLM_UNAVAILABLE` / `LLM_TIMEOUT` remonte au répondeur, qui
   applique le secours déterministe existant (503 / 504, SA-5 §3.5).
 """
@@ -56,10 +58,10 @@ _CALL_ERRORS = {
     "TOOL_DISABLED",
     "INVALID_ARGUMENTS",
     "DUPLICATE_CALL",
-    "TOOL_CALL_LIMIT",
 }
 #: Refus de la garde (journalisés en `guardrail`, pas en `tool_call`).
 _GUARD_ERRORS = _CALL_ERRORS | {
+    "TOOL_CALL_LIMIT",
     "WRITE_REQUIRES_SCENARIO",
     "CONFIRMATION_REQUIRED",
     "FORBIDDEN",

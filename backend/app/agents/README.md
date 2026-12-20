@@ -56,8 +56,9 @@ checkpointer Postgres (`thread_id` = conversation, tables de la migration `0008`
     Le moteur crée alors une `Confirmation` (scénario, empreinte des valeurs récapitulées, heure),
     passée à `finish(ctx, data, confirmation)`. La boucle libre n'en a jamais.
   - **Appels répétés** (`agent_loop.tools_node`) : appel identique refusé (`DUPLICATE_CALL`),
-    `agent_max_calls_per_tool` appels par outil et par tour (`TOOL_CALL_LIMIT`) ; ces refus
-    comptent comme erreurs d'appel (une tolérée, puis `fallback`).
+    `agent_max_calls_per_tool` appels par outil et par tour (`TOOL_CALL_LIMIT`). Un appel
+    identique compte comme erreur d'appel (une tolérée, puis `fallback`) ; un appel au-delà de la
+    limite non, pour garder les résultats d'une comparaison.
   - **Limites dans le temps** : `agent_write_attempts_per_hour` tentatives d'écriture d'un outil
     par utilisateur ; `agent_candidate_turns_per_day` tours traités par le LLM par candidat
     (au-delà : réponse fixe, boutons et scénarios toujours utilisables). Compté dans

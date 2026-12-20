@@ -4,7 +4,7 @@ Plateforme conversationnelle et agentique d'orientation universitaire (IIT / ISB
 
 Projet du cours d'IA générative, 3e année génie informatique, IIT Sfax, 2026-2027.
 
-> **État actuel (sprint « Socle Technique »)** : base de données, API du catalogue (formations, cursus, frais, conditions d'admission), squelette du frontend, environnement Docker, et (E3) **chat sans compte avec session visiteur et mémoire, connexion / inscription, rattachement de la conversation au compte**. Sans LLM configuré, l'assistant répond par un **message de secours** ; sans modèle d'embedding, l'indexation des documents attend (voir § 5).
+> **État actuel (sprint « Socle Technique »)** : base de données, API du catalogue (formations, cursus, frais, conditions d'admission), squelette du frontend, environnement Docker, et (E3) **chat sans compte avec session visiteur et mémoire, connexion / inscription, rattachement de la conversation au compte**. Sans LLM configuré, l'assistant répond par un **message de secours** ; sans modèle d'embedding activé, l'indexation des documents attend (voir § 5).
 
 ---
 
@@ -182,8 +182,20 @@ L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle
 | Élément | Sans modèle | Pour l'activer |
 |---|---|---|
 | Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` ; `colab/SmartCampus_Qwen3_14B.ipynb` sert Qwen3-14B depuis Colab et affiche le bloc à coller |
-| Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | extraction et embeddings réels (SA-44 / SA-45), choisis par `RAG_COMPONENTS` (`none` aujourd'hui) |
+| Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | BGE-M3, désactivé par défaut : voir ci-dessous |
 | Sélecteur de rôle | en dev seulement : en-têtes `X-Dev-*` pour parcourir l'espace staff sans compte | inactif hors `APP_ENV=dev` ou `test` |
+
+**Activer l'indexation des documents (BGE-M3)** : compter 2,28 Go à télécharger et au moins 4 Go de mémoire libre pour le worker (estimation ; Docker Desktop à 2 Go ne suffit pas).
+
+1. Télécharger les quatre fichiers ONNX hors du dépôt : commandes dans [`backend/app/rag/README.md`](backend/app/rag/README.md).
+2. Dans `.env`, avec un chemin absolu :
+   ```bash
+   COMPOSE_FILE=docker-compose.yml:docker-compose.bge-m3.yml
+   BGE_M3_ONNX_DIR=/home/moi/modeles/bge-m3/onnx
+   ```
+3. `make up`, puis `make activate-bge-m3` (`ARGS=--dry-run` pour voir sans écrire). Les documents en attente partent seuls.
+
+Le même guide couvre le lancement sans Docker, le premier document, le remplacement d'un autre modèle et le retour en arrière. Limite connue : certains contenus Word (tableaux imbriqués, zones de texte, en-têtes, modifications suivies) sont ignorés sans avertissement.
 
 **Base de dev créée avant le 18/12/2026** : la recréer avec `make reset-db` (**supprime** la base de dev), puis `make up && make migrate && make seed`. Les anciens vecteurs restent dans le volume Chroma mais ne sont jamais cités : la recherche ne garde que les passages présents dans PostgreSQL.
 
@@ -199,6 +211,7 @@ L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle
 | `make seed` | importer le catalogue officiel ; relancé, il ne crée aucun doublon et ne modifie rien |
 | `make test` | tous les tests (backend pytest + frontend vitest), ≈ 5 min |
 | `make lint` | ruff, eslint, tsc |
+| `make activate-bge-m3` | activer BGE-M3 pour l'indexation des documents (§ 5) |
 | `make psql`, `make shell-backend` | console SQL, shell dans le conteneur backend |
 | `make reset-db` | **supprime** la base de dev (demande confirmation) |
 | `make build` | reconstruire les images (après un changement de dépendances) |

@@ -9,26 +9,144 @@ Découpage, embeddings, retriever hybride sur les `document_chunk` des versions 
 - fusion des deux listes en Python (ex. RRF), puis relecture des passages dans la vue
   `v_searchable_chunk` (rôle `smartcampus_rag_reader`) : seule cette vue dit ce qui est citable.
 
-## Indexation locale
+## Indexation avec BGE-M3
 
-Par défaut, `RAG_COMPONENTS=none` laisse les indexations en file. Pour activer la chaîne
-PDF/DOCX, définir `RAG_COMPONENTS=bge-m3` sur l'API et le worker. Le découpeur compte
-512 jetons au maximum par passage, jetons spéciaux compris. La clé du job inclut le budget
-et la révision du tokenizer.
+Désactivée par défaut (`RAG_COMPONENTS=none`) : les documents attendent en file. Pour indexer, il
+faut trois choses, dans n'importe quel ordre : les poids sur le disque, le modèle **actif en base**,
+et `RAG_COMPONENTS=bge-m3` pour l'API **et** le worker.
 
-Le worker attend `BGE_M3_ONNX_DIR` pointant vers le dossier `onnx/` de `BAAI/bge-m3`
-à la révision `5617a9f61b028005a4858fdac845db406aefb181`. Les quatre fichiers requis
-et leurs empreintes SHA-256 sont dans `bge_m3.py`. Le chargement est local.
-Depuis `backend/`, utiliser `uv run --locked --extra bge-m3 python -m app.jobs.worker`.
-Avec Docker Compose, définir le chemin absolu sur l'hôte et ajouter
-`-f docker-compose.yml -f docker-compose.bge-m3.yml` à la commande Compose.
+Réglages figés dans `bge_m3.py` : `BAAI/bge-m3` à la révision
+`5617a9f61b028005a4858fdac845db406aefb181`, ONNX sur CPU, 1024 dimensions, distance cosinus, capacité
+de 8192 jetons, passages de 512 jetons au plus (jetons spéciaux compris).
 
-La configuration ne modifie aucune ligne de `embedding_model`. Le modèle actif doit
-correspondre au nom et à la révision ci-dessus, avec 1024 dimensions, distance cosinus
-et capacité de 8192 jetons. La collection des passages est
-`<préfixe>__chunks__BAAI-bge-m3__<révision>`.
+**Mémoire** : les poids seuls occupent 2,27 Go. Docker Desktop réglé à 2 Go ne suffit pas. Prévoir
+au moins 4 Go libres pour le worker, en plus des autres services (estimation, pas une mesure).
 
-Pour tester, définir seulement le chemin des poids et les variables des services de test,
-puis lancer `uv run --locked --extra bge-m3 pytest -q tests/jobs/test_bge_m3_worker.py`.
-Le test du worker active le modèle dans une transaction annulée sur la base de test et
-utilise un préfixe Chroma temporaire.
+### 1. Télécharger les quatre fichiers (2,28 Go)
+
+Hors du dépôt, une seule fois :
+
+```bash
+export BGE_M3_ONNX_DIR="$HOME/modeles/bge-m3/onnx"
+REVISION=5617a9f61b028005a4858fdac845db406aefb181
+URL="https://huggingface.co/BAAI/bge-m3/resolve/$REVISION/onnx"
+mkdir -p "$BGE_M3_ONNX_DIR"
+curl -fL -o "$BGE_M3_ONNX_DIR/model.onnx" "$URL/model.onnx"
+curl -fL -o "$BGE_M3_ONNX_DIR/Constant_7_attr__value" "$URL/Constant_7_attr__value"
+curl -fL -o "$BGE_M3_ONNX_DIR/tokenizer.json" "$URL/tokenizer.json"
+curl -fL -C - -o "$BGE_M3_ONNX_DIR/model.onnx_data" "$URL/model.onnx_data"   # relancer reprend
+ls -l "$BGE_M3_ONNX_DIR"
+```
+
+| Fichier | Taille (octets) |
+|---|---|
+| `model.onnx` | 724 923 |
+| `model.onnx_data` | 2 266 820 608 |
+| `Constant_7_attr__value` | 65 552 |
+| `tokenizer.json` | 17 082 821 |
+
+Le worker vérifie les empreintes SHA-256 à chaque démarrage et s'arrête si un fichier diffère.
+
+### 2. Avec Docker
+
+Ajouter à `.env` (chemin absolu, sans `~` ni `$HOME`) :
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.bge-m3.yml
+BGE_M3_ONNX_DIR=/home/moi/modeles/bge-m3/onnx
+```
+
+Laisser `RAG_COMPONENTS` tel quel dans `.env` : le second fichier Compose le règle pour l'API et le
+worker. Puis :
+
+```bash
+make up                                  # recrée l'API et le worker
+make migrate                             # si la base est neuve, puis make seed
+make activate-bge-m3 ARGS=--dry-run      # montre les changements, n'écrit rien
+make activate-bge-m3
+make logs SERVICE=worker                 # « Composants conformes au modèle actif »
+```
+
+Au premier démarrage, le worker installe `onnxruntime` et `tokenizers` : il lui faut Internet.
+`make worker-once` ne les installe pas : ne pas l'utiliser dans ce mode.
+
+### 2 bis. Sans Docker pour l'API et le worker
+
+PostgreSQL, Chroma et MinIO restent dans Docker. Dans `.env` :
+
+```bash
+RAG_COMPONENTS=bge-m3
+BGE_M3_ONNX_DIR=/home/moi/modeles/bge-m3/onnx
+```
+
+```bash
+docker compose up -d --wait db chroma minio
+docker compose stop backend worker       # ils n'ont pas les poids dans ce mode
+cd backend
+uv sync --locked --extra bge-m3
+uv run --locked --extra bge-m3 alembic upgrade head
+uv run --locked --extra bge-m3 python scripts/activate_embedding_model.py --dry-run
+uv run --locked --extra bge-m3 python scripts/activate_embedding_model.py
+uv run --locked --extra bge-m3 uvicorn app.main:app --port 8000      # un terminal
+uv run --locked --extra bge-m3 python -m app.jobs.worker             # un autre terminal
+```
+
+### 3. Premier document
+
+Responsable IIT de développement (`make seed`), avec un PDF qui contient du texte :
+
+```bash
+API=http://localhost:8000/api/v1
+H=(-H "X-Dev-User-Id: 5eed0000-0000-4000-8000-000000000001" -H "X-Dev-Roles: iit_academic_lead"
+   -H "X-Dev-Institution-Id: 5eed0000-0000-4000-8000-000000001001")
+curl -s -X POST "$API/staff/documents" "${H[@]}" -H "Idempotency-Key: $(uuidgen)" \
+  -F "file=@guide.pdf;type=application/pdf" \
+  -F 'metadata={"title":"Guide des admissions","doc_type":"official_guide"}'
+curl -s "$API/staff/sync-jobs" "${H[@]}"     # status : queued, running, puis succeeded
+```
+
+`waiting_reason` dit pourquoi un document attend ; il est vide quand tout est en place. Une fois
+`succeeded`, un responsable publie la version
+(`POST /staff/documents/{document_id}/versions/{version_id}/publish`) : elle devient citable. Les
+documents déposés avant l'activation partent seuls.
+
+**Limite connue** : dans un fichier Word, les tableaux imbriqués, zones de texte, en-têtes et
+modifications suivies sont ignorés **sans avertissement**. Relire ces documents, ou déposer un PDF.
+
+### La commande d'activation
+
+`scripts/activate_embedding_model.py` (`make activate-bge-m3`) lit les caractéristiques dans
+`BgeM3Embedder`, sans charger les poids, et écrit en une transaction. Le rôle applicatif suffit : il
+peut modifier `embedding_model` et y poser le verrou qui évite les activations simultanées.
+
+| Situation | Effet |
+|---|---|
+| Première fois | ligne créée et activée ; les jobs en attente partent seuls |
+| Déjà active | rien, sauf remettre en file une version restée sans job |
+| Même nom et révision, autres caractéristiques | refus |
+| Autre modèle actif | refus, sauf avec `--replace` |
+| Indexation en cours pendant un changement de modèle | refus : attendre ou arrêter le worker |
+
+Avec `--replace` (`make activate-bge-m3 ARGS=--replace`), les versions indexées avec l'ancien modèle
+ne sont **plus citées** avant leur réindexation, mise en file une seule fois. Aucun document n'est
+supprimé. Les anciens passages et vecteurs restent stockés, jamais cités ; ils disparaissent quand la
+version est retirée.
+
+### Revenir en arrière
+
+- **Suspendre l'indexation** : avec Docker, retirer `COMPOSE_FILE` de `.env` puis `make up` ; sans
+  Docker, `RAG_COMPONENTS=none` puis redémarrer. Les nouveaux documents attendent ; ceux déjà publiés
+  restent citables.
+- **Ne plus rien citer** : en plus, dans `make psql`,
+  `UPDATE embedding_model SET is_active = false WHERE is_active;`. Relancer la commande d'activation
+  rétablit tout, sans réindexer.
+
+### Tester
+
+Sans les poids : `pytest tests/jobs/test_activate_embedding_model.py`. Avec les poids, définir
+`BGE_M3_ONNX_DIR` et les variables des services de test, puis
+`uv run --locked --extra bge-m3 pytest -q tests/jobs/test_bge_m3_worker.py`. Ce test active le modèle
+dans une transaction annulée sur la base de test et utilise un préfixe Chroma temporaire.
+
+La collection Chroma des passages est `<préfixe>__chunks__BAAI-bge-m3__<révision>`. La clé d'un job
+inclut le budget de jetons et la révision du tokenizer.

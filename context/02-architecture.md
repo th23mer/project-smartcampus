@@ -55,7 +55,7 @@ Un seul agent et quatre scénarios guidés dans un graphe LangGraph, avec l'éta
 Dépôt (PDF / DOCX) → MinIO → `job` + `sync_job` dans la même transaction → worker : extraire, découper, vectoriser → publication humaine → citable.
 
 - Indexation dès le dépôt ; publication refusée tant que la version n'est pas indexée (`409 NOT_INDEXED_YET`).
-- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. **Aucune implémentation réelle n'est branchée** (`RAG_COMPONENTS=none`) : l'extraction existe (SA-44, `extraction.py`) et les jobs attendent le découpage et les embeddings (SA-45), et aucun outil RAG n'est dans le registre (SA-53).
+- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. L'extraction, le découpage et BGE-M3 (SA-44, SA-45) sont branchés mais **désactivés par défaut** (`RAG_COMPONENTS=none`) : les jobs attendent que le modèle soit activé (`backend/app/rag/README.md`). Aucun outil RAG n'est dans le registre (SA-53).
 
 ## Orientation et équivalences
 - **Orientation** (SA-66) : code seul. Diplôme, notes et années viennent du dossier. Information manquante : questions, aucune recommandation. 3 formations au plus, résultat indicatif.
@@ -86,4 +86,4 @@ En dev et test seulement, des en-têtes `X-Dev-*` permettent de parcourir les es
 - `README.md` : les passages sur le sélecteur et les en-têtes.
 
 ## Prévu, pas construit
-Extraction / découpage / embeddings réels, outil et réponses RAG avec sources, vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), QCM et entretien, relances et e-mails, LoRA tunisien / Arabizi, RLHF.
+Outil et réponses RAG avec sources, vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), QCM et entretien, relances et e-mails, LoRA tunisien / Arabizi, RLHF.

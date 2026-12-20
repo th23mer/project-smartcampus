@@ -12,14 +12,17 @@ export APP_GID := $(shell id -g)
 
 # Service visé par `make logs SERVICE=backend` (vide = tous).
 SERVICE ?=
+# Options de `make activate-bge-m3` : ARGS=--dry-run ou ARGS=--replace.
+ARGS ?=
 DB_VOLUME := smartcampus_db_data
 
 .PHONY: help env check-env build up down stop ps logs migrate migrate-status seed \
-        test test-backend test-frontend lint reset-db shell-backend psql worker worker-once
+        test test-backend test-frontend lint reset-db shell-backend psql worker worker-once \
+        activate-bge-m3
 
 help: ## Affiche cette aide
 	@echo "SmartCampus AI : environnement de dev (SA-9)"
-	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
+	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
 
 env: ## Crée .env depuis .env.example s'il n'existe pas (valeurs de dev à adapter)
 	@if [ -f .env ]; then echo ".env existe déjà : rien à faire."; \
@@ -67,8 +70,8 @@ seed: check-env ## Importe le catalogue officiel IIT / ISB et les comptes staff 
 test: test-backend test-frontend ## Lance tous les tests (backend + frontend)
 
 # Les tests vérifient les valeurs par défaut (config/app.yaml) : on retire du conteneur les
-# surcharges propres au poste (CORS calculé depuis FRONTEND_HOST_PORT, journaux).
-TEST_UNSET := -u CORS_ORIGINS -u LOG_JSON -u LOG_LEVEL
+# surcharges propres au poste (CORS calculé depuis FRONTEND_HOST_PORT, journaux, BGE-M3 activé).
+TEST_UNSET := -u CORS_ORIGINS -u LOG_JSON -u LOG_LEVEL -u RAG_COMPONENTS
 # SA-22 (performance) : bytecode du code monté mis en cache hors du volume (/tmp, dans le
 # conteneur) au lieu d'être recompilé par chaque processus ; `--no-sync` : l'image contient
 # déjà l'environnement figé par uv.lock (reconstruire l'image après un changement de dépendances).
@@ -107,3 +110,6 @@ worker: check-env ## Démarre (ou redémarre) le worker de jobs (SA-49) et suit 
 
 worker-once: check-env ## Une seule passe du worker (traite les jobs prêts puis s'arrête)
 	$(DC) run --rm --no-TTY worker uv run --frozen python -m app.jobs.worker --once
+
+activate-bge-m3: check-env ## Active BGE-M3 pour l'indexation des documents (ARGS=--dry-run pour voir sans écrire)
+	$(DC) run --rm --no-TTY backend uv run --frozen python scripts/activate_embedding_model.py $(ARGS)

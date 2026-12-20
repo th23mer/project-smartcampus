@@ -1,9 +1,11 @@
 # L'architecture
 
-> État au 19/12/2026. Détail de l'agent : `backend/app/agents/README.md`.
+> État au 20/12/2026. Détail de l'agent : `backend/app/agents/README.md`.
 
 ## Vue d'ensemble
-Monolithe modulaire : un backend FastAPI et un worker du même code.
+Monolithe modulaire : un backend FastAPI et un worker du même code. Schéma imprimable : [`docs/architecture.pdf`](../docs/architecture.pdf).
+
+![Schéma de l'architecture](../docs/architecture.png)
 
 ```
 Next.js ── REST /api/v1 ──► FastAPI
@@ -69,7 +71,7 @@ Dépôt (PDF / DOCX) → MinIO → `job` + `sync_job` dans la même transaction 
 | `backend/app/services/` | règles métier |
 | `backend/app/agents/`, `app/tools/` | graphe, scénarios, registre, outils |
 | `backend/app/rag/`, `app/jobs/` | RAG, worker et tâches planifiables |
-| `backend/app/models/`, `backend/alembic/versions/` | tables, migrations (0001 à 0011) |
+| `backend/app/models/`, `backend/alembic/versions/` | tables, migrations (0001 à 0014) |
 | `backend/config/app.yaml` ; `.env` | réglages non secrets ; secrets |
 | `backend/scripts/official_data/` | catalogue officiel relevé sur iit.tn et isb.tn |
 | `frontend/src/app/` | espaces visiteur, candidat, staff (page Profil du candidat reliée à l'API ; autres pages candidat et staff : surtout des squelettes) |
@@ -87,4 +89,4 @@ En dev et test seulement, des en-têtes `X-Dev-*` permettent de parcourir les es
 - `README.md` : les passages sur le sélecteur et les en-têtes.
 
 ## Prévu, pas construit
-Outil et réponses RAG avec sources, vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), QCM et entretien, relances et e-mails, LoRA tunisien / Arabizi, RLHF.
+Outil et réponses RAG avec sources, vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), correction du QCM et rapport (SA-80), relances et e-mails, LoRA tunisien / Arabizi, RLHF.

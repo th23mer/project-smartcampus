@@ -20,6 +20,7 @@
 | 16/12 | **Le code d'abord, le LLM quand il le faut** | fiabilité, latence, pannes |
 | 19/12 | **Un seul agent gardé : `graph.py`** (scénarios guidés, boutons, état conservé, réglages admin), avec les cartes sources, le nettoyage du raisonnement et l'heure réelle des étapes repris de SA-62 (Waddah) | deux agents avaient été écrits en parallèle |
 | 19/12 | Cartes sources relevées **par le code** dans les résultats des outils, 8 au plus, données précises avant les fiches | le LLM n'invente pas de source |
+| 20/12 | **Réponse sans passage fiable** : seuil de similarité `rag_min_similarity` (0,5, provisoire, à calibrer avec SA-57 et SA-58) appliqué par le code ; sous le seuil, passage ni transmis au LLM ni cité ; rien de fiable : réponse fixe, `no_official_source`, question enregistrée comme lacune sans données personnelles (Waddah, SA-55, à valider en revue) | officiel ou rien ; repli décidé dans le code (15/12) |
 | 15/12 | **Tarifs par un outil**, pas par le RAG | le LLM a transformé « 556 DT/9 mois » en « ~6 672 DT/an » |
 | 15/12 | Modèle retenu par l'évaluation de Waddah : **Qwen3-14B** 4 bits ; repli Qwen3 4B sans GPU. Oussema a validé l'intégration avec **Qwen3-8B** : c'est un réglage (`LLM_MODEL`) | meilleur en Arabizi (12/15) et en repli (6/8) |
 | 15/12 | Décision de repli et messages de repli **dans le code** (langue détectée, seuil RAG) ; consigne explicite de langue de réponse | recommandation de Waddah ; pas encore construit |

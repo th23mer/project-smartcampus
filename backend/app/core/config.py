@@ -208,6 +208,10 @@ class Settings(BaseSettings):
     agent_candidate_turns_per_day: int = Field(default=60, gt=0)
     #: Validité d'une confirmation explicite avant l'écriture (secondes).
     agent_confirmation_ttl_s: int = Field(default=600, gt=0)
+    # --- Réponses fondées sur les documents officiels (SA-55) ---
+    #: Similarité cosinus minimale d'un passage pour être transmis au LLM et cité (0 à 1).
+    #: Valeur provisoire, à calibrer avec les questions de test du RAG (SA-57, SA-58).
+    rag_min_similarity: float = Field(default=0.5, ge=0, le=1, allow_inf_nan=False)
     #: Formations recommandées au plus (SA-3 P2 : shortlist de 2 à 3 parcours).
     orientation_max_recommendations: int = Field(default=3, ge=1, le=5)
     #: Durée de validité d'une offre de rattachement (SA-29).

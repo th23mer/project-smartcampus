@@ -104,6 +104,10 @@ class MessageOut(BaseModel):
     transcription: dict[str, Any] | None = None
     audio_expires_at: datetime | None = None
     citations: list[dict[str, Any]] = Field(default_factory=list)
+    #: Fondement de la réponse (SA-55) : `grounded` (sources officielles citées), `partial`,
+    #: `no_official_source` (aucun passage fiable : réponse explicite, question enregistrée),
+    #: `not_applicable` (démarche, bouton). Null pour un message de l'utilisateur.
+    grounding: Literal["grounded", "partial", "no_official_source", "not_applicable"] | None = None
     finish_reason: str | None = None
     #: Chemin suivi pour produire la réponse (ADR-07) : action, scenario_code, scenario_llm,
     #: intent, agent, fallback. Null pour un message de l'utilisateur.

@@ -31,6 +31,10 @@ agent_write_attempts_per_hour: 3    # tentatives d'écriture d'un outil, par uti
 agent_candidate_turns_per_day: 60   # tours traités par le LLM, par candidat connecté
 agent_confirmation_ttl_s: 600       # validité d'une confirmation avant l'écriture
 
+# Réponses fondées sur les documents officiels (SA-55) : un passage sous ce seuil de similarité
+# cosinus n'est ni transmis au LLM ni cité. Provisoire : à calibrer avec SA-57 et SA-58.
+rag_min_similarity: 0.5
+
 # Orientation (SA-66) : formations recommandées au plus (SA-3 P2 : 2 à 3 parcours).
 orientation_max_recommendations: 3
 

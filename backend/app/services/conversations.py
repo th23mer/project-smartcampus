@@ -85,6 +85,7 @@ def message_out(msg: Message) -> MessageOut:
         reply_language=msg.reply_language,  # type: ignore[arg-type]
         audio_expires_at=msg.audio_purge_at,
         citations=list(msg.sources or []),
+        grounding=msg.grounding,  # type: ignore[arg-type]
         finish_reason=msg.finish_reason,
         route=msg.route,
         suggested_actions=list(msg.suggested_actions or []),

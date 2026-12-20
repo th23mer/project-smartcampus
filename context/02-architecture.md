@@ -58,7 +58,8 @@ Un seul agent et quatre scénarios guidés dans un graphe LangGraph, avec l'éta
 Dépôt (PDF / DOCX) → MinIO → `job` + `sync_job` dans la même transaction → worker : extraire, découper, vectoriser → publication humaine → citable.
 
 - Indexation dès le dépôt ; publication refusée tant que la version n'est pas indexée (`409 NOT_INDEXED_YET`).
-- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. L'extraction, le découpage et BGE-M3 (SA-44, SA-45) sont branchés mais **désactivés par défaut** (`RAG_COMPONENTS=none`) : les jobs attendent que le modèle soit activé (`backend/app/rag/README.md`). Aucun outil RAG n'est dans le registre (SA-53).
+- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. L'extraction, le découpage et BGE-M3 (SA-44, SA-45) sont branchés mais **désactivés par défaut** (`RAG_COMPONENTS=none`) : les jobs attendent que le modèle soit activé (`backend/app/rag/README.md`). Aucun outil RAG n'est dans le registre (SA-53, PR #19 en revue).
+- **Réponses avec sources (SA-55, en cours)** : un passage n'est transmis au LLM et cité que si sa similarité atteint `rag_min_similarity` (0,5, provisoire). Rien de fiable et aucune autre source : réponse fixe sans LLM, `grounding = no_official_source`, bouton « contacter un conseiller ». La question, nettoyée des données personnelles, est rangée dans `knowledge_gap` (exigé par la base pour `no_official_source`). L'API expose `grounding` avec `citations` sur chaque message.
 
 ## Orientation et équivalences
 - **Orientation** (SA-66) : code seul. Diplôme, notes et années viennent du dossier. Information manquante : questions, aucune recommandation. 3 formations au plus, résultat indicatif.

@@ -440,7 +440,7 @@ def _view_filters(
     v = v_searchable_chunk.c
     filters: list[sa.ColumnElement[bool]] = []
     if institution_id is not None:
-        filters.append(v.institution_id == institution_id)
+        filters.append(sa.or_(v.institution_id == institution_id, v.institution_id.is_(None)))
     if language is not None:
         filters.append(v.language == language)
     if document_ids is not None:

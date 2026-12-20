@@ -20,6 +20,21 @@ def ref(entity_type: str, entity_id: str, **extra) -> dict:
     return {"entity_type": entity_type, "entity_id": entity_id, **extra}
 
 
+def test_carte_document_avec_section() -> None:
+    passage = {
+        "title": "Guide des admissions",
+        "content": "Pièces à fournir",
+        "page_start": 3,
+        "page_end": 3,
+        "section_path": "Candidature > Dossier",
+        "source": ref("document_version", "v1", version=1),
+    }
+    [card] = collect_citations({"data": {"results": [passage]}})
+    assert card["title"] == "Guide des admissions · p. 3 · Candidature > Dossier"
+    assert card["excerpt"] == passage["content"]
+    assert card["source"]["version"] == 1
+
+
 def test_cartes_relevees_dans_source_et_sources() -> None:
     result = {
         "ok": True,

@@ -57,8 +57,8 @@ async def test_liste_du_registre(api: httpx.AsyncClient, world: World) -> None:
     assert all(t["updated_at"] is None for t in body["tools"])
     sources = {s["name"]: s for s in body["sources"]}
     assert sources["catalogue"]["is_available"] and "get_fees" in sources["catalogue"]["tools"]
-    # La recherche dans les documents n'existe pas encore : elle est annoncée indisponible.
-    assert sources["official_documents"]["is_available"] is False
+    assert sources["official_documents"]["is_available"]
+    assert sources["official_documents"]["tools"] == ["search_documents"]
 
 
 async def test_admin_plateforme_seulement(api: httpx.AsyncClient, world: World) -> None:
@@ -118,12 +118,11 @@ async def test_journal_append_only(
                 await db_session.execute(text(sql))
 
 
-async def test_noms_inconnus_et_source_indisponible(api: httpx.AsyncClient, world: World) -> None:
+async def test_noms_inconnus(api: httpx.AsyncClient, world: World) -> None:
     h = world.h_admin() | {"If-Match": "*"}
     for url, reason, status in (
         (f"{URL}/drop_database", "unknown_tool", 404),
         ("/admin/agent-sources/internet", "unknown_source", 404),
-        ("/admin/agent-sources/official_documents", "source_unavailable", 409),
     ):
         r = await api.patch(url, json={"is_enabled": True}, headers=h)
         assert r.status_code == status, r.text
@@ -220,7 +219,12 @@ async def test_source_desactivee_coupe_tous_ses_outils(
     assert tools["create_preregistration"]["is_effective"]
     llm = ScriptedChatLlm(text_msg("Je ne peux pas vérifier."))
     await turn(make_ctx(llm, session=db_session), "Quels sont les frais ?")
-    assert "tools" not in llm.requests[0]
+    assert [t["function"]["name"] for t in llm.requests[0]["tools"]] == ["search_documents"]
+    r = await switch(api, world, "official_documents", False, kind="sources")
+    assert r.status_code == 200, r.text
+    ctx = make_ctx(session=db_session).caller
+    out = await execute_tool("search_documents", {"question": "Admission"}, ctx)
+    assert out.error_code == "TOOL_DISABLED"
 
 
 async def test_outil_d_ecriture_desactive(

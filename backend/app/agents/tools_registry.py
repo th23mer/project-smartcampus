@@ -54,7 +54,7 @@ from app.services import preregistrations as prereg_svc
 from app.services import qcm_attempts as qcm_attempt_svc
 from app.services.agent_config import ToolAvailability, load_availability
 from app.services.catalogue.publication import today_tunis
-from app.tools import catalogue_tools, orientation, search_catalogue
+from app.tools import catalogue_tools, orientation, search_catalogue, search_documents
 
 logger = logging.getLogger(__name__)
 
@@ -101,8 +101,7 @@ class ToolSource:
 
 CATALOGUE_SOURCE = "catalogue"
 
-#: Sources prédéfinies. Une source sans outil est « pas encore disponible » (`source_tools` vide) :
-#: la recherche dans les documents officiels arrive avec SA-53.
+#: Sources prédéfinies. Une source sans outil est « pas encore disponible ».
 TOOL_SOURCES: dict[str, ToolSource] = {
     s.name: s
     for s in (
@@ -188,7 +187,7 @@ def _dump(value: Any) -> dict[str, Any]:
     return dict(value)
 
 
-def _summary(result: dict[str, Any]) -> str:
+def _summary(result: dict[str, Any], name: str) -> str:
     """Résumé court et déterministe (puce « tool_calls » de l'interface, journal)."""
     if result.get("ok") is False:
         return f"Erreur {result.get('code')}"
@@ -202,6 +201,8 @@ def _summary(result: dict[str, Any]) -> str:
             if data.get("status") == "incomplete":
                 return f"{len(data['missing'])} information(s) à demander"
             return f"{len(data['recommendations'])} formation(s) recommandée(s)"
+        if name == "search_documents":
+            return f"{data['total']} passage(s) trouvé(s)"
         if "results" in data:
             return f"{data.get('total', len(data['results']))} formation(s) trouvée(s)"
         if "options" in data:
@@ -432,8 +433,22 @@ WRITE_TOOLS = [
 #: Scénario guidé qui porte chaque outil d'écriture (bouton proposé si l'agent tente l'outil).
 WRITE_TOOL_SCENARIO = {t.name: t.scenario for t in WRITE_TOOLS if t.scenario}
 
+DOCUMENT_TOOL = ToolDef(
+    name="search_documents",
+    description=(
+        "Recherche dans les guides et règlements officiels publiés. "
+        "Pour les frais, utiliser exclusivement get_fees."
+    ),
+    input_model=search_documents.SearchDocumentsInput,
+    access="read",
+    kind="retrieval",
+    display_label="Recherche dans les documents officiels",
+    run=search_documents.run,
+    source="official_documents",
+)
+
 REGISTRY: dict[str, ToolDef] = {
-    t.name: t for t in [*_catalogue_defs(), ORIENTATION_TOOL, *WRITE_TOOLS]
+    t.name: t for t in [*_catalogue_defs(), ORIENTATION_TOOL, DOCUMENT_TOOL, *WRITE_TOOLS]
 }
 
 
@@ -677,7 +692,7 @@ async def execute_tool(
             result=result,
             arguments=arguments,
             error_code=result.get("code") if failed else None,
-            summary=_summary(result),
+            summary=_summary(result, name),
         )
     outcome.duration_ms = int((time.perf_counter() - started) * 1000)
     outcome.kind = tool.kind

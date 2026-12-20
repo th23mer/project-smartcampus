@@ -58,6 +58,16 @@ def _citation(
     if precision := _precision(entity_type, owner, known):
         title = f"{title} : {', '.join(precision)}"
     excerpt = _text(owner.get("label"))
+    if entity_type == "document_version":
+        title = _text(owner.get("title")) or title
+        excerpt = _text(owner.get("content")) or excerpt
+        start, end = owner.get("page_start"), owner.get("page_end")
+        if start is not None:
+            title += f" · p. {start}"
+            if end is not None and end != start:
+                title += f"–{end}"
+        if section := _text(owner.get("section_path")):
+            title += f" · {section}"
     return {
         "kind": "document" if entity_type == "document_version" else "catalogue",
         "title": title,

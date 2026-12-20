@@ -28,6 +28,7 @@ identifiants dans la vue (un vecteur périmé ne passe jamais).
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -557,7 +558,7 @@ async def search_text(
     **filters: Any,
 ) -> list[CitablePassage]:
     """Variante de `search_citable_passages` qui vectorise la question avec `embedder`."""
-    [vector] = embedder.embed([question], is_query=True)
+    [vector] = await asyncio.to_thread(embedder.embed, [question], is_query=True)
     ref = EmbeddingModelRef(
         name=embedder.model_name,
         revision=embedder.model_revision,

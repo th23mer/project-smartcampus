@@ -222,12 +222,15 @@ class McqAttemptItem(UUIDPrimaryKey, Timestamps, Base):
     mcq_question_id: Mapped[uuid.UUID] = fk("mcq_question.id", nullable=False)
     question_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB)
     answer_keys: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    #: Réponse à une question ouverte (SA-79) ; exclusive de `answer_keys`.
+    answer_text: Mapped[StrNull]
     is_correct: Mapped[bool | None]
     answered_at: Mapped[TZNull]
 
     __table_args__ = (
         UniqueConstraint("mcq_attempt_id", "position"),
         CheckConstraint("position >= 1", name="position"),
+        CheckConstraint("answer_text IS NULL OR answer_keys IS NULL", name="single_answer"),
         Index(None, "mcq_question_id"),
     )
 

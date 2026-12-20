@@ -1,0 +1,3 @@
+Vous avez un test en cours. Vos réponses sont gardées : vous reprenez à la question {number} sur {total}, à terminer avant le {deadline}.
+
+Voulez-vous continuer maintenant ?

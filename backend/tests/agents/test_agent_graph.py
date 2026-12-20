@@ -193,10 +193,11 @@ async def test_registre_unifie_et_outils_montres_au_llm() -> None:
         "recommend_orientation",
         "create_preregistration",
         "book_appointment",
+        "start_interview_mcq",
     } <= names
     specs = tools_registry.llm_tools(ToolAvailability())
     shown = {t["function"]["name"] for t in specs}
-    assert shown == names - {"create_preregistration", "book_appointment"}
+    assert shown == names - {"create_preregistration", "book_appointment", "start_interview_mcq"}
     assert all(t["type"] == "function" for t in specs)
 
 
@@ -339,10 +340,17 @@ async def test_outil_d_ecriture_refuse_hors_scenario(db_session: AsyncSession) -
 
 
 async def test_scenario_squelette_bientot_disponible() -> None:
-    result = await turn(make_ctx(), "je voudrais passer le qcm")
+    result = await turn(make_ctx(), "je veux une demande d'equivalence")
     assert result.route == "intent"
     assert "bientôt disponible" in result.reply["text"]
     assert [a["type"] for a in result.reply["suggested_actions"]] == ["contact_human"]
+
+
+async def test_qcm_visiteur_bouton_creer_un_compte() -> None:
+    for text in ("je voudrais passer le qcm", "je veux reprendre mon test"):
+        result = await turn(make_ctx(), text)
+        assert result.route == "intent" and "compte" in result.reply["text"]
+        assert [a["type"] for a in result.reply["suggested_actions"]] == ["create_account"]
 
 
 async def test_preinscription_visiteur_bouton_creer_un_compte() -> None:

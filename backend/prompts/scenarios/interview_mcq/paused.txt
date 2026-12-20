@@ -1,0 +1,1 @@
+Le test est en pause à la question {number} sur {total}. Vos réponses sont gardées : vous pouvez reprendre quand vous voulez, avant la date limite.

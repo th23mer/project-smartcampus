@@ -79,7 +79,7 @@ function ActionButton({
     <Button
       size="sm"
       variant="outline"
-      className="h-7 text-xs"
+      className="h-auto min-h-7 max-w-full whitespace-normal py-1 text-start text-xs"
       disabled={mode === "disabled"}
       title={mode === "disabled" && !isLast ? "Action d'une réponse précédente" : undefined}
       onClick={() => {
@@ -117,7 +117,7 @@ function AssistantTurn({ turn, isLast, busy, onRetry, onAction }: AssistantTurnP
       )}
 
       {(state.text || streaming) && state.status !== "fallback" && (
-        <div className="max-w-[85%] rounded-2xl rounded-ss-sm bg-muted px-4 py-2.5 text-sm leading-relaxed">
+        <div className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-ss-sm bg-muted px-4 py-2.5 text-sm leading-relaxed">
           {state.text || <span className="text-muted-foreground">L&apos;assistant réfléchit…</span>}
           {streaming && state.text && <span className="ms-0.5 inline-block h-4 w-1.5 animate-pulse bg-foreground/50 align-middle" />}
         </div>

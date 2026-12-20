@@ -1,0 +1,5 @@
+Question {number} sur {total}
+
+{stem}
+
+{how_to}

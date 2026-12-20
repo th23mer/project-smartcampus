@@ -1,0 +1,1 @@
+Le test n'a pas pu démarrer : {error} Vous pouvez réessayer ou demander à un conseiller.

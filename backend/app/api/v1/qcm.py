@@ -5,7 +5,8 @@ Réservées au staff : les réponses contiennent le **corrigé**. Un candidat re
 - `/qcm-questions` : lister, lire, créer (brouillon), corriger ou retirer, valider (humain) ;
 - `/qcm-criteria/{programme_id}` : critères de notation d'une formation, total 100 %.
 
-`Idempotency-Key` obligatoire sur les `POST`. La passation (`/qcms`) est l'objet de SA-79.
+`Idempotency-Key` obligatoire sur les `POST`. La passation (`/qcms`) est dans
+`qcm_attempts.py` (SA-79).
 """
 
 from __future__ import annotations

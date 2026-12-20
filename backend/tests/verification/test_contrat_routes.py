@@ -65,6 +65,7 @@ IDENTIFIED = [
             "/appointment",  # SA-75
             "/notifications",  # SA-75
             "/qcm-",  # SA-78
+            "/qcms",  # SA-79
         )
     )
     and (m, p) not in _OPEN_E3

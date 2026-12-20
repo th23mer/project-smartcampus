@@ -221,6 +221,7 @@ NOTIFICATION_TYPE = (
     "appointment_cancelled",
     "preregistration_status_changed",
     "qcm_assigned",
+    "qcm_bank_incomplete",
     "document_requested",
     "equivalence_decided",
     "recommendation_confirmed",

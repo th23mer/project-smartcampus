@@ -1,0 +1,5 @@
+Un responsable vous a ouvert un test de {total} questions, à terminer avant le {deadline}.
+
+Les questions sont posées une par une, sans chronomètre. Vous pouvez faire une pause et reprendre plus tard. Chaque réponse est définitive. Le résultat n'est pas éliminatoire : il aide à préparer votre entretien.
+
+Voulez-vous commencer maintenant ?

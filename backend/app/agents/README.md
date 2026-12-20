@@ -16,7 +16,8 @@ Règle : **le code d'abord, le LLM quand il le faut**. Schéma : `docs/agent-gra
 | `scenarios/base.py` | Déclaration commune (`Scenario`, `Step`, `Choice`), analyseurs déterministes, extraction LLM, construction du sous-graphe. |
 | `scenarios/preregistration.py` | Scénario complet (SA-74). |
 | `scenarios/appointment.py` | Scénario complet (SA-76) : dossier → objet → créneau → confirmation, outil `book_appointment`. Entretien réservable après le QCM. |
-| `scenarios/skeletons.py` | `interview_mcq`, `equivalence` déclarés, `available=False`. |
+| `scenarios/interview_mcq.py` | Test (QCM) passé dans le chat (SA-79) : consigne, « oui », 12 questions une par une, reprise ; sans LLM. |
+| `scenarios/skeletons.py` | `equivalence` déclaré, `available=False`. |
 | `citations.py` | Cartes sources (F1) : relevées par le code dans les résultats des outils, numérotées S1…S8. |
 | `llm.py` | Client Chat Completions : `generate_reply` (historique) et `chat_with_tools` (outils, jetons, latence). |
 | `state.py` | `AgentState` (persisté par le checkpointer) et `AgentContext` (contexte du tour, non persisté). |

@@ -321,6 +321,7 @@ SCENARIO = Scenario(
             "reason",
             choices=reason_choices,
             stop_on={MCQ_REQUIRED: MCQ_REQUIRED, NOT_READY: NOT_READY},
+            stop_start={MCQ_REQUIRED: "interview_mcq"},
         ),
         Step("slot", choices=slot_choices, parse_text=parse_slot),
         Step(

@@ -43,7 +43,7 @@
 | 18/12 | **Sans modèle réel, les jobs restent en file** ; rien n'est inventé | pas de faux résultats |
 | 18/12 | **Catalogue issu des sites officiels** iit.tn et isb.tn, source et extrait gardés par fiche | données exactes |
 | 18/12 | Tarifs et conditions importés en **brouillon** jusqu'à confirmation par un responsable ; aucun cursus importé | année et sens de « 556DT/9 mois » ambigus ; coefficients et heures non publiés |
-| 24/11 | Embeddings : candidat **BAAI/bge-m3** (local, 1024 dimensions) derrière l'interface ; à confirmer par SA-45 | bon en français et en arabe, gratuit |
+| 20/12 | Embeddings (SA-45) : **BAAI/bge-m3** en ONNX sur CPU, révision figée, 1024 dimensions, **512 jetons par passage**. **Désactivé par défaut** (`RAG_COMPONENTS=none`) ; activé en base par `make activate-bge-m3` | bon en français et en arabe, gratuit, local ; poids de 2,27 Go, trop lourds pour tous les postes |
 | 19/12 | Extraction : **`pypdf`** + `python-docx`, pas d'OCR, pages scannées signalées (SA-44 et SA-70) | une seule bibliothèque PDF, licences permissives |
 
 ## Stockage et infrastructure
@@ -106,7 +106,7 @@
 - **Orientation et équivalence**, à trancher : effet de l'objectif du candidat sur le classement (SA-66) ; import des 4 cursus d'ingénieur en brouillon, coefficient facultatif (SA-71) ; correction d'une ligne déjà décidée et `partially_approved` imposé si une ligne est refusée (SA-72) ; lecture par motif des relevés simples avant le LLM (SA-70) ; vérificateur de chiffres et badge « aucune source » (SA-65).
 - Page Profil du candidat : construite le 19/12 (`/candidat/profil`), le bouton « Compléter mon profil » du chat y mène. Reste à confirmer : le tutoiement, alors que les textes de l'agent vouvoient.
 - Fournisseur LLM de secours pour une démonstration (Colab coupe et change d'URL).
-- Modèle d'embedding définitif, découpage et nombre de passages (SA-45, SA-58).
-- Extraction Word (SA-44) : certains contenus sont ignorés sans avertissement (tableaux imbriqués, zones de texte, en-têtes, suivi des modifications). À corriger avant de brancher l'extracteur.
+- Nombre de passages donnés à l'agent et évaluation de la recherche (SA-58).
+- Extraction Word (SA-44) : certains contenus sont ignorés sans avertissement (tableaux imbriqués, zones de texte, en-têtes, suivi des modifications). L'extracteur est branché avec BGE-M3 : à corriger, et relire les documents Word d'ici là.
 - Hébergement de la reconnaissance vocale (Whisper).
 - Rendez-vous : le registre (SA-5 D23) exclut la création libre par le candidat, alors que SA-75 de Yosr permet de réserver directement un créneau libre. SA-75 est intégré tel quel le 19/12 ; la règle reste à confirmer.

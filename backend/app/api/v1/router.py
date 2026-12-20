@@ -24,6 +24,7 @@ from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
     message_feedback,
     orientation,
     preregistrations,
+    qcm,
     visitor_sessions,
 )
 from app.schemas.common import ErrorResponse
@@ -55,3 +56,5 @@ api_router.include_router(consents.router)  # consentements (dont model_improvem
 api_router.include_router(appointments.slots_router)  # SA-75
 api_router.include_router(appointments.router)  # SA-75
 api_router.include_router(appointments.notifications_router)  # SA-75
+api_router.include_router(qcm.questions_router)  # SA-78
+api_router.include_router(qcm.criteria_router)  # SA-78

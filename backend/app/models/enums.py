@@ -139,6 +139,8 @@ PREREGISTRATION_STATUS = (
 )
 MCQ_QUESTION_STATUS = ("draft", "validated", "retired")
 MCQ_QUESTION_ORIGIN = ("staff", "ai_generated")
+#: SA-78 : question à choix (corrigée par le code) ou ouverte (éléments attendus).
+MCQ_QUESTION_TYPE = ("choice", "open")
 QCM_STATUS = (
     "generated",
     "assigned",

@@ -8,17 +8,24 @@
   arguments invalides : **une seule** nouvelle tentative, puis nœud `fallback` (réponse fixe) ;
 - un outil d'écriture demandé dans la boucle libre est **refusé** ; le code propose alors le
   bouton du scénario guidé correspondant ;
+- appels répétés (SA-63) : un appel identique (même outil, mêmes arguments) n'est jamais rejoué
+  dans un tour (`DUPLICATE_CALL`), un même outil est appelé `agent_max_calls_per_tool` fois au
+  plus (`TOOL_CALL_LIMIT`) ; ces refus comptent comme des erreurs d'appel. Un candidat connecté
+  a au plus `agent_candidate_turns_per_day` tours traités par le LLM sur 24 h ; au-delà, réponse
+  fixe sans appel au LLM (boutons et scénarios restent utilisables) ;
 - LLM absent ou en panne : l'erreur `LLM_UNAVAILABLE` / `LLM_TIMEOUT` remonte au répondeur, qui
   applique le secours déterministe existant (503 / 504, SA-5 §3.5).
 """
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from langgraph.graph import END
 from langgraph.runtime import Runtime
 from langgraph.types import Command
+from sqlalchemy import distinct, func, select
 
 from app.agents import actions
 from app.agents.citations import collect_citations, final_citations, merge_citations
@@ -30,10 +37,13 @@ from app.agents.tools_registry import (
     WRITE_TOOL_SCENARIO,
     CallerContext,
     ToolOutcome,
+    call_signature,
     execute_tool,
     llm_tools,
+    refused,
 )
 from app.core.errors import AppError, ErrorCode
+from app.models import AgentActionLog
 from app.services.agent_config import load_availability
 
 AGENT_NAME = "smartcampus_advisor"
@@ -41,7 +51,21 @@ AGENT_PROMPT = "agent_tools_fr.txt"
 #: Erreurs d'appel (outil inconnu ou désactivé, arguments invalides) tolérées avant la réponse
 #: de secours.
 MAX_TOOL_ERRORS = 1
-_CALL_ERRORS = {"UNKNOWN_TOOL", "TOOL_DISABLED", "INVALID_ARGUMENTS"}
+_CALL_ERRORS = {
+    "UNKNOWN_TOOL",
+    "TOOL_DISABLED",
+    "INVALID_ARGUMENTS",
+    "DUPLICATE_CALL",
+    "TOOL_CALL_LIMIT",
+}
+#: Refus de la garde (journalisés en `guardrail`, pas en `tool_call`).
+_GUARD_ERRORS = _CALL_ERRORS | {
+    "WRITE_REQUIRES_SCENARIO",
+    "CONFIRMATION_REQUIRED",
+    "FORBIDDEN",
+    "RATE_LIMITED",
+}
+RATE_LIMITED_PROMPT = "agent_rate_limited_fr.txt"
 
 
 def _initial_messages(state: AgentState, ctx: AgentContext) -> list[dict[str, Any]]:
@@ -55,8 +79,54 @@ def _initial_messages(state: AgentState, ctx: AgentContext) -> list[dict[str, An
     return turns
 
 
+async def candidate_turns_today(caller: CallerContext) -> int:
+    """Tours d'un candidat traités par le LLM sur 24 h glissantes (journal de l'agent)."""
+    if caller.user is None:
+        return 0
+    since = datetime.now(UTC) - timedelta(hours=24)
+    return (
+        await caller.session.scalar(
+            select(func.count(distinct(AgentActionLog.message_id))).where(
+                AgentActionLog.actor_user_id == caller.user.id,
+                AgentActionLog.agent == AGENT_NAME,
+                AgentActionLog.step_type == "llm_call",
+                AgentActionLog.occurred_at >= since,
+            )
+        )
+        or 0
+    )
+
+
+def _rate_limited(ctx: AgentContext, limit: int) -> Command:
+    """Réponse fixe, sans LLM : limite de tours atteinte (SA-63)."""
+    ctx.record(
+        agent=AGENT_NAME,
+        step_type="guardrail",
+        status="refused",
+        error_code="RATE_LIMITED",
+        result_summary=f"limite de {limit} tours par 24 h atteinte",
+    )
+    return Command(
+        goto=END,
+        update={
+            "route": "fallback",
+            "reply": {
+                "text": render_prompt(RATE_LIMITED_PROMPT, {"limit": limit}),
+                "suggested_actions": [actions.contact_human()],
+                "finish_reason": "fallback_human",
+                "grounding": "not_applicable",
+            },
+        },
+    )
+
+
 async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Command:
     ctx = runtime.context
+    first = not state.get("agent_messages")
+    if first and ctx.caller.user is not None:
+        limit = ctx.settings.agent_candidate_turns_per_day
+        if await candidate_turns_today(ctx.caller) >= limit:
+            return _rate_limited(ctx, limit)
     messages = list(state.get("agent_messages") or []) or _initial_messages(state, ctx)
     steps = state.get("agent_steps", 0) + 1
     tools = llm_tools(await load_availability(ctx.caller.session))
@@ -146,16 +216,38 @@ def _follow_up_button(outcome: ToolOutcome, caller: CallerContext) -> dict[str, 
     return None
 
 
+async def _guarded_call(name: str, raw: Any, seen: list[str], ctx: AgentContext) -> ToolOutcome:
+    """Refuse un appel répété ou au-delà de la limite par outil, sinon l'exécute (SA-63)."""
+    signature = call_signature(name, raw)
+    if signature in seen:
+        return refused(
+            name,
+            "DUPLICATE_CALL",
+            "Appel identique déjà fait dans ce tour : réutilisez son résultat.",
+        )
+    limit = ctx.settings.agent_max_calls_per_tool
+    if sum(s.split(":", 1)[0] == name for s in seen) >= limit:
+        return refused(
+            name,
+            "TOOL_CALL_LIMIT",
+            f"Cet outil a déjà été appelé {limit} fois dans ce tour.",
+            {"limit": limit},
+        )
+    seen.append(signature)
+    return await execute_tool(name, raw, ctx.caller)
+
+
 async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Command:
     ctx = runtime.context
     messages = list(state.get("agent_messages") or [])
     errors = state.get("tool_errors", 0)
     pending = list(state.get("pending_actions") or [])
     citations = list(state.get("citations") or [])
+    seen = list(state.get("tool_calls") or [])
     for call in messages[-1].get("tool_calls") or []:
         name, raw = call["function"]["name"], call["function"].get("arguments")
-        outcome = await execute_tool(name, raw, ctx.caller)
-        guard = outcome.error_code in _CALL_ERRORS | {"WRITE_REQUIRES_SCENARIO", "FORBIDDEN"}
+        outcome = await _guarded_call(name, raw, seen, ctx)
+        guard = outcome.error_code in _GUARD_ERRORS
         ctx.record(
             agent=AGENT_NAME,
             step_type="guardrail" if guard else "tool_call",
@@ -186,6 +278,7 @@ async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
         )
     update = {
         "agent_messages": messages,
+        "tool_calls": seen,
         "tool_errors": errors,
         "pending_actions": pending,
         "citations": citations,

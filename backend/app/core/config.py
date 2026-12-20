@@ -197,6 +197,16 @@ class Settings(BaseSettings):
     agent_max_steps: int = Field(default=5, gt=0)
     #: Délai total de la boucle de l'agent pour un tour (SA-5 §3.4 : 45 s au total).
     agent_timeout_s: float = Field(default=45, gt=0, allow_inf_nan=False)
+    # --- Sécurité des actions de l'agent (SA-63) ---
+    #: Appels d'un même outil au plus dans un tour (un appel identique n'est jamais rejoué).
+    agent_max_calls_per_tool: int = Field(default=2, gt=0)
+    #: Tentatives d'écriture d'un même outil par utilisateur sur une heure glissante.
+    agent_write_attempts_per_hour: int = Field(default=3, gt=0)
+    #: Tours traités par le LLM pour un candidat connecté sur 24 h glissantes (les visiteurs
+    #: ont déjà leur quota de messages).
+    agent_candidate_turns_per_day: int = Field(default=60, gt=0)
+    #: Validité d'une confirmation explicite avant l'écriture (secondes).
+    agent_confirmation_ttl_s: int = Field(default=600, gt=0)
     #: Formations recommandées au plus (SA-3 P2 : shortlist de 2 à 3 parcours).
     orientation_max_recommendations: int = Field(default=3, ge=1, le=5)
     #: Durée de validité d'une offre de rattachement (SA-29).

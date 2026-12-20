@@ -49,6 +49,7 @@
 ## Parcours du candidat
 | Date | Décision | Pourquoi |
 |---|---|---|
+| 20/12 | **Le candidat réserve lui-même un créneau libre**, dans le chat ou par l'API (proposé par Yosr, SA-75 et SA-76, confirmé par Thamer) | choix de l'équipe |
 | 20/12 | **Entretien avec un responsable après le test** : préinscription vérifiée et QCM terminé, sans condition de score ; vaut aussi pour les créneaux proposés par le staff (proposé par Yosr, SA-76, confirmé par Thamer) | choix de l'équipe |
 | 20/12 | **Test (QCM) lancé par le candidat dès le dossier vérifié** (`under_review`) : 12 questions validées, 7 jours sans chronomètre, réponses définitives, un seul essai ; un responsable peut en rouvrir un (proposé par Yosr, SA-79, confirmé par Thamer) | choix de l'équipe |
 
@@ -104,6 +105,7 @@
 | Second agent `orchestrator.py` / `registry.py`, `AGENT_ENABLED` (SA-62) | `graph.py`, qui en reprend les cartes sources | 19/12 |
 | Faux modèle d'embedding actif en dev | les jobs attendent un vrai modèle | 18/12 |
 | Catalogue de démonstration synthétique | catalogue officiel | 18/12 |
+| Pas de création libre d'un rendez-vous par le candidat (SA-5 D23) | le candidat réserve un créneau libre (SA-75) | 20/12 |
 | Lancement automatique du QCM à `interview_stage` (SA-5) | lancé par le candidat dès le dossier vérifié (SA-79) | 20/12 |
 | Dossiers `prompts/`, `evals/`, `ml/`, `data/` à la racine | en pratique, prompts dans `backend/prompts/` ; les autres n'existent pas | constat |
 
@@ -116,4 +118,3 @@
 - Nombre de passages donnés à l'agent et évaluation de la recherche (SA-58).
 - Extraction Word (SA-44) : certains contenus sont ignorés sans avertissement (tableaux imbriqués, zones de texte, en-têtes, suivi des modifications). L'extracteur est branché avec BGE-M3 : à corriger, et relire les documents Word d'ici là.
 - Hébergement de la reconnaissance vocale (Whisper).
-- Rendez-vous : le registre (SA-5 D23) exclut la création libre par le candidat, alors que SA-75 de Yosr permet de réserver directement un créneau libre. SA-75 est intégré tel quel le 19/12 ; la règle reste à confirmer.

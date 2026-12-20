@@ -34,7 +34,7 @@ Suivi d'état : `job.status` (`queued` / `retry_wait` = en attente, `running` = 
 historique lisible par `GET /staff/sync-jobs` (SA-48).
 
 Les composants extraction / découpage / embeddings viennent de `app/rag/components.py`. Tant
-qu'ils ne sont pas livrés (`RAG_COMPONENTS=none`), qu'aucun modèle d'embedding n'est actif en
+que l'indexation est désactivée (`RAG_COMPONENTS=none`), qu'aucun modèle d'embedding n'est actif en
 base ou que l'embedder ne correspond pas au modèle actif, les jobs `upsert` **restent en file**
 (raison dans le journal et dans `PassReport.upsert_paused`) : aucun essai n'est consommé, rien
 n'est marqué en échec ; les `delete` continuent. Un `upsert` enregistré sans modèle actif

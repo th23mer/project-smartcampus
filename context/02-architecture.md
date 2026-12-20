@@ -72,7 +72,7 @@ Dépôt (PDF / DOCX) → MinIO → `job` + `sync_job` dans la même transaction 
 | `backend/app/models/`, `backend/alembic/versions/` | tables, migrations (0001 à 0011) |
 | `backend/config/app.yaml` ; `.env` | réglages non secrets ; secrets |
 | `backend/scripts/official_data/` | catalogue officiel relevé sur iit.tn et isb.tn |
-| `frontend/src/app/` | espaces visiteur, candidat, staff (pages candidat et staff : surtout des squelettes) |
+| `frontend/src/app/` | espaces visiteur, candidat, staff (page Profil du candidat reliée à l'API ; autres pages candidat et staff : surtout des squelettes) |
 
 Pile : Python 3.12, FastAPI, SQLAlchemy 2 async, Alembic, `uv`, LangGraph 1.3.3 ; Next.js, Tailwind, shadcn/ui ; Docker Compose. Lancement et tests : `README.md`.
 

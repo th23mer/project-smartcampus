@@ -10,6 +10,7 @@ Ce que tout agent (ou nouveau membre) doit savoir **avant de coder**. Une décis
 | [`02-architecture.md`](02-architecture.md) | Composants, agent, données, invariants, éléments provisoires | toujours |
 | [`03-decisions.md`](03-decisions.md) | Décisions en vigueur, remplacées, points ouverts | toujours |
 | [`05-avancement.md`](05-avancement.md) | Ce qui est fait et ce qui reste | toujours |
+| [`06-adr-07-architecture-agentique.md`](06-adr-07-architecture-agentique.md) | Architecture agentique : options comparées, qui fait quoi (agent, backend, humain) | en touchant à l'agent |
 | [`04-registre-conception.md`](04-registre-conception.md) | Les 153 décisions détaillées de la conception | en cherchant un sujet précis |
 
 ## Si deux sources se contredisent

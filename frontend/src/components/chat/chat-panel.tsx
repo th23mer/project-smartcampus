@@ -55,7 +55,7 @@ function ToolChip({ call }: { call: ToolCall }) {
   );
 }
 
-/** Action proposée : lien (créer un compte) ou envoi au chat ; dernière réponse seulement. */
+/** Action proposée : lien (créer un compte, compléter le profil) ou envoi au chat ; dernière réponse seulement. */
 function ActionButton({
   action,
   isLast,

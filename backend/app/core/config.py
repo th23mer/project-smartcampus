@@ -148,9 +148,9 @@ class Settings(BaseSettings):
     minio_root_password: SecretStr | None = None
 
     # --- Worker d'indexation (SA-49, SA-14 §5.3) ---
-    #: Composants extraction / découpage / embeddings du worker. `none` (seul choix tant que
-    #: SA-44 / SA-45 ne sont pas livrés) : aucun modèle, les jobs d'indexation attendent en file.
-    rag_components: Literal["none"] = "none"
+    #: Sans modèle, les jobs d'indexation attendent en file.
+    rag_components: Literal["none", "bge-m3"] = "none"
+    bge_m3_onnx_dir: Path | None = None
     #: Attente entre deux passes quand la file est vide (secondes).
     worker_poll_interval_s: float = Field(default=2.0, gt=0)
     #: Bail d'un job pris par le worker (10 min, prolongé tant que le traitement avance).

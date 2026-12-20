@@ -1,0 +1,17 @@
+# Surcharge facultative. Les poids restent sur l'hôte, hors de l'image.
+services:
+  backend:
+    environment:
+      RAG_COMPONENTS: bge-m3
+  worker:
+    environment:
+      RAG_COMPONENTS: bge-m3
+      BGE_M3_ONNX_DIR: /models/bge-m3
+    volumes:
+      - type: bind
+        source: ${BGE_M3_ONNX_DIR:?Dossier ONNX de BGE-M3 requis}
+        target: /models/bge-m3
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["uv", "run", "--frozen", "--extra", "bge-m3", "python", "-m", "app.jobs.worker"]

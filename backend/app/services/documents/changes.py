@@ -20,7 +20,7 @@ Règles (code déterministe, aucune IA, SA-14 §5.1 et §6.2) :
 3. **Ordre par document** : `concurrency_key = document:<uuid>` ; le worker ne traite jamais deux
    jobs du même document en parallèle (un `upsert` et un `delete` ne se croisent pas).
 4. La cible vectorielle est le **modèle d'embedding actif** (`embedding_model.is_active`) et la
-   version courante du découpeur (`CHUNKER_VERSION`). Sans modèle actif, le changement est quand
+   version du découpeur configuré. Sans modèle actif, le changement est quand
    même enregistré, sans cible (`embedding_model_id` NULL) : un `upsert` attend en file qu'un
    modèle soit activé, un `delete` est traité tout de suite.
 
@@ -37,15 +37,16 @@ from sqlalchemy import ColumnElement, Select, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.models import enums
 from app.models.documents import Document, DocumentVersion, EmbeddingModel
 from app.models.jobs import Job, SyncJob
+from app.rag.bge_m3 import BgeM3Embedder
 
 #: Type de job de la file générique pour la synchronisation vectorielle.
 VECTOR_SYNC_JOB_TYPE = "vector_sync"
 
-#: Version du découpeur (taille, recouvrement) : fait partie de la clé de dédoublonnage.
-#: À incrémenter quand le découpage change (SA-45) pour forcer une réindexation.
+#: Version historique conservée pour les jobs en attente sans composants configurés.
 CHUNKER_VERSION = "chunker-v1"
 
 #: Cible d'un changement enregistré sans modèle d'embedding actif (clé de dédoublonnage).
@@ -103,17 +104,23 @@ CHANGE_SPECS: dict[DocumentChange, ChangeSpec] = {
 }
 
 
+def _chunker_version() -> str:
+    if get_settings().rag_components == "bge-m3":
+        return BgeM3Embedder.chunker_version
+    return CHUNKER_VERSION
+
+
 def build_dedup_key(
     *,
     document_version_id: uuid.UUID,
     operation: str,
     embedding_model_id: uuid.UUID | None,
-    chunker_version: str = CHUNKER_VERSION,
+    chunker_version: str | None = None,
 ) -> str:
     """Clé stable d'un changement : même version, même opération, même cible = même clé."""
     return (
         f"{VECTOR_SYNC_JOB_TYPE}:{document_version_id}:{operation}:"
-        f"{embedding_model_id or NO_MODEL_KEY}:{chunker_version}"
+        f"{embedding_model_id or NO_MODEL_KEY}:{chunker_version or _chunker_version()}"
     )
 
 
@@ -162,10 +169,12 @@ async def record_document_change(
         raise ValueError("La version du document doit être enregistrée avant son changement.")
 
     model_id = await get_active_embedding_model_id(session)
+    chunker_version = _chunker_version()
     dedup_key = build_dedup_key(
         document_version_id=document_version.id,
         operation=operation,
         embedding_model_id=model_id,
+        chunker_version=chunker_version,
     )
 
     # INSERT … ON CONFLICT DO NOTHING sur l'index partiel des jobs actifs : sûr même si deux
@@ -210,7 +219,7 @@ async def record_document_change(
             operation=operation,
             trigger=trigger,
             embedding_model_id=model_id,
-            chunker_version=CHUNKER_VERSION,
+            chunker_version=chunker_version,
         )
     )
     await session.flush()

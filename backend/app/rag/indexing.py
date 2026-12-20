@@ -342,7 +342,10 @@ async def write_version_index(
         .values(index_status="indexed", indexed_model_id=model.id, indexed_at=func.now())
     )
     await session.execute(
-        update(SyncJob).where(SyncJob.job_id == sync_job_id).values(chunks_written=len(ids))
+        # Un ancien job peut avoir été créé avant la configuration du modèle.
+        update(SyncJob)
+        .where(SyncJob.job_id == sync_job_id)
+        .values(chunks_written=len(ids), chunker_version=prepared.chunker_version)
     )
     await session.flush()
     return IndexResult(document_version_id=version.id, embedding_model_id=model.id, chunk_ids=ids)

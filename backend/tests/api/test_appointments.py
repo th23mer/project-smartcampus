@@ -36,10 +36,27 @@ async def slot(
     return r.json()
 
 
+async def qcm(world: World, pid: str, status: str = "submitted") -> None:
+    """Passation de QCM du dossier (écrite en base : le passage du test arrive avec SA-79)."""
+    await world.session.execute(
+        text(
+            "INSERT INTO mcq_attempt (preregistration_id, status, question_count, expires_at)"
+            " VALUES (:pid, :status, 12, now() + interval '7 days')"
+        ),
+        {"pid": pid, "status": status},
+    )
+    await world.commit()
+
+
 async def dossier(
-    api: httpx.AsyncClient, world: World, h: dict[str, str], *, submit: bool = True
+    api: httpx.AsyncClient,
+    world: World,
+    h: dict[str, str],
+    *,
+    submit: bool = True,
+    mcq_done: bool = True,
 ) -> str:
-    """Profil complet + pré-inscription (soumise → under_review, sinon brouillon)."""
+    """Profil complet + pré-inscription (soumise → under_review + QCM terminé, sinon brouillon)."""
     r = await api.put("/candidates/me/profile", json=FULL_PROFILE, headers=h)
     assert r.status_code == 200, r.text
     r = await api.post(
@@ -60,6 +77,8 @@ async def dossier(
             headers=h,
         )
         assert r.json()["status"] == "under_review", r.text
+        if mcq_done:
+            await qcm(world, pid)
     return pid
 
 
@@ -187,10 +206,11 @@ async def test_regles_de_reservation(campaign: World, api: httpx.AsyncClient) ->
     )
     assert r.status_code == 201 and r.json()["type"] == "advisory"
 
-    # Dossier soumis : créneau d'un autre établissement refusé ; un seul entretien en cours.
+    # Dossier soumis, QCM terminé : créneau d'un autre établissement refusé ; un seul entretien.
     await api.post(
         f"/preregistrations/{draft}/transitions", json={"target_status": "submitted"}, headers=hc
     )
+    await qcm(w, draft)
     r = await api.post(
         "/appointments", json={"preregistration_id": draft, "slot_id": isb_slot["id"]}, headers=hc
     )
@@ -205,6 +225,24 @@ async def test_regles_de_reservation(campaign: World, api: httpx.AsyncClient) ->
         "/appointments", json={"preregistration_id": draft, "slot_id": second["id"]}, headers=hc
     )
     assert r.status_code == 409 and r.json()["error"]["details"]["reason"] == "appointment_exists"
+
+
+@pytest.mark.parametrize("status", [None, "assigned", "in_progress", "expired", "cancelled"])
+async def test_entretien_refuse_sans_qcm_termine(
+    campaign: World, api: httpx.AsyncClient, status: str | None
+) -> None:
+    """Dossier vérifié mais QCM absent ou non terminé : ni réservation, ni proposition du staff."""
+    w = campaign
+    s = await slot(api, w.h_lead_a())
+    pid = await dossier(api, w, w.h_candidate(), mcq_done=False)
+    if status:
+        await qcm(w, pid, status)
+    booking = {"preregistration_id": pid, "slot_id": s["id"]}
+    proposal = {"preregistration_id": pid, "type": "interview", "proposed_slot_ids": [s["id"]]}
+    for body, h in ((booking, w.h_candidate()), (proposal, w.h_lead_a())):
+        r = await api.post("/appointments", json=body, headers=h)
+        assert r.status_code == 409, r.text
+        assert r.json()["error"]["details"]["reason"] == "mcq_required"
 
 
 # --- Proposition par le staff --------------------------------------------------------------------
@@ -384,3 +422,44 @@ async def test_idempotence_et_anonyme(
     assert again.headers.get("Idempotent-Replayed") == "true"
     assert (await api.get("/appointments")).status_code == 401
     assert (await api.get("/appointment-slots")).status_code == 401
+
+
+async def _staff_notes(api: httpx.AsyncClient, w: World) -> list[str]:
+    items = (await api.get("/notifications", headers=w.h_lead_a())).json()["items"]
+    return sorted(n["type"] for n in items)
+
+
+async def test_responsable_notifie(campaign: World, api: httpx.AsyncClient) -> None:
+    """Réservation, annulation par le candidat et retrait du dossier préviennent le responsable ;
+    son propre geste ne le notifie pas."""
+    w, hc = campaign, campaign.h_candidate()
+    s = await slot(api, w.h_lead_a())
+    pid = await dossier(api, w, hc)
+    body = {"preregistration_id": pid, "slot_id": s["id"]}
+
+    aid = (await api.post("/appointments", json=body, headers=hc)).json()["id"]
+    [note] = (await api.get("/notifications", headers=w.h_lead_a())).json()["items"]
+    assert note["type"] == "appointment_confirmed" and "entretien" in note["title"]
+    assert note["entity_id"] == aid and note["link"] is None and "Créneau" in note["body"]
+
+    assert (await move(api, aid, "cancelled", hc)).status_code == 200
+    assert await _staff_notes(api, w) == ["appointment_cancelled", "appointment_confirmed"]
+
+    aid = (await api.post("/appointments", json=body, headers=hc)).json()["id"]
+    r = await move(api, aid, "cancelled", w.h_lead_a(), "Jury indisponible")
+    assert r.status_code == 200
+    assert (await _staff_notes(api, w)).count("appointment_cancelled") == 1
+    # Annulé par l'établissement : le créneau reste fermé, le responsable le rouvre s'il le veut.
+    r = await api.post("/appointments", json=body, headers=hc)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "SLOT_UNAVAILABLE"
+    r = await api.patch(
+        f"/appointment-slots/{s['id']}", json={"status": "open"}, headers=w.h_lead_a()
+    )
+    assert r.status_code == 200 and r.json()["status"] == "open"
+
+    await api.post("/appointments", json=body, headers=hc)
+    r = await api.post(
+        f"/preregistrations/{pid}/transitions", json={"target_status": "withdrawn"}, headers=hc
+    )
+    assert r.status_code == 200
+    assert (await _staff_notes(api, w)).count("appointment_cancelled") == 2

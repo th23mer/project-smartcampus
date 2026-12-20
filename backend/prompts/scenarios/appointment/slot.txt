@@ -1,1 +1,1 @@
-Quel créneau vous convient ?
+{slot_intro} (heure de Tunis)

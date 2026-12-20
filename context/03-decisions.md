@@ -108,3 +108,4 @@
 - Extraction Word (SA-44) : certains contenus sont ignorés sans avertissement (tableaux imbriqués, zones de texte, en-têtes, suivi des modifications). À corriger avant de brancher l'extracteur.
 - Hébergement de la reconnaissance vocale (Whisper).
 - Rendez-vous : le registre (SA-5 D23) exclut la création libre par le candidat, alors que SA-75 de Yosr permet de réserver directement un créneau libre. SA-75 est intégré tel quel le 19/12 ; la règle reste à confirmer.
+- Entretien avec un responsable : réservable seulement après la préinscription vérifiée **et** le QCM terminé, sans condition de score (SA-76, choix de Yosr du 20/12). La règle vaut aussi pour les créneaux proposés par le staff. À confirmer par Thamer. Tant que SA-79 n'existe pas, aucun candidat ne peut remplir cette condition.

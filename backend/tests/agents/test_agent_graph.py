@@ -113,6 +113,8 @@ def action_turn(action: dict[str, Any]) -> dict[str, Any]:
         ("nheb ntsajel fi licence", "preregistration"),
         ("je voudrais prendre rendez-vous", "appointment"),
         ("rdv svp", "appointment"),
+        ("je veux un rdv pour l'entretien", "appointment"),
+        ("rendez-vous d'inscription", "appointment"),
         ("je veux demander une équivalence", "equivalence"),
         ("je veux passer le QCM", "interview_mcq"),
         # Questions d'information ou sans demande évidente : l'agent répond.
@@ -176,10 +178,11 @@ async def test_registre_unifie_et_outils_montres_au_llm() -> None:
         "explore_paths_from",
         "recommend_orientation",
         "create_preregistration",
+        "book_appointment",
     } <= names
     specs = tools_registry.llm_tools(ToolAvailability())
     shown = {t["function"]["name"] for t in specs}
-    assert shown == names - {"create_preregistration"}
+    assert shown == names - {"create_preregistration", "book_appointment"}
     assert all(t["type"] == "function" for t in specs)
 
 
@@ -318,7 +321,7 @@ async def test_outil_d_ecriture_refuse_hors_scenario(db_session: AsyncSession) -
 
 
 async def test_scenario_squelette_bientot_disponible() -> None:
-    result = await turn(make_ctx(), "je voudrais prendre rendez-vous")
+    result = await turn(make_ctx(), "je voudrais passer le qcm")
     assert result.route == "intent"
     assert "bientôt disponible" in result.reply["text"]
     assert [a["type"] for a in result.reply["suggested_actions"]] == ["contact_human"]

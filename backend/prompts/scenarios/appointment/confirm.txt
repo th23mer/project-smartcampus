@@ -1,1 +1,6 @@
+Je récapitule :
+- préinscription : {preregistration_label}
+- objet : {reason_label}
+- créneau : {slot_label} (heure de Tunis)
+
 Je réserve ce créneau ?

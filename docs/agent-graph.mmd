@@ -59,6 +59,7 @@ graph TD;
 	end
 	subgraph appointment
 	appointment\3astart(start)
+	appointment\3apreregistration(preregistration)
 	appointment\3areason(reason)
 	appointment\3aslot(slot)
 	appointment\3aconfirm(confirm)
@@ -66,14 +67,17 @@ graph TD;
 	appointment\3a__end__(<p>__end__</p>)
 	appointment\3aconfirm -.-> appointment\3a__end__;
 	appointment\3aconfirm -.-> appointment\3afinish;
+	appointment\3apreregistration -.-> appointment\3a__end__;
+	appointment\3apreregistration -.-> appointment\3areason;
 	appointment\3areason -.-> appointment\3a__end__;
 	appointment\3areason -.-> appointment\3aslot;
 	appointment\3aslot -.-> appointment\3a__end__;
 	appointment\3aslot -.-> appointment\3aconfirm;
 	appointment\3astart -.-> appointment\3a__end__;
-	appointment\3astart -.-> appointment\3areason;
+	appointment\3astart -.-> appointment\3apreregistration;
 	appointment\3afinish --> appointment\3a__end__;
 	appointment\3aconfirm -.-> appointment\3aconfirm;
+	appointment\3apreregistration -.-> appointment\3apreregistration;
 	appointment\3areason -.-> appointment\3areason;
 	appointment\3aslot -.-> appointment\3aslot;
 	end

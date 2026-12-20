@@ -1,0 +1,1 @@
+C'est réservé : {reason_label}, {slot_label} (heure de Tunis). Ce créneau vous est attribué. La page de suivi des rendez-vous n'est pas encore disponible : pour le modifier ou l'annuler, contactez un conseiller.

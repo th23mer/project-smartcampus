@@ -41,8 +41,10 @@ from app.agents.tool_results import fit_result, to_json
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.security import CurrentUser, Role
+from app.schemas.appointments import AppointmentCreate
 from app.schemas.catalogue_common import AcademicYear
 from app.schemas.preregistrations import ConsentsIn, PreregistrationCreate
+from app.services import appointments as appointment_svc
 from app.services import preregistrations as prereg_svc
 from app.services.agent_config import ToolAvailability, load_availability
 from app.services.catalogue.publication import today_tunis
@@ -326,6 +328,34 @@ async def _create_preregistration(ctx: CallerContext, params: CreatePreregistrat
     return {"ok": True, "data": out.model_dump(mode="json")}
 
 
+class BookAppointmentInput(BaseModel):
+    """Entrée de `book_appointment` (remplie par le scénario, jamais par la boucle libre)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    preregistration_id: uuid.UUID
+    slot_id: uuid.UUID
+    #: Proposition du staff acceptée par le candidat ; absente pour une réservation directe.
+    appointment_id: uuid.UUID | None = None
+
+
+async def _book_appointment(ctx: CallerContext, params: BookAppointmentInput) -> Any:
+    assert ctx.user is not None
+    channel = appointment_svc.Channel(booked_via="agent_tool")
+    if params.appointment_id is not None:
+        out = await appointment_svc.book(
+            ctx.session, ctx.user, params.appointment_id, params.slot_id, channel=channel
+        )
+    else:
+        out = await appointment_svc.create(
+            ctx.session,
+            ctx.user,
+            AppointmentCreate(preregistration_id=params.preregistration_id, slot_id=params.slot_id),
+            channel=channel,
+        )
+    return {"ok": True, "data": out.model_dump(mode="json")}
+
+
 WRITE_TOOLS = [
     ToolDef(
         name="create_preregistration",
@@ -340,10 +370,26 @@ WRITE_TOOLS = [
         run=_create_preregistration,
         requires_candidate=True,
     ),
+    ToolDef(
+        name="book_appointment",
+        description=(
+            "Réserve un créneau libre pour un dossier du candidat connecté (service SA-75). "
+            "Réservé au scénario guidé « appointment », après confirmation explicite."
+        ),
+        input_model=BookAppointmentInput,
+        access="write",
+        kind="deterministic",
+        display_label="Réservation du rendez-vous",
+        run=_book_appointment,
+        requires_candidate=True,
+    ),
 ]
 
 #: Scénario guidé qui porte chaque outil d'écriture (bouton proposé si l'agent tente l'outil).
-WRITE_TOOL_SCENARIO = {"create_preregistration": "preregistration"}
+WRITE_TOOL_SCENARIO = {
+    "create_preregistration": "preregistration",
+    "book_appointment": "appointment",
+}
 
 REGISTRY: dict[str, ToolDef] = {
     t.name: t for t in [*_catalogue_defs(), ORIENTATION_TOOL, *WRITE_TOOLS]

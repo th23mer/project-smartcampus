@@ -62,7 +62,7 @@ async def test_bouton_forge_refuse(api: httpx.AsyncClient) -> None:
 
 async def test_intention_puis_bouton_sans_llm(api: httpx.AsyncClient, db_conn) -> None:
     _, conv = await visitor_with_messages(api, ())
-    msg = assistant(await send(api, conv, "je voudrais prendre rendez-vous"))
+    msg = assistant(await send(api, conv, "je voudrais passer le qcm"))
     assert msg["route"] == "intent" and "bientôt disponible" in msg["text"]
     action = msg["suggested_actions"][0]
     assert action == {

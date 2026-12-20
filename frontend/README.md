@@ -16,7 +16,7 @@ npm run lint && npm run build
 
 - `/` : accueil + chat visiteur, sans compte (API réelle uniquement).
 - `/connexion`, `/inscription` : connexion candidat ou staff, création d'un compte candidat (E3).
-- `/candidat`, `/candidat/profil`, `/candidat/pre-inscription`, `/candidat/rendez-vous`.
+- `/candidat`, `/candidat/profil`, `/candidat/pre-inscription`, `/candidat/rendez-vous`. Le profil est relié à l'API : conversions et validations dans `src/lib/profile/form.ts`, listes fermées dans `src/lib/api/profile-options.ts` (comparées au backend par un test).
 - `/staff`, `/staff/catalogue`, `/staff/validations`, `/staff/documents`, `/staff/lacunes`.
 
 ## Couche API (`src/lib/api/`)

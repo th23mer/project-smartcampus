@@ -135,6 +135,8 @@ services:
       - ./backend:/app
       # Sélecteur de rôle (provisoire), lu par tests/verification/test_selecteur_de_role.py.
       - ./frontend/src/lib/api/dev-identity.ts:/frontend/src/lib/api/dev-identity.ts:ro
+      # Listes du formulaire « Mon profil », lues par tests/verification/test_listes_du_profil.py.
+      - ./frontend/src/lib/api/profile-options.ts:/frontend/src/lib/api/profile-options.ts:ro
 
   # SA-49 : worker de la file de jobs (ADR-06, table `job` + FOR UPDATE SKIP LOCKED), démarré par
   # défaut. Traite les jobs `vector_sync` (indexation / retrait des passages des documents) ;

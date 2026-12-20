@@ -8,7 +8,7 @@
 | Extraction et embeddings (SA-44, 45) | extraction PDF et Word (SA-44) | compléter la lecture Word, choisir le modèle, découper, brancher |
 | Recherche documentaire (SA-53 à 58) | filtre « citable » | outil de l'agent, réponses avec sources, évaluation |
 | Agent (SA-61 à 63) | architecture consignée (ADR-07, SA-61), graphe, outils, cartes sources, droits | essai avec le vrai modèle, vérificateur de chiffres, langue et repli |
-| Orientation (SA-65 à 67) | outils, orientation, réglages admin | page Profil, effet de l'objectif |
+| Orientation (SA-65 à 67) | outils, orientation, réglages admin, page Profil du candidat | effet de l'objectif |
 | Équivalence (SA-70 à 72) | dossier, calcul, rapport, décision | cursus officiels publiés, embeddings ; aucun résultat réel avant |
 | Pré-inscription et rendez-vous (SA-74 à 76) | pré-inscription guidée, API des rendez-vous | relier les rendez-vous au chat |
 | Entretien (SA-78 à 80) | | tout |

@@ -17,6 +17,7 @@ import { isDev } from "@/lib/config";
 import { DEFAULT_DEV_IDENTITY, getDevIdentity, subscribeDevIdentity } from "@/lib/api/dev-identity";
 import { isStaff } from "@/lib/auth/session";
 import { useAuth } from "@/lib/auth/use-auth";
+import { hasDraft } from "@/lib/profile/draft";
 
 export function RequireRole({ space, children }: { space: "candidate" | "staff"; children: ReactNode }) {
   const { status, user } = useAuth();
@@ -46,7 +47,12 @@ export function RequireRole({ space, children }: { space: "candidate" | "staff";
   return (
     <Gate
       title="Connexion requise"
-      text={`Connecte-toi pour accéder à ${label}.`}
+      text={
+        `Connecte-toi pour accéder à ${label}.` +
+        (space === "candidate" && hasDraft()
+          ? " Ta saisie non enregistrée est gardée tant que cet onglet reste ouvert."
+          : "")
+      }
       action={<Link href={`/connexion?next=${encodeURIComponent(pathname)}`}>Se connecter</Link>}
     />
   );

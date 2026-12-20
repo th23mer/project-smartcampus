@@ -159,7 +159,10 @@ async def ready(world: World, api: httpx.AsyncClient) -> World:
     return world
 
 
-async def _preregistration_flow(api: httpx.AsyncClient, world: World) -> tuple[str, list[str]]:
+async def _until_confirmation(
+    api: httpx.AsyncClient, world: World
+) -> tuple[str, list[str], dict[str, Any]]:
+    """Démarche jusqu'à la question de confirmation (récapitulatif + bouton « oui »)."""
     h = world.h_candidate()
     conv = (await api.post("/conversations", json={}, headers=h)).json()["id"]
     routes = []
@@ -176,6 +179,12 @@ async def _preregistration_flow(api: httpx.AsyncClient, world: World) -> tuple[s
     routes.append(msg["route"])
     msg = assistant(await click(api, conv, button(msg, value="yes"), h))  # consentement
     routes.append(msg["route"])
+    return conv, routes, msg
+
+
+async def _preregistration_flow(api: httpx.AsyncClient, world: World) -> tuple[str, list[str]]:
+    h = world.h_candidate()
+    conv, routes, msg = await _until_confirmation(api, world)
     yes = next(a for a in msg["suggested_actions"] if a["payload"].get("value") == "yes")
     assert yes["requires_confirmation"] is True and YEAR in msg["text"]
     msg = assistant(await click(api, conv, yes["id"], h))
@@ -192,6 +201,36 @@ async def test_preinscription_guidee_de_bout_en_bout(api: httpx.AsyncClient, rea
     [prereg] = listing["items"]
     assert prereg["status"] == "draft" and prereg["academic_year"] == YEAR
     assert prereg["programme"]["id"] == str(ready.programme)
+
+
+async def test_confirmation_ecrite_claire_puis_journal(
+    api: httpx.AsyncClient, ready: World, db_conn
+) -> None:
+    """SA-63 : une réponse ambiguë repose la question ; un « oui » clair écrit le brouillon."""
+    h = ready.h_candidate()
+    conv, _, _ = await _until_confirmation(api, ready)
+    msg = assistant(await send(api, conv, "oui mais en 2e année", headers=h))
+    assert msg["route"] == "scenario_code"
+    assert any(a.get("requires_confirmation") for a in msg["suggested_actions"])
+    assert (await api.get("/preregistrations", headers=h)).json()["items"] == []
+
+    msg = assistant(await send(api, conv, "Oui, je confirme.", headers=h))
+    assert "brouillon de préinscription" in msg["text"]
+    [prereg] = (await api.get("/preregistrations", headers=h)).json()["items"]
+    assert prereg["status"] == "draft"
+    rows = await db_conn.execute(
+        text(
+            "SELECT step_type, tool_name, status FROM agent_action_log"
+            " WHERE conversation_id = :c"
+            " AND tool_name IN ('confirmation', 'create_preregistration')"
+            " ORDER BY occurred_at"
+        ),
+        {"c": conv},
+    )
+    assert [tuple(r) for r in rows] == [
+        ("guardrail", "confirmation", "succeeded"),
+        ("tool_call", "create_preregistration", "succeeded"),
+    ]
 
 
 async def test_annulation_rien_n_est_ecrit(api: httpx.AsyncClient, ready: World) -> None:

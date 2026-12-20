@@ -25,6 +25,11 @@ db_ready_timeout_s: 2.0
 # Agent unique + scénarios guidés (ADR-07) : limites de la boucle agent ⇄ outils.
 agent_max_steps: 5
 agent_timeout_s: 45
+# Sécurité des actions de l'agent (SA-63) : appels répétés et confirmation.
+agent_max_calls_per_tool: 4         # appels d'un même outil par tour (comparer des formations)
+agent_write_attempts_per_hour: 3    # tentatives d'écriture d'un outil, par utilisateur
+agent_candidate_turns_per_day: 60   # tours traités par le LLM, par candidat connecté
+agent_confirmation_ttl_s: 600       # validité d'une confirmation avant l'écriture
 
 # Orientation (SA-66) : formations recommandées au plus (SA-3 P2 : 2 à 3 parcours).
 orientation_max_recommendations: 3

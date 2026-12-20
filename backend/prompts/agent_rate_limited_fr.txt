@@ -1,0 +1,1 @@
+Vous avez atteint la limite de {limit} questions traitées par l'assistant sur 24 heures. Vous pouvez toujours utiliser les boutons et les démarches guidées, ou contacter un conseiller.

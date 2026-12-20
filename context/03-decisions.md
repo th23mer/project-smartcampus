@@ -15,7 +15,7 @@
 ## Agent et LLM
 | Date | Décision | Pourquoi |
 |---|---|---|
-| 16/12 | **Un agent + 4 scénarios guidés** (ADR-07) | petit modèle : moins d'appels, plus fiable |
+| 16/12 | **Un agent + 4 scénarios guidés** ([ADR-07](06-adr-07-architecture-agentique.md)) | petit modèle : moins d'appels, plus fiable |
 | 16/12 | **LangGraph**, état dans PostgreSQL | reprise des démarches, schéma du graphe montrable |
 | 16/12 | **Le code d'abord, le LLM quand il le faut** | fiabilité, latence, pannes |
 | 19/12 | **Un seul agent gardé : `graph.py`** (scénarios guidés, boutons, état conservé, réglages admin), avec les cartes sources, le nettoyage du raisonnement et l'heure réelle des étapes repris de SA-62 (Waddah) | deux agents avaient été écrits en parallèle |

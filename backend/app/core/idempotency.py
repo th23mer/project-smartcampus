@@ -129,6 +129,19 @@ MANDATORY_RULES: tuple[MandatoryRule, ...] = (
             }
         ),
     ),
+    # SA-79 : ouverture d'un test, réponse et remise.
+    MandatoryRule(
+        "POST",
+        re.compile(r"^/(preregistrations/[^/]+/qcms|qcms/[^/]+/(answers|submit))$"),
+        frozenset(
+            {
+                Role.CANDIDATE,
+                Role.IIT_ACADEMIC_LEAD,
+                Role.ISB_ACADEMIC_LEAD,
+                Role.INTERVIEW_LEAD,
+            }
+        ),
+    ),
 )
 
 

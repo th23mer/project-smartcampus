@@ -1,0 +1,10 @@
+Voici comment se passe le test :
+
+- {total} questions, posées une par une : des questions à choix, puis des questions ouvertes ;
+- pas de chronomètre : vous avez 7 jours pour terminer ;
+- vous pouvez faire une pause et reprendre plus tard, vos réponses sont gardées ;
+- chaque réponse est définitive ;
+- un seul essai est possible ;
+- le résultat n'est pas éliminatoire : il aide à préparer votre entretien avec un responsable.
+
+Voulez-vous commencer maintenant ?

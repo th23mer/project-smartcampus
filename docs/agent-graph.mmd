@@ -84,22 +84,19 @@ graph TD;
 	subgraph interview_mcq
 	interview_mcq\3astart(start)
 	interview_mcq\3apreregistration(preregistration)
-	interview_mcq\3alaunch(launch)
 	interview_mcq\3aconfirm(confirm)
-	interview_mcq\3afinish(finish)
+	interview_mcq\3aquestion(question)
 	interview_mcq\3a__end__(<p>__end__</p>)
 	interview_mcq\3aconfirm -.-> interview_mcq\3a__end__;
-	interview_mcq\3aconfirm -.-> interview_mcq\3afinish;
-	interview_mcq\3alaunch -.-> interview_mcq\3a__end__;
-	interview_mcq\3alaunch -.-> interview_mcq\3aconfirm;
+	interview_mcq\3aconfirm -.-> interview_mcq\3aquestion;
 	interview_mcq\3apreregistration -.-> interview_mcq\3a__end__;
-	interview_mcq\3apreregistration -.-> interview_mcq\3alaunch;
+	interview_mcq\3apreregistration -.-> interview_mcq\3aconfirm;
+	interview_mcq\3aquestion -.-> interview_mcq\3a__end__;
 	interview_mcq\3astart -.-> interview_mcq\3a__end__;
 	interview_mcq\3astart -.-> interview_mcq\3apreregistration;
-	interview_mcq\3afinish --> interview_mcq\3a__end__;
 	interview_mcq\3aconfirm -.-> interview_mcq\3aconfirm;
-	interview_mcq\3alaunch -.-> interview_mcq\3alaunch;
 	interview_mcq\3apreregistration -.-> interview_mcq\3apreregistration;
+	interview_mcq\3aquestion -.-> interview_mcq\3aquestion;
 	end
 	subgraph equivalence
 	equivalence\3astart(start)
@@ -107,10 +104,8 @@ graph TD;
 	equivalence\3atarget_programme(target_programme)
 	equivalence\3adocuments(documents)
 	equivalence\3aconfirm(confirm)
-	equivalence\3afinish(finish)
 	equivalence\3a__end__(<p>__end__</p>)
 	equivalence\3aconfirm -.-> equivalence\3a__end__;
-	equivalence\3aconfirm -.-> equivalence\3afinish;
 	equivalence\3adiploma -.-> equivalence\3a__end__;
 	equivalence\3adiploma -.-> equivalence\3atarget_programme;
 	equivalence\3adocuments -.-> equivalence\3a__end__;
@@ -119,7 +114,6 @@ graph TD;
 	equivalence\3astart -.-> equivalence\3adiploma;
 	equivalence\3atarget_programme -.-> equivalence\3a__end__;
 	equivalence\3atarget_programme -.-> equivalence\3adocuments;
-	equivalence\3afinish --> equivalence\3a__end__;
 	equivalence\3aconfirm -.-> equivalence\3aconfirm;
 	equivalence\3adiploma -.-> equivalence\3adiploma;
 	equivalence\3adocuments -.-> equivalence\3adocuments;

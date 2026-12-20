@@ -129,6 +129,7 @@ async def test_entretien_apres_la_preinscription_et_le_qcm(
     assert values(msg) == ["advisory", "interview_mcq_required"]
     msg = assistant(await send(api, conv, "entretien", headers=h))
     assert "après le test" in msg["text"]
+    assert [a["type"] for a in msg["suggested_actions"]] == ["start_interview_mcq"]
     assert await booked(api, h) == []
 
 

@@ -14,6 +14,9 @@ ambiguïté (`parse_explicit_yes_no`) confirment ; le LLM n'est **jamais** consu
 réponse fait reposer la question. Un « oui » produit une `Confirmation` (scénario, empreinte des
 valeurs récapitulées, heure), transmise à `finish` : sans elle, `execute_tool` refuse l'écriture.
 
+Étape avec service (`apply`, SA-79) : une réponse valide est aussitôt transmise au code métier, qui
+peut terminer le scénario ou **reposer l'étape** avec la question suivante (test à N questions).
+
 Chaque étape est un nœud LangGraph qui pose sa question par `interrupt()` ; le message suivant de
 l'utilisateur reprend le graphe par `Command(resume=...)`. La réponse est analysée, journalisée,
 puis le nœud passe à l'étape suivante (ou repose la question avec une remarque).
@@ -71,6 +74,14 @@ GONE = Parsed("gone")
 _CANCEL = re.compile(
     r"^(annuler|annule|annulez|stop|arrete|arreter|laisse tomber|abandon\w*|cancel"
     r"|khalli|5alli|barra|ma nhebch)\b"
+)
+
+
+#: Étape qui se met en pause : le message **entier** doit le demander (une réponse libre peut
+#: commencer par « arrêter »).
+_PAUSE = re.compile(
+    r"^(annuler|annule|annulez|stop|arrete|arreter|laisse tomber|abandonner|cancel|khalli|5alli"
+    r"|pause|(?:mettre |mets )?en pause|plus tard|je continue plus tard)( svp| stp| merci)?$"
 )
 
 
@@ -191,6 +202,29 @@ async def _no_choices(ctx: AgentContext, data: dict[str, Any]) -> list[Choice]:
     return []
 
 
+def _never(data: dict[str, Any]) -> bool:
+    return False
+
+
+@dataclass(frozen=True)
+class Applied:
+    """Suite donnée par `Step.apply` à une réponse valide."""
+
+    #: Réponse finale : le scénario s'arrête là.
+    reply: AgentReply | None = None
+    #: Vrai : la même étape est reposée (question suivante).
+    repeat: bool = False
+    #: Remarque placée devant la question suivante.
+    notice: str | None = None
+
+
+#: Reçoit la réponse analysée et la `Confirmation` (étape `confirm=True` seulement) ; peut modifier
+#: `data`, persisté dans l'état du scénario.
+ApplyFn = Callable[
+    [AgentContext, dict[str, Any], Parsed, "Confirmation | None"], Awaitable[Applied]
+]
+
+
 @dataclass(frozen=True)
 class Step:
     """Une étape : une question, des choix, une analyse déterministe (voir module)."""
@@ -202,7 +236,18 @@ class Step:
     confirm: bool = False
     #: Valeur → prompt de fin : la réponse termine le scénario (ex. consentement refusé).
     stop_on: dict[str, str] = field(default_factory=dict)
+    #: Valeur de `stop_on` → scénario proposé par un bouton (ex. passer le test d'abord).
+    stop_start: dict[str, str] = field(default_factory=dict)
     llm_extraction: bool = True
+    #: Vrai (selon `data`) : réponse libre, sans choix ; le texte est transmis tel quel à `apply`.
+    free_text: Callable[[dict[str, Any]], bool] = _never
+    #: Appel du service dès qu'une réponse est valide (voir `Applied`).
+    apply: ApplyFn | None = None
+    #: Nom du prompt d'arrêt, si quitter l'étape garde la progression (« mettre en pause ») ; le
+    #: bouton prend le libellé `<nom>_label.txt` et la réponse propose de reprendre.
+    pause: str | None = None
+    #: Faux : la réponse n'est copiée ni dans l'état du scénario, ni dans le journal des actions.
+    keep_value: bool = True
 
 
 StartFn = Callable[[AgentContext, dict[str, Any]], Awaitable[AgentReply | None]]
@@ -338,7 +383,10 @@ def _question(
         )
         for i, c in enumerate(choices, start=1)
     ]
-    return reply(text, [*buttons, actions.cancel()], "clarification_requested")
+    leave = actions.cancel()
+    if step.pause:
+        leave["label"] = load_prompt(scenario.prompt(f"{step.pause}_label"))
+    return reply(text, [*buttons, leave], "clarification_requested")
 
 
 async def _interpret(
@@ -348,6 +396,7 @@ async def _interpret(
     question: str,
     answer: TurnInput,
     choices: list[Choice],
+    data: dict[str, Any],
 ) -> tuple[Parsed, str]:
     """Analyse la réponse : bouton → code ; texte → code, puis LLM si ambigu."""
     if answer.get("kind") == "action":
@@ -362,8 +411,10 @@ async def _interpret(
             return GONE, "action"
         return AMBIGUOUS, "action"
     text = answer.get("text", "")
-    if _CANCEL.search(normalize(text)):
+    if (_PAUSE if step.pause else _CANCEL).search(normalize(text).rstrip(" .!")):
         return Parsed("cancel"), "scenario_code"
+    if step.free_text(data):
+        return Parsed("ok", text.strip()), "scenario_code"
     if step.confirm:  # SA-63 : confirmation explicite, jamais interprétée par le LLM
         return parse_explicit_yes_no(text, choices), "scenario_code"
     parsed = step.parse_text(text, choices)
@@ -381,15 +432,22 @@ def _end(update: dict[str, Any]) -> Command:
     )
 
 
+def _next_node(scenario: Scenario, index: int) -> str:
+    """Étape suivante, puis `finish` ; sans `finish`, la dernière étape conclut par `apply`."""
+    if index + 1 < len(scenario.steps):
+        return scenario.steps[index + 1].code
+    return "finish" if scenario.finish else END
+
+
 def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Command]]:
     step = scenario.steps[index]
-    next_node = scenario.steps[index + 1].code if index + 1 < len(scenario.steps) else "finish"
+    next_node = _next_node(scenario, index)
 
     async def node(state: AgentState, runtime: Runtime[AgentContext]) -> Command:
         ctx = runtime.context
         data = dict(state.get("scenario_data") or {})
         choices = await step.choices(ctx, data)
-        if not choices:  # rien à proposer (ex. aucune année ouverte) : fin claire
+        if not choices and not step.free_text(data):  # rien à proposer : fin claire
             text = render_prompt(scenario.prompt(f"{step.code}_empty"), data)
             return _end({"reply": reply(text, [actions.contact_human()], "fallback_human")})
 
@@ -397,7 +455,9 @@ def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Comman
         # Pause : la question part au candidat ; la réponse revient par Command(resume=...).
         answer: TurnInput = interrupt({**question, "route": state.get("route")})
 
-        parsed, route = await _interpret(ctx, scenario, step, question["text"], answer, choices)
+        parsed, route = await _interpret(
+            ctx, scenario, step, question["text"], answer, choices, data
+        )
         ctx.record(
             agent=f"scenario:{scenario.code}",
             step_type="tool_call",
@@ -405,21 +465,30 @@ def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Comman
             tool_kind="deterministic" if route != "scenario_llm" else "ai",
             status="succeeded" if parsed.status in ("ok", "cancel") else "refused",
             arguments={"answer_kind": answer.get("kind")},
-            result={"status": parsed.status, "value": parsed.value},
+            result={"status": parsed.status, "value": parsed.value if step.keep_value else None},
             result_summary=f"{step.code} : {parsed.status}",
         )
         if parsed.status == "cancel":
+            if step.pause:
+                text = render_prompt(scenario.prompt(step.pause), data)
+                resume = [actions.start_scenario(scenario.code)]
+                return _end({"route": route, "reply": reply(text, resume)})
             text = load_prompt("scenarios/cancelled.txt")
             return _end({"route": route, "reply": reply(text)})
         if parsed.status != "ok":
             notices = {"unavailable": "llm_unavailable", "gone": "choice_gone"}
             notice = load_prompt(f"scenarios/{notices.get(parsed.status, 'not_understood')}.txt")
-            return Command(goto=step.code, update={"route": route, "notice": notice})
-        data[step.code] = parsed.value
-        data[f"{step.code}_label"] = parsed.label
+            return Command(
+                goto=step.code, update={"route": route, "notice": notice, "scenario_data": data}
+            )
+        if step.keep_value:
+            data[step.code] = parsed.value
+            data[f"{step.code}_label"] = parsed.label
         if parsed.value in step.stop_on:
             text = render_prompt(scenario.prompt(step.stop_on[parsed.value]), data)
-            return _end({"route": route, "scenario_data": data, "reply": reply(text)})
+            other = step.stop_start.get(parsed.value)
+            suggested = [actions.start_scenario(other)] if other else []
+            return _end({"route": route, "scenario_data": data, "reply": reply(text, suggested)})
         update: dict[str, Any] = {"route": route, "scenario_data": data, "notice": None}
         if step.confirm and parsed.value == "yes":
             update["confirmation"] = {
@@ -436,12 +505,20 @@ def _step_node(scenario: Scenario, index: int) -> Callable[..., Awaitable[Comman
                 arguments={"answer_kind": answer.get("kind")},
                 result_summary=f"confirmation explicite ({scenario.code})",
             )
+        if step.apply is not None:
+            given = _confirmation(update, scenario) if step.confirm else None
+            applied = await step.apply(ctx, data, parsed, given)
+            if applied.reply is not None:
+                return _end({"route": route, "scenario_data": data, "reply": applied.reply})
+            update["notice"] = applied.notice
+            if applied.repeat:
+                return Command(goto=step.code, update=update)
         return Command(goto=next_node, update=update)
 
     return node
 
 
-def _confirmation(state: AgentState, scenario: Scenario) -> Confirmation | None:
+def _confirmation(state: AgentState | dict[str, Any], scenario: Scenario) -> Confirmation | None:
     """Confirmation obtenue dans **ce** scénario (état persisté), sinon None."""
     raw = state.get("confirmation") or {}
     if raw.get("scenario") != scenario.code:
@@ -455,7 +532,7 @@ def _confirmation(state: AgentState, scenario: Scenario) -> Confirmation | None:
 
 def build_subgraph(scenario: Scenario) -> CompiledStateGraph:
     """Sous-graphe LangGraph du scénario : `start → étapes… → finish`."""
-    first = scenario.steps[0].code if scenario.steps else "finish"
+    first = scenario.steps[0].code
 
     async def start(state: AgentState, runtime: Runtime[AgentContext]) -> Command:
         ctx = runtime.context
@@ -488,9 +565,10 @@ def build_subgraph(scenario: Scenario) -> CompiledStateGraph:
     graph = StateGraph(AgentState, context_schema=AgentContext)
     graph.add_node("start", start, destinations=(first, END))
     for i, step in enumerate(scenario.steps):
-        nxt = scenario.steps[i + 1].code if i + 1 < len(scenario.steps) else "finish"
-        graph.add_node(step.code, _step_node(scenario, i), destinations=(step.code, nxt, END))
-    graph.add_node("finish", finish)
+        destinations = tuple(dict.fromkeys((step.code, _next_node(scenario, i), END)))
+        graph.add_node(step.code, _step_node(scenario, i), destinations=destinations)
     graph.add_edge(START, "start")
-    graph.add_edge("finish", END)
+    if scenario.finish is not None:
+        graph.add_node("finish", finish)
+        graph.add_edge("finish", END)
     return graph.compile(name=scenario.code)

@@ -51,6 +51,7 @@ from app.schemas.catalogue_common import AcademicYear
 from app.schemas.preregistrations import ConsentsIn, PreregistrationCreate
 from app.services import appointments as appointment_svc
 from app.services import preregistrations as prereg_svc
+from app.services import qcm_attempts as qcm_attempt_svc
 from app.services.agent_config import ToolAvailability, load_availability
 from app.services.catalogue.publication import today_tunis
 from app.tools import catalogue_tools, orientation, search_catalogue
@@ -368,6 +369,21 @@ async def _book_appointment(ctx: CallerContext, params: BookAppointmentInput) ->
     return {"ok": True, "data": out.model_dump(mode="json")}
 
 
+class StartInterviewMcqInput(BaseModel):
+    """Entrée de `start_interview_mcq` (remplie par le scénario, jamais par la boucle libre)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    preregistration_id: uuid.UUID
+
+
+async def _start_interview_mcq(ctx: CallerContext, params: StartInterviewMcqInput) -> Any:
+    assert ctx.user is not None
+    out = await qcm_attempt_svc.begin(ctx.session, ctx.user, params.preregistration_id)
+    # Sans l'énoncé : le journal des actions n'a pas à contenir les questions du test.
+    return {"ok": True, "data": out.qcm.model_dump(mode="json")}
+
+
 WRITE_TOOLS = [
     ToolDef(
         name="create_preregistration",
@@ -396,6 +412,20 @@ WRITE_TOOLS = [
         run=_book_appointment,
         allowed_roles=frozenset({Role.CANDIDATE}),
         scenario="appointment",
+    ),
+    ToolDef(
+        name="start_interview_mcq",
+        description=(
+            "Compose et démarre le test du dossier du candidat connecté (service SA-79). "
+            "Réservé au scénario guidé « interview_mcq », après confirmation explicite."
+        ),
+        input_model=StartInterviewMcqInput,
+        access="write",
+        kind="deterministic",
+        display_label="Ouverture du test",
+        run=_start_interview_mcq,
+        allowed_roles=frozenset({Role.CANDIDATE}),
+        scenario="interview_mcq",
     ),
 ]
 

@@ -47,7 +47,9 @@ _TARGETS: dict[str, re.Pattern[str]] = {
     ),
     "appointment": re.compile(r"\b(rendez-? ?vous|rdv|maw3[ie]d|mou3ad)\b"),
     "equivalence": re.compile(r"\b(equivalen[cs]e|mo?u?3adla|mo3adala)\b"),
-    "interview_mcq": re.compile(r"\b(entretien|qcm|test d'admission|e?5tibar|ikhtibar)\b"),
+    "interview_mcq": re.compile(
+        r"\b(entretien|qcm|test d'admission|(?:le|mon|un) test|e?5tibar|ikhtibar)\b"
+    ),
 }
 #: Formule de demande (« je veux… », « nheb… ») : sans elle, seul un message très court compte.
 _REQUEST = re.compile(

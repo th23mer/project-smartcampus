@@ -880,6 +880,17 @@ async def eligibility(
     )
 
 
+async def visibility(session: AsyncSession, user: CurrentUser) -> Any:
+    """Filtre SQL des dossiers visibles (requête jointe à `Programme` et `CandidateProfile`) : les
+    siens pour un candidat, son périmètre pour le staff ; 403 sinon. Pour les tests (SA-79)."""
+    if Role.CANDIDATE in user.roles and not user.is_staff:
+        return CandidateProfile.user_id == user.id
+    scope = await _staff_filter(session, user)
+    if scope is None:
+        raise AppError(ErrorCode.FORBIDDEN)
+    return scope
+
+
 async def get_accessible(
     session: AsyncSession,
     user: CurrentUser,

@@ -4778,5 +4778,5105 @@
     "explanation": "Elle n'est connue qu'après la fraude : les résultats seraient trompeurs.",
     "origin": "ai_generated",
     "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-MECATRO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "capteurs",
+    "criterion_key": "sciences",
+    "difficulty": 2,
+    "stem": "Dans un robot, quel élément mesure la distance d'un obstacle ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un moteur"
+      },
+      {
+        "key": "B",
+        "text": "Une batterie"
+      },
+      {
+        "key": "C",
+        "text": "Un engrenage"
+      },
+      {
+        "key": "D",
+        "text": "Un capteur à ultrasons"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Le capteur émet un son et mesure le temps de retour de l'écho.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-MECATRO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "automatisation",
+    "criterion_key": "sciences",
+    "difficulty": 3,
+    "stem": "Un ventilateur démarre au-dessus de 30 °C et s'arrête en dessous de 25 °C. Il est en marche et la température descend à 27 °C. Que fait-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Il s'arrête"
+      },
+      {
+        "key": "B",
+        "text": "Il tourne à l'envers"
+      },
+      {
+        "key": "C",
+        "text": "Il reste en marche"
+      },
+      {
+        "key": "D",
+        "text": "Il redémarre"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "27 °C n'est pas en dessous de 25 °C : la condition d'arrêt n'est pas remplie.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-MECATRO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "moteurs",
+    "criterion_key": "sciences",
+    "difficulty": 4,
+    "stem": "Un moteur pas à pas fait 200 pas par tour. Combien de pas faut-il pour tourner de 90° ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "90"
+      },
+      {
+        "key": "B",
+        "text": "50"
+      },
+      {
+        "key": "C",
+        "text": "100"
+      },
+      {
+        "key": "D",
+        "text": "20"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "90° est un quart de tour : 200 ÷ 4 = 50.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "bilan matière",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Un mélangeur reçoit 60 kg/h d'eau et 40 kg/h de sirop, sans perte ni accumulation. Quel débit sort ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "100 kg/h"
+      },
+      {
+        "key": "B",
+        "text": "20 kg/h"
+      },
+      {
+        "key": "C",
+        "text": "60 kg/h"
+      },
+      {
+        "key": "D",
+        "text": "2 400 kg/h"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Ce qui entre sort : 60 + 40 = 100 kg/h.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "séparation",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Quel procédé sépare deux liquides mélangés grâce à leurs températures d'ébullition différentes ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La filtration"
+      },
+      {
+        "key": "B",
+        "text": "Le broyage"
+      },
+      {
+        "key": "C",
+        "text": "La décantation"
+      },
+      {
+        "key": "D",
+        "text": "La distillation"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Le liquide le plus volatil s'évapore en premier, puis il est condensé.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "concentration",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "On mélange 2 kg de solution salée à 10 % avec 3 kg d'eau pure. Quel est le pourcentage de sel final ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 %"
+      },
+      {
+        "key": "B",
+        "text": "2 %"
+      },
+      {
+        "key": "C",
+        "text": "4 %"
+      },
+      {
+        "key": "D",
+        "text": "10 %"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "0,2 kg de sel dans 5 kg de mélange, soit 4 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "énergie",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Q = m × c × ΔT, avec c = 4,2 kJ par kg et par °C. Quelle énergie faut-il pour chauffer 10 kg d'eau de 20 °C à 70 °C ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "2 940 kJ"
+      },
+      {
+        "key": "B",
+        "text": "2 100 kJ"
+      },
+      {
+        "key": "C",
+        "text": "840 kJ"
+      },
+      {
+        "key": "D",
+        "text": "210 kJ"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "10 × 4,2 × 50 = 2 100 kJ.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "rendement",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Une réaction transforme 80 % de la matière en produit. On récupère ensuite 90 % du produit formé. Quel est le rendement global ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "72 %"
+      },
+      {
+        "key": "B",
+        "text": "85 %"
+      },
+      {
+        "key": "C",
+        "text": "70 %"
+      },
+      {
+        "key": "D",
+        "text": "90 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "0,80 × 0,90 = 0,72.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-PROC",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "sécurité",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Une réaction dégage de la chaleur et s'accélère quand la température monte. Si le refroidissement tombe en panne, quel est le principal danger ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La réaction s'arrête seule"
+      },
+      {
+        "key": "B",
+        "text": "Le produit gèle"
+      },
+      {
+        "key": "C",
+        "text": "La pression devient nulle"
+      },
+      {
+        "key": "D",
+        "text": "La réaction s'emballe"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "La chaleur accélère la réaction, qui produit encore plus de chaleur : c'est l'emballement thermique.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "GLSI",
+    "question_type": "choice",
+    "topic": "interface",
+    "criterion_key": "numerique",
+    "difficulty": 2,
+    "stem": "Dans une application mobile, qu'est-ce que l'interface ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le processeur du téléphone"
+      },
+      {
+        "key": "B",
+        "text": "La batterie"
+      },
+      {
+        "key": "C",
+        "text": "Ce que l'utilisateur voit et utilise"
+      },
+      {
+        "key": "D",
+        "text": "L'entreprise qui vend l'application"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "L'interface regroupe les écrans, les boutons et les menus.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "GLSI",
+    "question_type": "choice",
+    "topic": "défauts",
+    "criterion_key": "numerique",
+    "difficulty": 2,
+    "stem": "Une application se ferme toute seule quand on clique sur un bouton. Comment appelle-t-on ce défaut ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Une mise à jour"
+      },
+      {
+        "key": "B",
+        "text": "Un bug"
+      },
+      {
+        "key": "C",
+        "text": "Un pixel"
+      },
+      {
+        "key": "D",
+        "text": "Une sauvegarde"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Un bug est une erreur dans le programme.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "GLSI",
+    "question_type": "choice",
+    "topic": "tests",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Pourquoi teste-t-on une application avant de la livrer ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Pour trouver les erreurs avant les utilisateurs"
+      },
+      {
+        "key": "B",
+        "text": "Pour la rendre plus lourde"
+      },
+      {
+        "key": "C",
+        "text": "Pour changer son nom"
+      },
+      {
+        "key": "D",
+        "text": "Pour supprimer ses données"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Corriger une erreur avant la livraison coûte moins cher et évite de gêner les utilisateurs.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "GLSI",
+    "question_type": "choice",
+    "topic": "versions",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Plusieurs développeurs modifient le même programme. Quel outil garde l'historique des versions ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un antivirus"
+      },
+      {
+        "key": "B",
+        "text": "Un lecteur vidéo"
+      },
+      {
+        "key": "C",
+        "text": "Un clavier"
+      },
+      {
+        "key": "D",
+        "text": "Git"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Git enregistre chaque modification et permet de revenir en arrière.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "GLSI",
+    "question_type": "choice",
+    "topic": "fonctions",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "La fonction double(n) renvoie 2 × n. Que renvoie double(double(3)) ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "6"
+      },
+      {
+        "key": "B",
+        "text": "9"
+      },
+      {
+        "key": "C",
+        "text": "12"
+      },
+      {
+        "key": "D",
+        "text": "36"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "double(3) = 6, puis double(6) = 12.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "GLSI",
+    "question_type": "choice",
+    "topic": "conditions",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "Un site s'ouvre si l'on a au moins 18 ans ET si l'on accepte les conditions. Qui peut entrer ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Une personne de 17 ans qui accepte"
+      },
+      {
+        "key": "B",
+        "text": "Une personne de 18 ans qui accepte"
+      },
+      {
+        "key": "C",
+        "text": "Une personne de 25 ans qui refuse"
+      },
+      {
+        "key": "D",
+        "text": "Une personne de 16 ans qui refuse"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Les deux conditions doivent être vraies, et « au moins 18 » inclut 18.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "RC",
+    "question_type": "choice",
+    "topic": "chiffrement",
+    "criterion_key": "numerique",
+    "difficulty": 2,
+    "stem": "Que signifie le cadenas affiché à côté de l'adresse d'un site ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La connexion est chiffrée"
+      },
+      {
+        "key": "B",
+        "text": "Le site est forcément honnête"
+      },
+      {
+        "key": "C",
+        "text": "Le site est payant"
+      },
+      {
+        "key": "D",
+        "text": "Le site est hors ligne"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Le cadenas protège l'échange de données ; il ne garantit pas l'honnêteté du site.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "RC",
+    "question_type": "choice",
+    "topic": "adressage",
+    "criterion_key": "numerique",
+    "difficulty": 2,
+    "stem": "Quel identifiant un appareil utilise-t-il pour communiquer sur un réseau ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un mot de passe"
+      },
+      {
+        "key": "B",
+        "text": "Une icône"
+      },
+      {
+        "key": "C",
+        "text": "Un numéro de série papier"
+      },
+      {
+        "key": "D",
+        "text": "Une adresse IP"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "L'adresse IP identifie l'appareil sur le réseau.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "RC",
+    "question_type": "choice",
+    "topic": "authentification",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Pourquoi activer la double authentification ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La connexion devient plus rapide"
+      },
+      {
+        "key": "B",
+        "text": "Le mot de passe devient inutile"
+      },
+      {
+        "key": "C",
+        "text": "Un mot de passe volé ne suffit plus pour entrer"
+      },
+      {
+        "key": "D",
+        "text": "L'écran consomme moins"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Il faut aussi une seconde preuve, par exemple un code reçu sur le téléphone.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "RC",
+    "question_type": "choice",
+    "topic": "sauvegarde",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Un virus rend les fichiers d'une entreprise illisibles. Quelle précaution permet de les récupérer ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un écran plus grand"
+      },
+      {
+        "key": "B",
+        "text": "Une sauvegarde récente gardée à part"
+      },
+      {
+        "key": "C",
+        "text": "Un mot de passe partagé"
+      },
+      {
+        "key": "D",
+        "text": "Une connexion plus rapide"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une copie séparée n'est pas touchée par le virus.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "RC",
+    "question_type": "choice",
+    "topic": "dénombrement",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "Un code est formé de 4 chiffres, de 0 à 9, avec répétitions permises. Combien de codes existe-t-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10 000"
+      },
+      {
+        "key": "B",
+        "text": "40"
+      },
+      {
+        "key": "C",
+        "text": "5 040"
+      },
+      {
+        "key": "D",
+        "text": "1 000"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "10 × 10 × 10 × 10 = 10 000.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "RC",
+    "question_type": "choice",
+    "topic": "topologie",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "Dix ordinateurs sont reliés chacun par un câble au même commutateur. Le câble de l'un d'eux est coupé. Que se passe-t-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Tout le réseau s'arrête"
+      },
+      {
+        "key": "B",
+        "text": "La moitié du réseau s'arrête"
+      },
+      {
+        "key": "C",
+        "text": "Rien ne change pour cet ordinateur"
+      },
+      {
+        "key": "D",
+        "text": "Seul cet ordinateur est déconnecté"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Dans un réseau en étoile, chaque ordinateur a son propre câble.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "SEIOT",
+    "question_type": "choice",
+    "topic": "objets connectés",
+    "criterion_key": "numerique",
+    "difficulty": 2,
+    "stem": "Lequel de ces objets est un objet connecté ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un crayon"
+      },
+      {
+        "key": "B",
+        "text": "Un livre en papier"
+      },
+      {
+        "key": "C",
+        "text": "Une montre qui envoie le rythme cardiaque au téléphone"
+      },
+      {
+        "key": "D",
+        "text": "Une chaise en bois"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Un objet connecté mesure ou agit, et échange des données.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "SEIOT",
+    "question_type": "choice",
+    "topic": "énergie",
+    "criterion_key": "numerique",
+    "difficulty": 2,
+    "stem": "Quel composant stocke l'énergie d'un appareil portable ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "L'écran"
+      },
+      {
+        "key": "B",
+        "text": "La batterie"
+      },
+      {
+        "key": "C",
+        "text": "L'antenne"
+      },
+      {
+        "key": "D",
+        "text": "Le haut-parleur"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "La batterie alimente les autres composants.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "SEIOT",
+    "question_type": "choice",
+    "topic": "mesures",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Un capteur envoie une mesure toutes les 10 minutes. Combien de mesures envoie-t-il en 24 heures ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "144"
+      },
+      {
+        "key": "B",
+        "text": "240"
+      },
+      {
+        "key": "C",
+        "text": "24"
+      },
+      {
+        "key": "D",
+        "text": "1 440"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "6 mesures par heure × 24 heures = 144.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "SEIOT",
+    "question_type": "choice",
+    "topic": "conditions",
+    "criterion_key": "numerique",
+    "difficulty": 3,
+    "stem": "Un système arrose si le sol est sec ET s'il ne pleut pas. Le sol est sec et il pleut. Que fait-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Il arrose normalement"
+      },
+      {
+        "key": "B",
+        "text": "Il arrose deux fois"
+      },
+      {
+        "key": "C",
+        "text": "Il arrose la moitié du jardin"
+      },
+      {
+        "key": "D",
+        "text": "Il n'arrose pas"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "La seconde condition est fausse, donc l'arrosage ne démarre pas.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "SEIOT",
+    "question_type": "choice",
+    "topic": "autonomie",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "Une batterie de 2 000 mAh alimente un objet qui consomme 50 mA. Quelle est son autonomie théorique ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "25 heures"
+      },
+      {
+        "key": "B",
+        "text": "100 heures"
+      },
+      {
+        "key": "C",
+        "text": "40 heures"
+      },
+      {
+        "key": "D",
+        "text": "400 heures"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "2 000 ÷ 50 = 40 heures.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "SEIOT",
+    "question_type": "choice",
+    "topic": "consommation",
+    "criterion_key": "numerique",
+    "difficulty": 4,
+    "stem": "Pourquoi un objet connecté se met-il en veille entre deux mesures ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Pour mesurer plus souvent"
+      },
+      {
+        "key": "B",
+        "text": "Pour économiser sa batterie"
+      },
+      {
+        "key": "C",
+        "text": "Pour agrandir sa mémoire"
+      },
+      {
+        "key": "D",
+        "text": "Pour augmenter son poids"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "En veille, il consomme très peu.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "GLID",
+    "question_type": "choice",
+    "topic": "architecture logicielle",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Dans une application en trois couches (présentation, métier, données), où place-t-on les règles de calcul d'un prix ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Dans la couche métier"
+      },
+      {
+        "key": "B",
+        "text": "Dans la couche présentation"
+      },
+      {
+        "key": "C",
+        "text": "Dans la feuille de style"
+      },
+      {
+        "key": "D",
+        "text": "Dans le nom de la base"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "La couche métier regroupe les règles, réutilisables par toutes les interfaces.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "GLID",
+    "question_type": "choice",
+    "topic": "informatique décisionnelle",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "À quoi sert un tableau de bord décisionnel ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "À écrire du code plus vite"
+      },
+      {
+        "key": "B",
+        "text": "À stocker des mots de passe"
+      },
+      {
+        "key": "C",
+        "text": "À remplacer le réseau"
+      },
+      {
+        "key": "D",
+        "text": "À suivre des indicateurs pour décider"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Il présente les indicateurs utiles aux décisions.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "GLID",
+    "question_type": "choice",
+    "topic": "entrepôt de données",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Dans un modèle en étoile, que contient la table de faits ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Seulement les noms des clients"
+      },
+      {
+        "key": "B",
+        "text": "Les mots de passe des utilisateurs"
+      },
+      {
+        "key": "C",
+        "text": "Les mesures à analyser et les clés des dimensions"
+      },
+      {
+        "key": "D",
+        "text": "Le code de l'application"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Les faits (ventes, montants) sont reliés aux dimensions (date, produit, client).",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "GLID",
+    "question_type": "choice",
+    "topic": "conception",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Un module change souvent. Comment éviter de modifier tous les modules qui l'utilisent ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Copier son code partout"
+      },
+      {
+        "key": "B",
+        "text": "Les faire dépendre d'une interface stable"
+      },
+      {
+        "key": "C",
+        "text": "Supprimer les tests"
+      },
+      {
+        "key": "D",
+        "text": "Utiliser des variables globales"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une interface stable cache les changements internes.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "GLID",
+    "question_type": "choice",
+    "topic": "normalisation",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "La table Ventes répète la ville du client à chaque vente. Quel est le principal risque ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Des villes contradictoires pour un même client"
+      },
+      {
+        "key": "B",
+        "text": "Des montants toujours négatifs"
+      },
+      {
+        "key": "C",
+        "text": "L'impossibilité d'ajouter une vente"
+      },
+      {
+        "key": "D",
+        "text": "La perte automatique des produits"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Si la ville n'est corrigée que sur une partie des lignes, les données se contredisent.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "GLID",
+    "question_type": "choice",
+    "topic": "indicateurs",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Le magasin A passe de 100 à 150 ventes, le magasin B de 1 000 à 1 100. De combien environ augmente le total ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "30 %"
+      },
+      {
+        "key": "B",
+        "text": "60 %"
+      },
+      {
+        "key": "C",
+        "text": "10 %"
+      },
+      {
+        "key": "D",
+        "text": "13,6 %"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Le total passe de 1 100 à 1 250 : 150 ÷ 1 100 ≈ 13,6 %. On ne fait pas la moyenne des pourcentages.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "ARSI",
+    "question_type": "choice",
+    "topic": "services réseau",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Quel service traduit un nom de domaine en adresse IP ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "DHCP"
+      },
+      {
+        "key": "B",
+        "text": "FTP"
+      },
+      {
+        "key": "C",
+        "text": "DNS"
+      },
+      {
+        "key": "D",
+        "text": "SMTP"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Le DNS fait correspondre les noms et les adresses.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "ARSI",
+    "question_type": "choice",
+    "topic": "équipements",
+    "criterion_key": "ingenierie",
+    "difficulty": 3,
+    "stem": "Quel équipement relie des réseaux différents et choisit le chemin des paquets ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un écran"
+      },
+      {
+        "key": "B",
+        "text": "Un routeur"
+      },
+      {
+        "key": "C",
+        "text": "Un onduleur"
+      },
+      {
+        "key": "D",
+        "text": "Un clavier"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Le routeur achemine les paquets entre les réseaux.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "ARSI",
+    "question_type": "choice",
+    "topic": "adressage",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Dans un réseau IPv4 en /24, combien d'adresses peut-on donner aux machines ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "254"
+      },
+      {
+        "key": "B",
+        "text": "256"
+      },
+      {
+        "key": "C",
+        "text": "24"
+      },
+      {
+        "key": "D",
+        "text": "128"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "2⁸ = 256 adresses, moins celle du réseau et celle de diffusion.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "ARSI",
+    "question_type": "choice",
+    "topic": "droits",
+    "criterion_key": "ingenierie",
+    "difficulty": 4,
+    "stem": "Que demande le principe du moindre privilège ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Donner tous les droits à tous"
+      },
+      {
+        "key": "B",
+        "text": "Supprimer tous les comptes"
+      },
+      {
+        "key": "C",
+        "text": "Partager un compte administrateur"
+      },
+      {
+        "key": "D",
+        "text": "Donner seulement les droits nécessaires"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Des droits limités réduisent les dégâts en cas d'erreur ou d'attaque.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "ARSI",
+    "question_type": "choice",
+    "topic": "disponibilité",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Un serveur doit être disponible 99 % du temps. Combien de temps peut-il être arrêté au maximum sur 30 jours ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1 heure"
+      },
+      {
+        "key": "B",
+        "text": "30 minutes"
+      },
+      {
+        "key": "C",
+        "text": "7,2 heures"
+      },
+      {
+        "key": "D",
+        "text": "24 heures"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "30 jours = 720 heures ; 1 % de 720 = 7,2 heures.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "ING-INFO",
+    "speciality_code": "ARSI",
+    "question_type": "choice",
+    "topic": "redondance",
+    "criterion_key": "ingenierie",
+    "difficulty": 5,
+    "stem": "Deux serveurs indépendants sont disponibles chacun 90 % du temps. Le service marche si au moins un des deux marche. Quelle est sa disponibilité ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "81 %"
+      },
+      {
+        "key": "B",
+        "text": "99 %"
+      },
+      {
+        "key": "C",
+        "text": "90 %"
+      },
+      {
+        "key": "D",
+        "text": "95 %"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Les deux sont arrêtés ensemble 0,1 × 0,1 = 1 % du temps.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "COMPTA",
+    "question_type": "choice",
+    "topic": "patrimoine",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "Une entreprise possède 5 000 DT et doit 2 000 DT. Que lui reste-t-il après avoir payé ses dettes ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "3 000 DT"
+      },
+      {
+        "key": "B",
+        "text": "7 000 DT"
+      },
+      {
+        "key": "C",
+        "text": "2 500 DT"
+      },
+      {
+        "key": "D",
+        "text": "2 000 DT"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "5 000 − 2 000 = 3 000 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "COMPTA",
+    "question_type": "choice",
+    "topic": "documents",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "Quel document demande le paiement d'une vente ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le CV"
+      },
+      {
+        "key": "B",
+        "text": "Le passeport"
+      },
+      {
+        "key": "C",
+        "text": "Le contrat de travail"
+      },
+      {
+        "key": "D",
+        "text": "La facture"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "La facture indique ce qui est vendu et le montant à payer.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "COMPTA",
+    "question_type": "choice",
+    "topic": "taxes",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Un produit coûte 100 DT hors taxe. On suppose une TVA de 19 %. Quel est le prix toutes taxes comprises ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "81 DT"
+      },
+      {
+        "key": "B",
+        "text": "190 DT"
+      },
+      {
+        "key": "C",
+        "text": "119 DT"
+      },
+      {
+        "key": "D",
+        "text": "100,19 DT"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "100 + 19 % de 100 = 119 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "COMPTA",
+    "question_type": "choice",
+    "topic": "bilan",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Dans un bilan : actif = dettes + capitaux propres. L'actif est de 80 000 DT et les dettes de 30 000 DT. Que valent les capitaux propres ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "110 000 DT"
+      },
+      {
+        "key": "B",
+        "text": "50 000 DT"
+      },
+      {
+        "key": "C",
+        "text": "30 000 DT"
+      },
+      {
+        "key": "D",
+        "text": "80 000 DT"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "80 000 − 30 000 = 50 000 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "COMPTA",
+    "question_type": "choice",
+    "topic": "amortissement",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Une machine coûte 12 000 DT et perd la même valeur chaque année pendant 5 ans, jusqu'à zéro. Que vaut-elle après 2 ans ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "7 200 DT"
+      },
+      {
+        "key": "B",
+        "text": "9 600 DT"
+      },
+      {
+        "key": "C",
+        "text": "4 800 DT"
+      },
+      {
+        "key": "D",
+        "text": "2 400 DT"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Elle perd 2 400 DT par an : 12 000 − 4 800 = 7 200 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "COMPTA",
+    "question_type": "choice",
+    "topic": "caisse",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Une caisse contient 200 DT. On encaisse 650 DT, on rembourse 40 DT à un client, puis on dépose 500 DT à la banque. Combien reste-t-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "390 DT"
+      },
+      {
+        "key": "B",
+        "text": "350 DT"
+      },
+      {
+        "key": "C",
+        "text": "810 DT"
+      },
+      {
+        "key": "D",
+        "text": "310 DT"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "200 + 650 − 40 − 500 = 310 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "FINANCE",
+    "question_type": "choice",
+    "topic": "intérêts",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "On place 1 000 DT à 5 % par an. Combien d'intérêts gagne-t-on en un an ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 DT"
+      },
+      {
+        "key": "B",
+        "text": "500 DT"
+      },
+      {
+        "key": "C",
+        "text": "50 DT"
+      },
+      {
+        "key": "D",
+        "text": "1 050 DT"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "5 % de 1 000 = 50 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "FINANCE",
+    "question_type": "choice",
+    "topic": "vocabulaire",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "Que veut dire « emprunter de l'argent » ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Recevoir un cadeau"
+      },
+      {
+        "key": "B",
+        "text": "Recevoir une somme qu'il faudra rembourser"
+      },
+      {
+        "key": "C",
+        "text": "Vendre un produit"
+      },
+      {
+        "key": "D",
+        "text": "Payer un impôt"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Un emprunt se rembourse, en général avec des intérêts.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "FINANCE",
+    "question_type": "choice",
+    "topic": "intérêts composés",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "On place 1 000 DT à 10 % par an et on laisse les intérêts sur le compte. Combien a-t-on après 2 ans ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1 210 DT"
+      },
+      {
+        "key": "B",
+        "text": "1 200 DT"
+      },
+      {
+        "key": "C",
+        "text": "1 100 DT"
+      },
+      {
+        "key": "D",
+        "text": "1 020 DT"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "1 000 → 1 100 → 1 210 : la deuxième année, les intérêts rapportent aussi.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "FINANCE",
+    "question_type": "choice",
+    "topic": "risque",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Pourquoi répartir son épargne entre plusieurs placements ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Pour être sûr de gagner"
+      },
+      {
+        "key": "B",
+        "text": "Pour ne plus payer d'impôts"
+      },
+      {
+        "key": "C",
+        "text": "Pour supprimer toute variation"
+      },
+      {
+        "key": "D",
+        "text": "Pour réduire le risque de tout perdre"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Si un placement baisse, les autres peuvent compenser.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "FINANCE",
+    "question_type": "choice",
+    "topic": "remboursement",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Un projet coûte 1 000 DT et rapporte 400 DT à la fin de chaque année. À la fin de quelle année est-il remboursé ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La deuxième"
+      },
+      {
+        "key": "B",
+        "text": "La quatrième"
+      },
+      {
+        "key": "C",
+        "text": "La troisième"
+      },
+      {
+        "key": "D",
+        "text": "La première"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "800 DT après 2 ans, 1 200 DT après 3 ans.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "FINANCE",
+    "question_type": "choice",
+    "topic": "inflation",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "En un an, les prix augmentent de 6 % et un placement rapporte 4 %. Que devient le pouvoir d'achat de la somme placée ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Il augmente"
+      },
+      {
+        "key": "B",
+        "text": "Il baisse"
+      },
+      {
+        "key": "C",
+        "text": "Il ne change pas"
+      },
+      {
+        "key": "D",
+        "text": "Il double"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Les prix montent plus vite que la somme placée.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MARKETING",
+    "question_type": "choice",
+    "topic": "cible",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "À qui s'adresse surtout une publicité pour des cartables scolaires ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Aux élèves et à leurs parents"
+      },
+      {
+        "key": "B",
+        "text": "Aux retraités"
+      },
+      {
+        "key": "C",
+        "text": "Aux pilotes d'avion"
+      },
+      {
+        "key": "D",
+        "text": "Aux touristes"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Les élèves utilisent le produit et les parents l'achètent.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MARKETING",
+    "question_type": "choice",
+    "topic": "marque",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "À quoi sert un logo ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "À calculer le prix"
+      },
+      {
+        "key": "B",
+        "text": "À livrer le produit"
+      },
+      {
+        "key": "C",
+        "text": "À payer les salariés"
+      },
+      {
+        "key": "D",
+        "text": "À reconnaître la marque"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Le logo est le signe visuel de la marque.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MARKETING",
+    "question_type": "choice",
+    "topic": "étude de marché",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "On interroge 200 personnes et 50 connaissent une marque. Quel pourcentage la connaît ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "50 %"
+      },
+      {
+        "key": "B",
+        "text": "40 %"
+      },
+      {
+        "key": "C",
+        "text": "25 %"
+      },
+      {
+        "key": "D",
+        "text": "20 %"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "50 ÷ 200 = 25 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MARKETING",
+    "question_type": "choice",
+    "topic": "sondage",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Quelle question de sondage est la plus neutre ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Ce produit est excellent, n'est-ce pas ?"
+      },
+      {
+        "key": "B",
+        "text": "Comment évaluez-vous ce produit ?"
+      },
+      {
+        "key": "C",
+        "text": "Pourquoi adorez-vous ce produit ?"
+      },
+      {
+        "key": "D",
+        "text": "Êtes-vous d'accord que c'est le meilleur ?"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Les autres questions suggèrent la réponse.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MARKETING",
+    "question_type": "choice",
+    "topic": "prix",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Un produit à 10 DT se vend à 100 exemplaires. Après une baisse de prix de 20 %, il s'en vend 150. Que devient le chiffre d'affaires ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Il passe de 1 000 à 1 200 DT"
+      },
+      {
+        "key": "B",
+        "text": "Il passe de 1 000 à 1 500 DT"
+      },
+      {
+        "key": "C",
+        "text": "Il passe de 1 000 à 800 DT"
+      },
+      {
+        "key": "D",
+        "text": "Il ne change pas"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "8 DT × 150 = 1 200 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MARKETING",
+    "question_type": "choice",
+    "topic": "cohérence de l'offre",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Un café veut attirer les étudiants. Quel choix est le plus cohérent ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Prix très élevés et entrée sur invitation"
+      },
+      {
+        "key": "B",
+        "text": "Ouverture uniquement de 5 h à 6 h"
+      },
+      {
+        "key": "C",
+        "text": "Publicité seulement dans une revue médicale"
+      },
+      {
+        "key": "D",
+        "text": "Prix accessibles, Wi-Fi et emplacement près d'une université"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Le prix, le lieu et les services correspondent à la cible.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MANAGEMENT",
+    "question_type": "choice",
+    "topic": "répartition",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "Quatre personnes se partagent 12 tâches de façon égale. Combien chacune en fait-elle ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "4"
+      },
+      {
+        "key": "B",
+        "text": "8"
+      },
+      {
+        "key": "C",
+        "text": "3"
+      },
+      {
+        "key": "D",
+        "text": "16"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "12 ÷ 4 = 3.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MANAGEMENT",
+    "question_type": "choice",
+    "topic": "rôle",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "Quel est le rôle principal d'un responsable d'équipe ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Tout faire seul"
+      },
+      {
+        "key": "B",
+        "text": "Organiser le travail et aider l'équipe à réussir"
+      },
+      {
+        "key": "C",
+        "text": "Surveiller la météo"
+      },
+      {
+        "key": "D",
+        "text": "Choisir les vacances des clients"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Il fixe les priorités, répartit le travail et soutient l'équipe.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MANAGEMENT",
+    "question_type": "choice",
+    "topic": "objectifs",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Quel objectif est le plus précis ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Réduire les retards de 20 % avant juin"
+      },
+      {
+        "key": "B",
+        "text": "Faire mieux"
+      },
+      {
+        "key": "C",
+        "text": "Travailler davantage"
+      },
+      {
+        "key": "D",
+        "text": "Être les meilleurs un jour"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Il indique quoi, combien et pour quand.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MANAGEMENT",
+    "question_type": "choice",
+    "topic": "conflit",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Deux collègues sont en désaccord sur un projet. Que faire en premier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Donner raison au plus ancien"
+      },
+      {
+        "key": "B",
+        "text": "Arrêter le projet"
+      },
+      {
+        "key": "C",
+        "text": "Ignorer le problème"
+      },
+      {
+        "key": "D",
+        "text": "Écouter le point de vue de chacun"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Il faut comprendre le désaccord avant de chercher une solution.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MANAGEMENT",
+    "question_type": "choice",
+    "topic": "priorités",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Quelle tâche faut-il traiter en premier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le rangement des archives"
+      },
+      {
+        "key": "B",
+        "text": "Le choix de la décoration"
+      },
+      {
+        "key": "C",
+        "text": "Une panne qui empêche tous les clients de payer"
+      },
+      {
+        "key": "D",
+        "text": "La préparation d'une fête dans trois mois"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Elle est à la fois urgente et importante.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "MANAGEMENT",
+    "question_type": "choice",
+    "topic": "planification",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Trois employés font un travail en 8 jours. Au même rythme, combien de jours faut-il à 4 employés ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "7"
+      },
+      {
+        "key": "B",
+        "text": "6"
+      },
+      {
+        "key": "C",
+        "text": "4"
+      },
+      {
+        "key": "D",
+        "text": "10"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "3 × 8 = 24 journées de travail ; 24 ÷ 4 = 6 jours.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "GRH",
+    "question_type": "choice",
+    "topic": "recrutement",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "Quel document présente le parcours d'un candidat à un emploi ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le CV"
+      },
+      {
+        "key": "B",
+        "text": "La facture"
+      },
+      {
+        "key": "C",
+        "text": "Le bon de livraison"
+      },
+      {
+        "key": "D",
+        "text": "Le ticket de caisse"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Le CV résume les études, les expériences et les compétences.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "GRH",
+    "question_type": "choice",
+    "topic": "entretien",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "À quoi sert un entretien d'embauche ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "À vendre un produit"
+      },
+      {
+        "key": "B",
+        "text": "À payer les impôts"
+      },
+      {
+        "key": "C",
+        "text": "À réparer un ordinateur"
+      },
+      {
+        "key": "D",
+        "text": "À vérifier si le candidat et le poste se correspondent"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "L'employeur et le candidat échangent avant de décider.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "GRH",
+    "question_type": "choice",
+    "topic": "équité",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Quel critère de recrutement est juste ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le quartier où habite le candidat"
+      },
+      {
+        "key": "B",
+        "text": "Le lien de parenté avec le directeur"
+      },
+      {
+        "key": "C",
+        "text": "Les compétences utiles au poste"
+      },
+      {
+        "key": "D",
+        "text": "La couleur de ses vêtements"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Un critère juste est lié au travail à faire.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "GRH",
+    "question_type": "choice",
+    "topic": "indicateurs",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Une entreprise de 50 salariés en voit partir 5 dans l'année. Quel pourcentage cela représente-t-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 %"
+      },
+      {
+        "key": "B",
+        "text": "10 %"
+      },
+      {
+        "key": "C",
+        "text": "50 %"
+      },
+      {
+        "key": "D",
+        "text": "45 %"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "5 ÷ 50 = 10 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "GRH",
+    "question_type": "choice",
+    "topic": "salaires",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Un salaire de 1 200 DT augmente de 10 %, puis de 5 %. Quel est le nouveau salaire ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1 386 DT"
+      },
+      {
+        "key": "B",
+        "text": "1 380 DT"
+      },
+      {
+        "key": "C",
+        "text": "1 320 DT"
+      },
+      {
+        "key": "D",
+        "text": "1 215 DT"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "1 200 × 1,10 = 1 320, puis 1 320 × 1,05 = 1 386 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-GESTION",
+    "speciality_code": "GRH",
+    "question_type": "choice",
+    "topic": "formation",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Comment vérifier au mieux qu'une formation a été efficace ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Compter les chaises de la salle"
+      },
+      {
+        "key": "B",
+        "text": "Regarder seulement son prix"
+      },
+      {
+        "key": "C",
+        "text": "Demander la durée de la pause"
+      },
+      {
+        "key": "D",
+        "text": "Comparer le travail avant et après"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "On mesure l'effet de la formation sur le travail réel.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-LBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "profit",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "A shop buys a bag for 40 DT and sells it for 60 DT. What is the profit per bag?",
+    "options": [
+      {
+        "key": "A",
+        "text": "100 DT"
+      },
+      {
+        "key": "B",
+        "text": "40 DT"
+      },
+      {
+        "key": "C",
+        "text": "20 DT"
+      },
+      {
+        "key": "D",
+        "text": "60 DT"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "60 − 40 = 20 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-LBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "vocabulary",
+    "criterion_key": "gestion",
+    "difficulty": 2,
+    "stem": "What is a customer?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A person who owns the factory"
+      },
+      {
+        "key": "B",
+        "text": "A person who buys a product or service"
+      },
+      {
+        "key": "C",
+        "text": "A machine that makes products"
+      },
+      {
+        "key": "D",
+        "text": "A tax paid every year"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "« Customer » veut dire client.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-LBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "profit",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "A company sells 200 units at 15 DT each. Its total costs are 2,200 DT. What is its profit?",
+    "options": [
+      {
+        "key": "A",
+        "text": "800 DT"
+      },
+      {
+        "key": "B",
+        "text": "3,000 DT"
+      },
+      {
+        "key": "C",
+        "text": "5,200 DT"
+      },
+      {
+        "key": "D",
+        "text": "1,200 DT"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "200 × 15 = 3 000 DT ; 3 000 − 2 200 = 800 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-LBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "business English",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Which sentence is correct at the end of a business email?",
+    "options": [
+      {
+        "key": "A",
+        "text": "I look forward to hear from you."
+      },
+      {
+        "key": "B",
+        "text": "I am look forward hearing you."
+      },
+      {
+        "key": "C",
+        "text": "I looking forward to hear you."
+      },
+      {
+        "key": "D",
+        "text": "I look forward to hearing from you."
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "« look forward to » est suivi d'un verbe en -ing.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-LBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "break-even",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Fixed costs are 600 DT. Each sale brings in 12 DT after its own cost is paid. How many sales are needed to break even?",
+    "options": [
+      {
+        "key": "A",
+        "text": "12"
+      },
+      {
+        "key": "B",
+        "text": "72"
+      },
+      {
+        "key": "C",
+        "text": "50"
+      },
+      {
+        "key": "D",
+        "text": "600"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "600 ÷ 12 = 50 ventes.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-LBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "percentages",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Sales fall by 20%, then rise by 20%. Compared with the start, sales are:",
+    "options": [
+      {
+        "key": "A",
+        "text": "The same"
+      },
+      {
+        "key": "B",
+        "text": "4% lower"
+      },
+      {
+        "key": "C",
+        "text": "4% higher"
+      },
+      {
+        "key": "D",
+        "text": "40% lower"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "100 → 80 → 96.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "outils",
+    "criterion_key": "donnees",
+    "difficulty": 2,
+    "stem": "Quel outil présente et calcule des chiffres en lignes et en colonnes ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un tableur"
+      },
+      {
+        "key": "B",
+        "text": "Un lecteur de musique"
+      },
+      {
+        "key": "C",
+        "text": "Un appareil photo"
+      },
+      {
+        "key": "D",
+        "text": "Un antivirus"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Le tableur organise les données en cellules.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "totaux",
+    "criterion_key": "donnees",
+    "difficulty": 2,
+    "stem": "Ventes : lundi 20, mardi 35, mercredi 15. Quel est le total ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "55"
+      },
+      {
+        "key": "B",
+        "text": "60"
+      },
+      {
+        "key": "C",
+        "text": "75"
+      },
+      {
+        "key": "D",
+        "text": "70"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "20 + 35 + 15 = 70.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "graphiques",
+    "criterion_key": "donnees",
+    "difficulty": 3,
+    "stem": "Quel graphique compare le mieux les ventes de cinq magasins ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Une photo des magasins"
+      },
+      {
+        "key": "B",
+        "text": "Un plan de la ville"
+      },
+      {
+        "key": "C",
+        "text": "Un graphique en barres"
+      },
+      {
+        "key": "D",
+        "text": "Un texte sans chiffres"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "La hauteur des barres permet de comparer d'un coup d'œil.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "qualité des données",
+    "criterion_key": "donnees",
+    "difficulty": 3,
+    "stem": "Dans un fichier, le même client est enregistré deux fois. Quel est le problème ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le fichier devient secret"
+      },
+      {
+        "key": "B",
+        "text": "Le nombre de clients est faussé"
+      },
+      {
+        "key": "C",
+        "text": "Les prix doublent"
+      },
+      {
+        "key": "D",
+        "text": "Le client disparaît"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Les doublons font compter la même personne deux fois.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "pourcentages",
+    "criterion_key": "donnees",
+    "difficulty": 4,
+    "stem": "Un magasin a 1 000 clients. 40 % achètent en ligne, dont la moitié sur téléphone. Combien achètent en ligne sur téléphone ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "200"
+      },
+      {
+        "key": "B",
+        "text": "400"
+      },
+      {
+        "key": "C",
+        "text": "500"
+      },
+      {
+        "key": "D",
+        "text": "900"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "40 % de 1 000 = 400, et la moitié de 400 = 200.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BI",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "interprétation",
+    "criterion_key": "donnees",
+    "difficulty": 4,
+    "stem": "Les ventes augmentent après une publicité, mais c'est aussi la période des fêtes. Que peut-on conclure ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La publicité explique toute la hausse"
+      },
+      {
+        "key": "B",
+        "text": "La publicité est inutile"
+      },
+      {
+        "key": "C",
+        "text": "Les fêtes font baisser les ventes"
+      },
+      {
+        "key": "D",
+        "text": "On ne sait pas si la hausse vient de la publicité"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Deux causes sont possibles ; il faut comparer avec d'autres périodes.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BECO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "inflation",
+    "criterion_key": "economie",
+    "difficulty": 2,
+    "stem": "Quand les prix augmentent en général dans un pays, de quoi parle-t-on ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "D'exportation"
+      },
+      {
+        "key": "B",
+        "text": "De chômage"
+      },
+      {
+        "key": "C",
+        "text": "D'inflation"
+      },
+      {
+        "key": "D",
+        "text": "D'épargne"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "L'inflation est la hausse générale des prix.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BECO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "offre et demande",
+    "criterion_key": "economie",
+    "difficulty": 3,
+    "stem": "La sécheresse réduit la récolte d'olives et la demande reste la même. Que fait en général le prix de l'huile d'olive ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Il baisse"
+      },
+      {
+        "key": "B",
+        "text": "Il augmente"
+      },
+      {
+        "key": "C",
+        "text": "Il devient nul"
+      },
+      {
+        "key": "D",
+        "text": "Il ne peut pas changer"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "L'offre baisse alors que la demande reste stable.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BECO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "croissance",
+    "criterion_key": "economie",
+    "difficulty": 4,
+    "stem": "La production d'un pays passe de 200 à 210 milliards. Quel est son taux de croissance ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 %"
+      },
+      {
+        "key": "B",
+        "text": "10 %"
+      },
+      {
+        "key": "C",
+        "text": "2,1 %"
+      },
+      {
+        "key": "D",
+        "text": "4,8 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "10 ÷ 200 = 5 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DPRIVE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "acteurs de la justice",
+    "criterion_key": "droit",
+    "difficulty": 2,
+    "stem": "Qui rend la décision dans un procès ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "L'avocat"
+      },
+      {
+        "key": "B",
+        "text": "Le témoin"
+      },
+      {
+        "key": "C",
+        "text": "Le journaliste"
+      },
+      {
+        "key": "D",
+        "text": "Le juge"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "L'avocat défend, le témoin raconte, le juge décide.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DPRIVE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "métiers du droit",
+    "criterion_key": "droit",
+    "difficulty": 2,
+    "stem": "Que fait principalement un avocat ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Il vote les lois"
+      },
+      {
+        "key": "B",
+        "text": "Il dirige la police"
+      },
+      {
+        "key": "C",
+        "text": "Il conseille et défend ses clients"
+      },
+      {
+        "key": "D",
+        "text": "Il juge ses propres clients"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "L'avocat représente les intérêts de son client.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DPRIVE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "application d'une règle",
+    "criterion_key": "droit",
+    "difficulty": 3,
+    "stem": "Règle : « Le vendeur rembourse si le produit est défectueux. » Le produit fonctionne, mais le client a changé d'avis. Que dit cette règle ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Elle oblige le vendeur à rembourser"
+      },
+      {
+        "key": "B",
+        "text": "Elle n'oblige pas le vendeur à rembourser"
+      },
+      {
+        "key": "C",
+        "text": "Elle interdit la vente"
+      },
+      {
+        "key": "D",
+        "text": "Elle punit le client"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "La condition, un produit défectueux, n'est pas remplie.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DPRIVE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "preuve",
+    "criterion_key": "droit",
+    "difficulty": 3,
+    "stem": "Pour montrer qu'un prêt d'argent a eu lieu, quelle preuve est la plus solide ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Un écrit signé par les deux personnes"
+      },
+      {
+        "key": "B",
+        "text": "Une rumeur"
+      },
+      {
+        "key": "C",
+        "text": "Le souvenir d'un voisin absent"
+      },
+      {
+        "key": "D",
+        "text": "Une promesse jamais écrite"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "L'écrit signé montre l'accord des deux personnes.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DPRIVE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "analyse d'une règle",
+    "criterion_key": "droit",
+    "difficulty": 4,
+    "stem": "Règle : « Celui qui cause un dommage par sa faute doit le réparer. » Quel élément cette règle ne demande-t-elle PAS ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Une faute"
+      },
+      {
+        "key": "B",
+        "text": "Un dommage"
+      },
+      {
+        "key": "C",
+        "text": "Un lien entre la faute et le dommage"
+      },
+      {
+        "key": "D",
+        "text": "Que la personne soit riche"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "La règle parle de faute, de dommage et de cause, jamais de richesse.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DPRIVE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "délais",
+    "criterion_key": "droit",
+    "difficulty": 4,
+    "stem": "Règle : « Le locataire peut partir 3 mois après avoir prévenu. » Il prévient le 1er mars. Quand peut-il partir au plus tôt ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le 1er mai"
+      },
+      {
+        "key": "B",
+        "text": "Le 3 mars"
+      },
+      {
+        "key": "C",
+        "text": "Le 1er juin"
+      },
+      {
+        "key": "D",
+        "text": "Le 1er juillet"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Mars, avril et mai font trois mois.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "contrat",
+    "criterion_key": "droit",
+    "difficulty": 2,
+    "stem": "Qu'est-ce qu'un contrat ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Une publicité"
+      },
+      {
+        "key": "B",
+        "text": "Un accord qui crée des obligations"
+      },
+      {
+        "key": "C",
+        "text": "Un reçu de banque"
+      },
+      {
+        "key": "D",
+        "text": "Une loi votée"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Chaque partie s'engage à faire ou à donner quelque chose.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "marque",
+    "criterion_key": "droit",
+    "difficulty": 2,
+    "stem": "Que protège une marque déposée ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le nom ou le logo d'un produit"
+      },
+      {
+        "key": "B",
+        "text": "La santé du vendeur"
+      },
+      {
+        "key": "C",
+        "text": "Le salaire des employés"
+      },
+      {
+        "key": "D",
+        "text": "Le loyer du magasin"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Elle évite qu'un concurrent utilise le même signe.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "sociétés",
+    "criterion_key": "droit",
+    "difficulty": 3,
+    "stem": "Deux associés partagent les bénéfices selon leurs parts : 60 % et 40 %. Le bénéfice est de 10 000 DT. Combien reçoit celui qui a 40 % ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "6 000 DT"
+      },
+      {
+        "key": "B",
+        "text": "5 000 DT"
+      },
+      {
+        "key": "C",
+        "text": "400 DT"
+      },
+      {
+        "key": "D",
+        "text": "4 000 DT"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "40 % de 10 000 = 4 000 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "pénalités",
+    "criterion_key": "droit",
+    "difficulty": 3,
+    "stem": "Un contrat prévoit une livraison le 10 et une pénalité de 50 DT par jour de retard. La livraison arrive le 14. Quelle est la pénalité ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "250 DT"
+      },
+      {
+        "key": "B",
+        "text": "50 DT"
+      },
+      {
+        "key": "C",
+        "text": "200 DT"
+      },
+      {
+        "key": "D",
+        "text": "700 DT"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "4 jours de retard × 50 DT = 200 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "responsabilité",
+    "criterion_key": "droit",
+    "difficulty": 4,
+    "stem": "Règle : « Un associé ne peut pas perdre plus que son apport. » Il a apporté 5 000 DT et la société doit 30 000 DT. Combien peut-il perdre au maximum ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "30 000 DT"
+      },
+      {
+        "key": "B",
+        "text": "5 000 DT"
+      },
+      {
+        "key": "C",
+        "text": "25 000 DT"
+      },
+      {
+        "key": "D",
+        "text": "35 000 DT"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Sa perte est limitée à son apport.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "modification d'un contrat",
+    "criterion_key": "droit",
+    "difficulty": 4,
+    "stem": "Un contrat prévoit un paiement à 30 jours. Plus tard, les deux parties signent une modification : 60 jours. Quel délai s'applique aux nouvelles factures ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "60 jours"
+      },
+      {
+        "key": "B",
+        "text": "30 jours"
+      },
+      {
+        "key": "C",
+        "text": "90 jours"
+      },
+      {
+        "key": "D",
+        "text": "45 jours"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "La modification signée par les deux parties remplace l'ancien délai.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "personne morale",
+    "criterion_key": "droit",
+    "difficulty": 3,
+    "stem": "Qu'est-ce qui distingue une société dotée de la personnalité morale de ses associés ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Elle ne peut pas signer de contrat"
+      },
+      {
+        "key": "B",
+        "text": "Elle n'a jamais de dettes"
+      },
+      {
+        "key": "C",
+        "text": "Elle change de nom à chaque vente"
+      },
+      {
+        "key": "D",
+        "text": "Elle a son propre patrimoine"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "La société est un sujet de droit distinct de ses associés.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "clauses",
+    "criterion_key": "droit",
+    "difficulty": 3,
+    "stem": "Quel est le but d'une clause de confidentialité ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Fixer le prix de vente"
+      },
+      {
+        "key": "B",
+        "text": "Choisir le lieu de livraison"
+      },
+      {
+        "key": "C",
+        "text": "Empêcher la divulgation d'informations"
+      },
+      {
+        "key": "D",
+        "text": "Augmenter le capital"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Elle protège les informations échangées entre les parties.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "conflit de normes",
+    "criterion_key": "droit",
+    "difficulty": 4,
+    "stem": "Une loi générale et une loi spéciale de même rang traitent la même situation. Laquelle applique-t-on en principe ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La loi générale"
+      },
+      {
+        "key": "B",
+        "text": "La loi spéciale"
+      },
+      {
+        "key": "C",
+        "text": "Aucune des deux"
+      },
+      {
+        "key": "D",
+        "text": "Celle que préfère le client"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Principe classique : la règle spéciale déroge à la règle générale.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "exécution du contrat",
+    "criterion_key": "droit",
+    "difficulty": 4,
+    "stem": "Un événement extérieur, imprévisible et irrésistible empêche d'exécuter un contrat. De quelle notion s'agit-il ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La force majeure"
+      },
+      {
+        "key": "B",
+        "text": "Le dol"
+      },
+      {
+        "key": "C",
+        "text": "La caution"
+      },
+      {
+        "key": "D",
+        "text": "La cession"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Ces trois caractères définissent classiquement la force majeure.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "pénalités",
+    "criterion_key": "droit",
+    "difficulty": 5,
+    "stem": "Un contrat de 100 000 DT prévoit une pénalité de 1 % par semaine commencée, plafonnée à 5 %. Le retard est de 40 jours. Quelle est la pénalité ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "6 000 DT"
+      },
+      {
+        "key": "B",
+        "text": "40 000 DT"
+      },
+      {
+        "key": "C",
+        "text": "5 700 DT"
+      },
+      {
+        "key": "D",
+        "text": "5 000 DT"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "40 jours = 6 semaines commencées, soit 6 %, ramenés au plafond de 5 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-DAFF",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "cession de créance",
+    "criterion_key": "droit",
+    "difficulty": 5,
+    "stem": "A cède valablement à B la somme que C lui doit, et C en est informé. À qui C doit-il payer ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "À A"
+      },
+      {
+        "key": "B",
+        "text": "À A et à B, deux fois"
+      },
+      {
+        "key": "C",
+        "text": "À B"
+      },
+      {
+        "key": "D",
+        "text": "À personne"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "B est devenu le créancier à la place de A.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "stratégie",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Laquelle de ces décisions est stratégique ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Commander du papier"
+      },
+      {
+        "key": "B",
+        "text": "Entrer sur un nouveau marché en trois ans"
+      },
+      {
+        "key": "C",
+        "text": "Modifier le planning de demain"
+      },
+      {
+        "key": "D",
+        "text": "Réparer une imprimante"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Elle engage l'entreprise à long terme.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "rentabilité",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Le chiffre d'affaires est de 500 000 DT et le total des charges de 425 000 DT. Quel est le taux de marge nette ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "15 %"
+      },
+      {
+        "key": "B",
+        "text": "85 %"
+      },
+      {
+        "key": "C",
+        "text": "75 %"
+      },
+      {
+        "key": "D",
+        "text": "17,6 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "75 000 ÷ 500 000 = 15 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "seuil de rentabilité",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Les coûts fixes sont de 90 000 DT. Le prix est de 50 DT et le coût variable de 20 DT par unité. Combien d'unités faut-il vendre pour ne rien perdre ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1 800"
+      },
+      {
+        "key": "B",
+        "text": "4 500"
+      },
+      {
+        "key": "C",
+        "text": "1 286"
+      },
+      {
+        "key": "D",
+        "text": "3 000"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "90 000 ÷ (50 − 20) = 3 000 unités.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "conduite du changement",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Une nouvelle organisation rencontre de la résistance. Que faire en premier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Imposer sans explication"
+      },
+      {
+        "key": "B",
+        "text": "Licencier les opposants"
+      },
+      {
+        "key": "C",
+        "text": "Expliquer les raisons et associer les équipes"
+      },
+      {
+        "key": "D",
+        "text": "Renoncer à tout changement"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Comprendre et participer réduit la résistance.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "décision sous risque",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "Un projet a 60 % de chances de rapporter 100 000 DT et 40 % de chances d'en perdre 50 000. Quel est son gain moyen attendu ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "50 000 DT"
+      },
+      {
+        "key": "B",
+        "text": "40 000 DT"
+      },
+      {
+        "key": "C",
+        "text": "60 000 DT"
+      },
+      {
+        "key": "D",
+        "text": "80 000 DT"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "0,6 × 100 000 − 0,4 × 50 000 = 40 000 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MBA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "IA et décision",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "Un outil d'IA conseille de refuser certains clients, mais il a appris sur des données biaisées. Quelle décision est la plus responsable ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Vérifier les données et garder un contrôle humain"
+      },
+      {
+        "key": "B",
+        "text": "Suivre l'outil sans discuter"
+      },
+      {
+        "key": "C",
+        "text": "Cacher le problème"
+      },
+      {
+        "key": "D",
+        "text": "Refuser tous les clients"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Un modèle reproduit les biais de ses données ; la décision reste humaine.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG-EN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "metrics",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "An ad is shown 10,000 times and gets 200 clicks. What is the click-through rate?",
+    "options": [
+      {
+        "key": "A",
+        "text": "20%"
+      },
+      {
+        "key": "B",
+        "text": "0.2%"
+      },
+      {
+        "key": "C",
+        "text": "5%"
+      },
+      {
+        "key": "D",
+        "text": "2%"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "200 ÷ 10 000 = 2 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG-EN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "SEO",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "What does SEO aim to improve?",
+    "options": [
+      {
+        "key": "A",
+        "text": "The speed of delivery trucks"
+      },
+      {
+        "key": "B",
+        "text": "The price of raw materials"
+      },
+      {
+        "key": "C",
+        "text": "A website's visibility in search results"
+      },
+      {
+        "key": "D",
+        "text": "The size of the office"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Le SEO est le référencement naturel dans les moteurs de recherche.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG-EN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "acquisition cost",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "A campaign costs 600 DT and brings in 30 new customers. What is the cost per new customer?",
+    "options": [
+      {
+        "key": "A",
+        "text": "30 DT"
+      },
+      {
+        "key": "B",
+        "text": "20 DT"
+      },
+      {
+        "key": "C",
+        "text": "180 DT"
+      },
+      {
+        "key": "D",
+        "text": "5 DT"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "600 ÷ 30 = 20 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG-EN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "email marketing",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "An email is sent to 1,000 people, 250 open it and 25 of them click. What share of the openers clicked?",
+    "options": [
+      {
+        "key": "A",
+        "text": "10%"
+      },
+      {
+        "key": "B",
+        "text": "2.5%"
+      },
+      {
+        "key": "C",
+        "text": "25%"
+      },
+      {
+        "key": "D",
+        "text": "40%"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "25 ÷ 250 = 10 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG-EN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "profitability",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "Which comparison best shows whether acquiring customers is profitable over time?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Number of likes versus number of posts"
+      },
+      {
+        "key": "B",
+        "text": "Logo size versus page length"
+      },
+      {
+        "key": "C",
+        "text": "Followers versus number of employees"
+      },
+      {
+        "key": "D",
+        "text": "Customer lifetime value versus acquisition cost"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "On compare ce qu'un client rapporte sur la durée à ce qu'il a coûté.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG-EN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "A/B testing",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "After 20 visitors, page B has one more sale than page A. What should you do?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Choose page B for ever"
+      },
+      {
+        "key": "B",
+        "text": "Delete page A at once"
+      },
+      {
+        "key": "C",
+        "text": "Collect more data before deciding"
+      },
+      {
+        "key": "D",
+        "text": "Double the price"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "L'écart est trop petit pour exclure le hasard.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-COMPTA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "rattachement",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Une dépense d'électricité concerne décembre, mais elle est payée en janvier. L'exercice suit l'année civile. À quel exercice la rattache-t-on ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "À celui de janvier"
+      },
+      {
+        "key": "B",
+        "text": "À celui de décembre"
+      },
+      {
+        "key": "C",
+        "text": "Aux deux en entier"
+      },
+      {
+        "key": "D",
+        "text": "À aucun"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une charge est rattachée à la période qu'elle concerne, pas à la date du paiement.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-COMPTA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "stocks",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Stock initial : 10 000 DT. Achats : 40 000 DT. Stock final : 15 000 DT. Quel est le coût des marchandises vendues ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "35 000 DT"
+      },
+      {
+        "key": "B",
+        "text": "45 000 DT"
+      },
+      {
+        "key": "C",
+        "text": "65 000 DT"
+      },
+      {
+        "key": "D",
+        "text": "25 000 DT"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "10 000 + 40 000 − 15 000 = 35 000 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-COMPTA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "amortissement",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Une machine coûte 50 000 DT et vaudra 5 000 DT après 9 ans. Quel est l'amortissement annuel linéaire ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "5 556 DT"
+      },
+      {
+        "key": "B",
+        "text": "4 500 DT"
+      },
+      {
+        "key": "C",
+        "text": "6 111 DT"
+      },
+      {
+        "key": "D",
+        "text": "5 000 DT"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "(50 000 − 5 000) ÷ 9 = 5 000 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-COMPTA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "audit",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Quel est le rôle principal d'un auditeur externe ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Tenir la caisse tous les jours"
+      },
+      {
+        "key": "B",
+        "text": "Vendre les produits"
+      },
+      {
+        "key": "C",
+        "text": "Donner un avis indépendant sur les comptes"
+      },
+      {
+        "key": "D",
+        "text": "Choisir les salariés"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Son indépendance donne confiance dans les comptes.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-COMPTA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "contrôle de gestion",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "Budget : 1 000 unités à 8 DT. Réel : 1 100 unités à 9 DT. Quel est le dépassement total ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1 000 DT"
+      },
+      {
+        "key": "B",
+        "text": "1 900 DT"
+      },
+      {
+        "key": "C",
+        "text": "1 100 DT"
+      },
+      {
+        "key": "D",
+        "text": "800 DT"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "9 900 − 8 000 = 1 900 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-COMPTA",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "trésorerie",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "Une entreprise fait un bénéfice, mais sa trésorerie baisse. Quelle explication est possible ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Ses clients n'ont pas encore payé"
+      },
+      {
+        "key": "B",
+        "text": "Ses clients ont payé d'avance"
+      },
+      {
+        "key": "C",
+        "text": "Elle n'a aucune vente"
+      },
+      {
+        "key": "D",
+        "text": "Elle a reçu un nouvel emprunt"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "La vente compte dans le résultat avant que l'argent soit encaissé.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-FINANCE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "liquidité",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Que mesure la liquidité d'une entreprise ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le nombre de ses salariés"
+      },
+      {
+        "key": "B",
+        "text": "La qualité de ses produits"
+      },
+      {
+        "key": "C",
+        "text": "L'âge de ses machines"
+      },
+      {
+        "key": "D",
+        "text": "Sa capacité à payer ses dettes à court terme"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Une entreprise liquide peut payer ce qu'elle doit bientôt.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-FINANCE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "structure financière",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Une entreprise est financée par 600 000 DT de dettes et 400 000 DT de capitaux propres. Quelle est la part des dettes ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "40 %"
+      },
+      {
+        "key": "B",
+        "text": "150 %"
+      },
+      {
+        "key": "C",
+        "text": "60 %"
+      },
+      {
+        "key": "D",
+        "text": "67 %"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "600 000 ÷ 1 000 000 = 60 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-FINANCE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "actualisation",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Au taux de 10 %, combien valent aujourd'hui 1 100 DT reçus dans un an ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "990 DT"
+      },
+      {
+        "key": "B",
+        "text": "1 000 DT"
+      },
+      {
+        "key": "C",
+        "text": "1 210 DT"
+      },
+      {
+        "key": "D",
+        "text": "1 100 DT"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "1 100 ÷ 1,10 = 1 000 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-FINANCE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "ratios",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "L'actif circulant est de 150 000 DT et les dettes à court terme de 100 000 DT. Quel est le ratio de liquidité générale ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "1,5"
+      },
+      {
+        "key": "B",
+        "text": "0,67"
+      },
+      {
+        "key": "C",
+        "text": "50 000"
+      },
+      {
+        "key": "D",
+        "text": "2,5"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "150 000 ÷ 100 000 = 1,5.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-FINANCE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "valeur actuelle nette",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "Un projet coûte 1 000 DT et rapporte 605 DT à la fin de chacune des 2 années. Au taux de 10 %, quelle est sa valeur actuelle nette ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "210 DT"
+      },
+      {
+        "key": "B",
+        "text": "−50 DT"
+      },
+      {
+        "key": "C",
+        "text": "100 DT"
+      },
+      {
+        "key": "D",
+        "text": "50 DT"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "605 ÷ 1,10 = 550 et 605 ÷ 1,21 = 500 ; 550 + 500 − 1 000 = 50 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-FINANCE",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "finance digitale",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "Un système signale les paiements suspects. On le règle pour qu'il alerte plus facilement. Quel est l'effet attendu ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Moins de fraudes et aucune erreur"
+      },
+      {
+        "key": "B",
+        "text": "Aucun changement"
+      },
+      {
+        "key": "C",
+        "text": "Plus de fraudes repérées, mais plus de fausses alertes"
+      },
+      {
+        "key": "D",
+        "text": "Moins d'alertes"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Un réglage plus sensible repère davantage, mais se trompe plus souvent sur les paiements normaux.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MSCFIN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "bonds",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "What does a bond represent?",
+    "options": [
+      {
+        "key": "A",
+        "text": "A share of ownership"
+      },
+      {
+        "key": "B",
+        "text": "A loan made to a company or a government"
+      },
+      {
+        "key": "C",
+        "text": "An insurance contract"
+      },
+      {
+        "key": "D",
+        "text": "A tax refund"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Une obligation (bond) est un prêt ; une action est une part de propriété.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MSCFIN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "compound interest",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "You invest 2,000 DT at 5% per year, compounded yearly. How much do you have after 2 years?",
+    "options": [
+      {
+        "key": "A",
+        "text": "2,205 DT"
+      },
+      {
+        "key": "B",
+        "text": "2,200 DT"
+      },
+      {
+        "key": "C",
+        "text": "2,100 DT"
+      },
+      {
+        "key": "D",
+        "text": "2,010 DT"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "2 000 × 1,05 × 1,05 = 2 205 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MSCFIN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "returns",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "You buy a share for 40 DT, receive a 2 DT dividend and sell it for 46 DT. What is your total return?",
+    "options": [
+      {
+        "key": "A",
+        "text": "15%"
+      },
+      {
+        "key": "B",
+        "text": "5%"
+      },
+      {
+        "key": "C",
+        "text": "8%"
+      },
+      {
+        "key": "D",
+        "text": "20%"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "(6 + 2) ÷ 40 = 20 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MSCFIN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "diversification",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "What is the main benefit of diversification?",
+    "options": [
+      {
+        "key": "A",
+        "text": "It guarantees a profit"
+      },
+      {
+        "key": "B",
+        "text": "It removes all market risk"
+      },
+      {
+        "key": "C",
+        "text": "It lowers the risk linked to a single asset"
+      },
+      {
+        "key": "D",
+        "text": "It cancels all fees"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "Le risque propre à un actif diminue, mais le risque de marché demeure.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MSCFIN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "portfolio",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "A portfolio holds 60% in asset A, which returns 10%, and 40% in asset B, which returns 5%. What is the portfolio return?",
+    "options": [
+      {
+        "key": "A",
+        "text": "7.5%"
+      },
+      {
+        "key": "B",
+        "text": "8%"
+      },
+      {
+        "key": "C",
+        "text": "15%"
+      },
+      {
+        "key": "D",
+        "text": "6%"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "0,6 × 10 % + 0,4 × 5 % = 8 %.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MSCFIN",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "interest rates",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "Market interest rates rise. What generally happens to the price of an existing fixed-rate bond?",
+    "options": [
+      {
+        "key": "A",
+        "text": "It falls"
+      },
+      {
+        "key": "B",
+        "text": "It rises"
+      },
+      {
+        "key": "C",
+        "text": "It stays exactly the same"
+      },
+      {
+        "key": "D",
+        "text": "It becomes zero"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Les nouvelles obligations rapportent plus, donc l'ancienne vaut moins.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-MECATRO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "mécanismes",
+    "criterion_key": "sciences",
+    "difficulty": 2,
+    "stem": "Sur un vélo classique, quelle pièce transmet le mouvement du pédalier à la roue arrière ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le guidon"
+      },
+      {
+        "key": "B",
+        "text": "La chaîne"
+      },
+      {
+        "key": "C",
+        "text": "La selle"
+      },
+      {
+        "key": "D",
+        "text": "Le frein"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "La chaîne relie le plateau au pignon arrière.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-MECATRO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "moment d'une force",
+    "criterion_key": "sciences",
+    "difficulty": 3,
+    "stem": "Moment = force × distance. On applique 100 N, perpendiculairement, à 0,3 m de l'axe. Que vaut le moment ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "3 N·m"
+      },
+      {
+        "key": "B",
+        "text": "30 N·m"
+      },
+      {
+        "key": "C",
+        "text": "300 N·m"
+      },
+      {
+        "key": "D",
+        "text": "333 N·m"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "100 × 0,3 = 30.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-MECATRO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "engrenages",
+    "criterion_key": "sciences",
+    "difficulty": 4,
+    "stem": "Une roue de 20 dents tourne à 300 tours/min et entraîne une roue de 60 dents. À quelle vitesse tourne la grande roue ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "300 tours/min"
+      },
+      {
+        "key": "B",
+        "text": "360 tours/min"
+      },
+      {
+        "key": "C",
+        "text": "900 tours/min"
+      },
+      {
+        "key": "D",
+        "text": "100 tours/min"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Elle a 3 fois plus de dents, donc elle tourne 3 fois moins vite.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BECO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "vocabulaire",
+    "criterion_key": "economie",
+    "difficulty": 2,
+    "stem": "Une entreprise tunisienne vend ses produits à un client en France. Pour elle, c'est :",
+    "options": [
+      {
+        "key": "A",
+        "text": "une exportation"
+      },
+      {
+        "key": "B",
+        "text": "une importation"
+      },
+      {
+        "key": "C",
+        "text": "une remise"
+      },
+      {
+        "key": "D",
+        "text": "un emprunt"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Exporter, c'est vendre à l'étranger.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BECO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "devises",
+    "criterion_key": "economie",
+    "difficulty": 3,
+    "stem": "On suppose que 1 euro vaut 3,40 DT. Combien coûtent en dinars 50 euros d'achats ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "14,70 DT"
+      },
+      {
+        "key": "B",
+        "text": "53,40 DT"
+      },
+      {
+        "key": "C",
+        "text": "170 DT"
+      },
+      {
+        "key": "D",
+        "text": "340 DT"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "50 × 3,40 = 170.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-BECO",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "choix d'un fournisseur",
+    "criterion_key": "economie",
+    "difficulty": 4,
+    "stem": "Le fournisseur A vend 10 DT la pièce, plus 100 DT de livraison. Le fournisseur B vend 12 DT la pièce, livraison gratuite. Quand A devient-il le moins cher ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Au-delà de 10 pièces"
+      },
+      {
+        "key": "B",
+        "text": "Au-delà de 50 pièces"
+      },
+      {
+        "key": "C",
+        "text": "Au-delà de 100 pièces"
+      },
+      {
+        "key": "D",
+        "text": "Jamais"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "L'écart est de 2 DT par pièce : 100 ÷ 2 = 50.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "BDAD",
+    "question_type": "choice",
+    "topic": "moyenne",
+    "criterion_key": "donnees",
+    "difficulty": 2,
+    "stem": "Quelle est la moyenne de 10, 12 et 14 ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "11"
+      },
+      {
+        "key": "B",
+        "text": "13"
+      },
+      {
+        "key": "C",
+        "text": "36"
+      },
+      {
+        "key": "D",
+        "text": "12"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "36 ÷ 3 = 12.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "BDAD",
+    "question_type": "choice",
+    "topic": "graphiques",
+    "criterion_key": "donnees",
+    "difficulty": 2,
+    "stem": "Quel graphique montre le mieux l'évolution de la température pendant un mois ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Une photo"
+      },
+      {
+        "key": "B",
+        "text": "Un logo"
+      },
+      {
+        "key": "C",
+        "text": "Une courbe"
+      },
+      {
+        "key": "D",
+        "text": "Une liste de villes"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "La courbe montre comment une valeur change dans le temps.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "BDAD",
+    "question_type": "choice",
+    "topic": "apprentissage",
+    "criterion_key": "donnees",
+    "difficulty": 3,
+    "stem": "Un programme reconnaît des chats après avoir analysé des milliers de photos étiquetées. Comment a-t-il fait ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Il a deviné au hasard"
+      },
+      {
+        "key": "B",
+        "text": "Il a copié une seule photo"
+      },
+      {
+        "key": "C",
+        "text": "Il a appris à partir d'exemples"
+      },
+      {
+        "key": "D",
+        "text": "Il demande à une personne à chaque fois"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "C'est le principe de l'apprentissage automatique.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "BDAD",
+    "question_type": "choice",
+    "topic": "médiane",
+    "criterion_key": "donnees",
+    "difficulty": 3,
+    "stem": "Cinq notes : 8, 9, 10, 11, 20. Quelle est la médiane, c'est-à-dire la note du milieu ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "9"
+      },
+      {
+        "key": "B",
+        "text": "10"
+      },
+      {
+        "key": "C",
+        "text": "11,6"
+      },
+      {
+        "key": "D",
+        "text": "20"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Les notes sont déjà rangées ; la troisième sur cinq est 10.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "BDAD",
+    "question_type": "choice",
+    "topic": "cause ou coïncidence",
+    "criterion_key": "donnees",
+    "difficulty": 4,
+    "stem": "En été, les ventes de glaces et le nombre de noyades augmentent ensemble. Quelle est l'explication la plus probable ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "La chaleur fait augmenter les deux"
+      },
+      {
+        "key": "B",
+        "text": "Les glaces causent les noyades"
+      },
+      {
+        "key": "C",
+        "text": "Les noyades font vendre des glaces"
+      },
+      {
+        "key": "D",
+        "text": "Les chiffres sont forcément faux"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "Deux choses peuvent varier ensemble sans que l'une cause l'autre.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "LIC-INFO",
+    "speciality_code": "BDAD",
+    "question_type": "choice",
+    "topic": "évaluation",
+    "criterion_key": "donnees",
+    "difficulty": 4,
+    "stem": "Un filtre classe 20 messages comme indésirables. En réalité, 18 le sont vraiment. Quelle part de ces messages est bien classée ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "18 %"
+      },
+      {
+        "key": "B",
+        "text": "80 %"
+      },
+      {
+        "key": "C",
+        "text": "98 %"
+      },
+      {
+        "key": "D",
+        "text": "90 %"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "18 ÷ 20 = 0,90.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "indicateurs",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Un site reçoit 2 000 visiteurs et 50 achètent. Quel est le taux de conversion ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "0,25 %"
+      },
+      {
+        "key": "B",
+        "text": "25 %"
+      },
+      {
+        "key": "C",
+        "text": "2,5 %"
+      },
+      {
+        "key": "D",
+        "text": "40 %"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "50 ÷ 2 000 = 0,025.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "fidélisation",
+    "criterion_key": "gestion",
+    "difficulty": 3,
+    "stem": "Une entreprise veut garder ses clients actuels. Quel indicateur suivre en premier ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Le nombre de nouveaux visiteurs"
+      },
+      {
+        "key": "B",
+        "text": "La part des clients qui achètent à nouveau"
+      },
+      {
+        "key": "C",
+        "text": "Le nombre de publications"
+      },
+      {
+        "key": "D",
+        "text": "Le nombre d'abonnés"
+      }
+    ],
+    "correct_keys": [
+      "B"
+    ],
+    "expected_points": [],
+    "explanation": "Cet indicateur mesure directement la fidélité.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "rentabilité",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Une campagne coûte 500 DT et rapporte 800 DT de marge, avant de déduire son coût. Quel est son retour sur investissement (gain net ÷ coût) ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "60 %"
+      },
+      {
+        "key": "B",
+        "text": "37,5 %"
+      },
+      {
+        "key": "C",
+        "text": "160 %"
+      },
+      {
+        "key": "D",
+        "text": "300 %"
+      }
+    ],
+    "correct_keys": [
+      "A"
+    ],
+    "expected_points": [],
+    "explanation": "(800 − 500) ÷ 500 = 0,6.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "analyse stratégique",
+    "criterion_key": "gestion",
+    "difficulty": 4,
+    "stem": "Dans une analyse SWOT, où classe-t-on « un nouveau concurrent arrive sur le marché » ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "Forces"
+      },
+      {
+        "key": "B",
+        "text": "Faiblesses"
+      },
+      {
+        "key": "C",
+        "text": "Opportunités"
+      },
+      {
+        "key": "D",
+        "text": "Menaces"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "C'est un élément extérieur et défavorable.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "interprétation",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "La page A donne 10 achats pour 100 visiteurs, la page B 12 achats pour 100. Quelle est la meilleure conclusion ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "B est meilleure, c'est certain"
+      },
+      {
+        "key": "B",
+        "text": "A est meilleure"
+      },
+      {
+        "key": "C",
+        "text": "Les deux pages ont forcément le même effet"
+      },
+      {
+        "key": "D",
+        "text": "L'écart est trop petit pour conclure"
+      }
+    ],
+    "correct_keys": [
+      "D"
+    ],
+    "expected_points": [],
+    "explanation": "Avec 100 visiteurs, un écart de 2 achats peut venir du hasard : il faut plus de visiteurs.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
+  },
+  {
+    "programme_code": "MAS-MKDIG",
+    "speciality_code": null,
+    "question_type": "choice",
+    "topic": "coût d'acquisition",
+    "criterion_key": "gestion",
+    "difficulty": 5,
+    "stem": "Gagner un client coûte 40 DT. Il rapporte ensuite 15 DT de marge à la fin de chaque mois. Après combien de mois ce coût est-il remboursé ?",
+    "options": [
+      {
+        "key": "A",
+        "text": "2 mois"
+      },
+      {
+        "key": "B",
+        "text": "4 mois"
+      },
+      {
+        "key": "C",
+        "text": "3 mois"
+      },
+      {
+        "key": "D",
+        "text": "15 mois"
+      }
+    ],
+    "correct_keys": [
+      "C"
+    ],
+    "expected_points": [],
+    "explanation": "2 mois = 30 DT, 3 mois = 45 DT.",
+    "origin": "ai_generated",
+    "generator_model": "claude-opus-5-5"
   }
 ]

@@ -19,23 +19,6 @@ SPECIALITES = {(s["programme"], s["code"]) for s in CATALOGUE["specialities"]}
 BACHELIER = ((1, 2), (3,), (4,))
 APRES_LICENCE = ((3,), (4,), (5,))
 
-#: Formations officielles sans question propre : à compléter (retirer le code une fois fait).
-SANS_QUESTION = {
-    "LIC-MECATRO",
-    "LIC-LBA",
-    "LIC-BI",
-    "LIC-BECO",
-    "LIC-DPRIVE",
-    "LIC-DAFF",
-    "MAS-MBA",
-    "MAS-MKDIG",
-    "MAS-MKDIG-EN",
-    "MAS-COMPTA",
-    "MAS-FINANCE",
-    "MAS-MSCFIN",
-    "MAS-DAFF",
-}
-
 
 def test_questions_valides_et_toujours_a_relire() -> None:
     questions = load_questions()  # lève une erreur si un corrigé est incohérent
@@ -43,23 +26,37 @@ def test_questions_valides_et_toujours_a_relire() -> None:
     assert all(q.origin == "ai_generated" and q.generator_model for _, _, q in questions)
 
 
-def test_formations_du_catalogue_officiel() -> None:
-    """Aucun code inconnu, et la liste des formations sans question est exacte."""
+def _grille(formation: str) -> tuple[tuple[int, ...], ...]:
+    """Niveaux attendus : plus élevés après une licence ou un cycle préparatoire."""
+    return APRES_LICENCE if FORMATIONS[formation] in ("engineering", "master") else BACHELIER
+
+
+def test_toutes_les_formations_et_specialites_officielles_sont_couvertes() -> None:
     questions = load_questions()
-    assert {(code, spec) for code, spec, _ in questions if spec} <= SPECIALITES
-    couvertes = {code for code, _, _ in questions if code}
-    assert couvertes == set(FORMATIONS) - SANS_QUESTION
+    assert {code for code, _, _ in questions if code} == set(FORMATIONS)
+    assert {(code, spec) for code, spec, _ in questions if spec} == SPECIALITES
 
 
-def test_chaque_formation_couverte_peut_composer_un_test() -> None:
+def test_chaque_formation_peut_composer_un_test() -> None:
     """Par difficulté : 1 question d'aptitude et 2 de la formation, selon le parcours."""
     choix = [
         (p, q.difficulty)
         for p, spec, q in load_questions()
         if q.question_type == "choice" and spec is None
     ]
-    for formation in set(FORMATIONS) - SANS_QUESTION:
-        grille = APRES_LICENCE if FORMATIONS[formation] == "engineering" else BACHELIER
-        for niveaux in grille:
+    for formation in FORMATIONS:
+        for niveaux in _grille(formation):
             assert sum(p == formation and n in niveaux for p, n in choix) >= 2, formation
             assert sum(p is None and n in niveaux for p, n in choix) >= 1
+
+
+def test_chaque_specialite_a_deux_questions_par_niveau() -> None:
+    choix = [
+        ((p, spec), q.difficulty)
+        for p, spec, q in load_questions()
+        if q.question_type == "choice" and spec
+    ]
+    for formation, spec in SPECIALITES:
+        for niveaux in _grille(formation):
+            nombre = sum(s == (formation, spec) and n in niveaux for s, n in choix)
+            assert nombre >= 2, (formation, spec)

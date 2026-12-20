@@ -11,7 +11,7 @@
 | Orientation (SA-65 à 67) | outils, orientation, réglages admin, page Profil du candidat | effet de l'objectif |
 | Équivalence (SA-70 à 72) | dossier, calcul, rapport, décision | cursus officiels publiés, embeddings ; aucun résultat réel avant |
 | Pré-inscription et rendez-vous (SA-74 à 76) | pré-inscription et rendez-vous guidés dans le chat, API | page « Rendez-vous », e-mails |
-| Entretien (SA-78 à 80) | | tout |
+| Entretien (SA-78 à 80) | banque de questions (SA-78) : toutes les formations et spécialités officielles, en brouillon | relecture des questions par un responsable, passage du test, notation |
 
 ## À ne pas oublier
 - **Retirer le sélecteur de rôle** et les en-têtes `X-Dev-*` dès que la connexion couvre tous les rôles : voir `02-architecture.md`.

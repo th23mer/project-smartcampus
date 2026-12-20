@@ -15,6 +15,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import func, select, update
@@ -51,7 +52,7 @@ from app.rag.pipeline import (
     check_chunks,
     check_embeddings,
 )
-from app.rag.vector_store import VectorKind, VectorStore
+from app.rag.vector_store import VectorHit, VectorKind, VectorStore
 from tests.rag.conftest import World
 from tests.rag.doubles import ParagraphChunker, Utf8TextExtractor, WordHashEmbedder
 
@@ -398,6 +399,57 @@ async def test_recherche_uniquement_publie_et_autorise(corpus: Corpus) -> None:
     only_isb = await corpus.search(institution_id=corpus.world.isb)
     assert markers(only_isb) == {"TARIFISB"}
     assert await corpus.search(language="ar") == []
+
+
+@pytest.mark.db
+@pytest.mark.chroma
+async def test_brouillon_plus_proche_ecarte_et_publie_retourne(corpus: Corpus) -> None:
+    """Le brouillon le plus proche ne doit pas occuper l'unique place demandée."""
+    institution = corpus.world.isb
+    draft_file = "reglement_brouillon.md"
+    published_file = "guide_isb.md"
+    draft = await corpus.version(
+        await corpus.document("REGL", institution=institution), 1, draft_file, "draft"
+    )
+    published = await corpus.version(
+        await corpus.document("GUIDE", institution=institution), 1, published_file, "published"
+    )
+    (draft_id,) = (await corpus.index(draft, draft_file)).chunk_ids
+    (published_id,) = (await corpus.index(published, published_file)).chunk_ids
+
+    question = "Les frais d'inscription pourraient passer à 400 dinars. BROUILLONSECRET"
+    [vector] = embedder.embed([question], is_query=True)
+    hits = await corpus.store.query(VectorKind.CHUNK, model_ref(corpus.model), vector, n_results=2)
+    assert [hit.id for hit in hits] == [str(draft_id), str(published_id)]
+    assert hits[0].distance < hits[1].distance
+
+    [passage] = await search_text(
+        corpus.session, corpus.store, embedder, question, n_results=1, institution_id=institution
+    )
+    assert passage.chunk_id == published_id
+    assert passage.document_version_id == published.id
+
+
+@pytest.mark.db
+@pytest.mark.chroma
+async def test_dedoublonnage_par_chunk_id_garde_le_premier_hit(
+    corpus: Corpus, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    doc = await corpus.document("GUIDE-LIC")
+    version = await corpus.version(doc, 1, "guide_licence_v1.md", "published")
+    a, b = (await corpus.index(version, "guide_licence_v1.md")).chunk_ids
+    hits = [
+        VectorHit(str(a), 0.1, {}),
+        VectorHit(str(a), 0.2, {}),
+        VectorHit(str(b), 0.3, {}),
+    ]
+    monkeypatch.setattr(corpus.store, "query", AsyncMock(return_value=hits))
+
+    passages = await corpus.search(n=3)
+    assert [(p.chunk_id, p.distance) for p in passages] == [(a, 0.1), (b, 0.3)]
+    assert all(p.document_id == doc.id and p.document_version_id == version.id for p in passages)
+    assert passages[0].section_path.endswith(" > Frais")
+    assert passages[1].section_path.endswith(" > Calendrier")
 
 
 @pytest.mark.db

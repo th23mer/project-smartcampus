@@ -521,7 +521,8 @@ async def search_citable_passages(
     by_id = {row["chunk_id"]: row for row in rows}
     passages: list[CitablePassage] = []
     for chunk_id, hit in parsed:
-        row = by_id.get(chunk_id)
+        # Seule la première occurrence conserve le passage et sa distance.
+        row = by_id.pop(chunk_id, None)
         if row is None:
             continue
         passages.append(

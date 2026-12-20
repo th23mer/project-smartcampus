@@ -12,9 +12,11 @@ from app.models import DocumentChunk, EmbeddingModel
 from app.rag.bge_m3 import BgeM3Embedder
 from app.rag.components import build_components, indexing_wait_reason
 from app.rag.extraction import PDF
-from app.rag.indexing import check_embedder, model_ref, prepare_chunks
+from app.rag.indexing import check_embedder, model_ref, prepare_chunks, search_text
 from app.rag.vector_store import VectorKind, collection_name
 from app.services.documents import changes
+from app.services.documents.workflow import publish_version
+from tests.integration.test_document_sync_flows import lead
 from tests.jobs.helpers import WorkerEnv
 from tests.rag.test_extraction import _pdf
 
@@ -93,9 +95,8 @@ def test_real_pdf(components):
     assert len(vector) == 1024
 
 
-@pytest.mark.db
-@pytest.mark.chroma
-async def test_real_worker(worker_env: WorkerEnv, settings):
+@pytest.fixture
+async def bge_worker(worker_env: WorkerEnv, settings):
     if not os.getenv("BGE_M3_ONNX_DIR"):
         pytest.skip("Poids locaux BGE_M3_ONNX_DIR absents")
     env = worker_env
@@ -106,6 +107,13 @@ async def test_real_worker(worker_env: WorkerEnv, settings):
     env.session.add(env.model)
     await env.session.flush()
     assert await indexing_wait_reason(env.session, settings) is None
+    return env
+
+
+@pytest.mark.db
+@pytest.mark.chroma
+async def test_real_worker(bge_worker: WorkerEnv, settings):
+    env = bge_worker
     version, job = await env.version(await env.document(), _pdf(*PAGES))
     expected = BgeM3Embedder.chunker_version
     assert job.dedup_key.endswith(f":{env.model.id}:{expected}")
@@ -129,3 +137,52 @@ async def test_real_worker(worker_env: WorkerEnv, settings):
     result = await collection.get(ids=[str(row.id)], include=["embeddings"])
     assert result["ids"] == [str(row.id)]
     assert len(result["embeddings"][0]) == 1024
+
+
+@pytest.mark.db
+@pytest.mark.chroma
+async def test_recherche_admission_bge_m3(bge_worker: WorkerEnv, settings, components):
+    env = bge_worker
+    horaires = await env.document()
+    horaires.title_fr = "Horaires des cours"
+    admission = await env.document()
+    admission.title_fr = "Dossier d'admission"
+    texte = "Le dossier de candidature doit contenir une copie du bac et un passeport."
+    v_horaires, job_h = await env.version(
+        horaires, _pdf("Horaires des cours du soir : 18 h - 20 h.")
+    )
+    v_admission, job_a = await env.version(admission, _pdf(texte))
+    report = await env.run(components=components, settings=settings)
+    assert report.statuses() == {job_h.id: "succeeded", job_a.id: "succeeded"}
+    for version in (v_horaires, v_admission):
+        await env.session.refresh(version)
+        assert version.index_status == "indexed"
+        assert await env.chunk_count(version.id) == 1
+        await publish_version(env.session, lead(env), version.document_id, version.id)
+        await env.session.refresh(version)
+        assert version.publication_status == "published"
+
+    passages = await search_text(
+        env.session,
+        env.store,
+        components.embedder,
+        "Quels papiers dois-je fournir pour m'inscrire ?",
+        institution_id=env.world.iit,
+        n_results=2,
+    )
+    for rang, passage in enumerate(passages, 1):
+        print(
+            rang, passage.title_fr, passage.distance, passage.chunk_id, passage.document_version_id
+        )
+    premier, second = passages
+    assert premier.distance < second.distance
+    assert second.document_version_id == v_horaires.id
+    assert premier.document_id == admission.id
+    assert premier.document_version_id == v_admission.id
+    assert premier.chunk_id == await env.session.scalar(
+        select(DocumentChunk.id).where(DocumentChunk.document_version_id == v_admission.id)
+    )
+    assert premier.institution_id == env.world.iit
+    assert premier.title_fr == admission.title_fr
+    assert premier.content == texte
+    assert (premier.version_number, premier.page_start, premier.page_end) == (1, 1, 1)

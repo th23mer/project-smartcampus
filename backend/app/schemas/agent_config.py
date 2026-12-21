@@ -36,7 +36,10 @@ class AgentSourceOut(AgentConfigItem):
     """Famille de données lue par les outils."""
 
     is_available: bool = Field(
-        description="Vrai si au moins un outil du registre lit cette source aujourd'hui."
+        description=(
+            "Vrai si au moins un outil du registre lit cette source et est configuré sur ce "
+            "serveur."
+        )
     )
     tools: list[str]
 

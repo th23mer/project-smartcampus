@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents import tool_admin
+from app.core.config import Settings, get_settings
 from app.core.db import get_session
 from app.core.pagination import Page, PageParamsDep
 from app.core.security import CurrentUser, Role, require_roles
@@ -46,14 +47,17 @@ UPDATE_ERRORS: dict[int | str, dict] = {
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 AdminDep = Annotated[CurrentUser, Depends(require_roles(Role.PLATFORM_ADMIN))]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
 IfMatch = Annotated[
     str | None, Header(alias="If-Match", description="`etag` de l'élément, reçu à la lecture.")
 ]
 
 
 @router.get("/agent-tools", response_model=AgentConfigOut, summary="Outils et sources de l'agent")
-async def list_agent_tools(_user: AdminDep, session: SessionDep) -> AgentConfigOut:
-    return await tool_admin.overview(session)
+async def list_agent_tools(
+    _user: AdminDep, session: SessionDep, settings: SettingsDep
+) -> AgentConfigOut:
+    return await tool_admin.overview(session, settings)
 
 
 @router.get(
@@ -81,10 +85,11 @@ async def update_agent_tool(
     data: AgentConfigUpdate,
     user: AdminDep,
     session: SessionDep,
+    settings: SettingsDep,
     response: Response,
     if_match: IfMatch = None,
 ) -> AgentToolOut:
-    out = await tool_admin.update_tool(session, user, name, data, if_match)
+    out = await tool_admin.update_tool(session, user, name, data, if_match, settings)
     response.headers["ETag"] = out.etag
     return out
 
@@ -100,9 +105,10 @@ async def update_agent_source(
     data: AgentConfigUpdate,
     user: AdminDep,
     session: SessionDep,
+    settings: SettingsDep,
     response: Response,
     if_match: IfMatch = None,
 ) -> AgentSourceOut:
-    out = await tool_admin.update_source(session, user, name, data, if_match)
+    out = await tool_admin.update_source(session, user, name, data, if_match, settings)
     response.headers["ETag"] = out.etag
     return out

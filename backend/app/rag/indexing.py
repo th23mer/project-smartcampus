@@ -28,9 +28,11 @@ identifiants dans la vue (un vecteur périmé ne passe jamais).
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 import sqlalchemy as sa
@@ -79,6 +81,7 @@ v_searchable_chunk = sa.table(
     sa.column("section_path", sa.Text),
     sa.column("document_version_id", Uuid),
     sa.column("version_number", sa.Integer),
+    sa.column("valid_to", sa.Date),
     sa.column("language", sa.Text),
     sa.column("document_id", Uuid),
     sa.column("code", sa.Text),
@@ -138,6 +141,8 @@ class CitablePassage:
     section_path: str | None
     institution_id: uuid.UUID | None
     vector_metadata: dict[str, Any] = field(default_factory=dict)
+    #: Fin de validité de la version (exclue), None si ouverte.
+    valid_to: date | None = None
 
 
 # --- Modèle d'embedding -------------------------------------------------------------------------
@@ -440,7 +445,7 @@ def _view_filters(
     v = v_searchable_chunk.c
     filters: list[sa.ColumnElement[bool]] = []
     if institution_id is not None:
-        filters.append(v.institution_id == institution_id)
+        filters.append(sa.or_(v.institution_id == institution_id, v.institution_id.is_(None)))
     if language is not None:
         filters.append(v.language == language)
     if document_ids is not None:
@@ -521,7 +526,8 @@ async def search_citable_passages(
     by_id = {row["chunk_id"]: row for row in rows}
     passages: list[CitablePassage] = []
     for chunk_id, hit in parsed:
-        row = by_id.get(chunk_id)
+        # Seule la première occurrence conserve le passage et sa distance.
+        row = by_id.pop(chunk_id, None)
         if row is None:
             continue
         passages.append(
@@ -541,6 +547,7 @@ async def search_citable_passages(
                 section_path=row["section_path"],
                 institution_id=row["institution_id"],
                 vector_metadata=hit.metadata,
+                valid_to=row["valid_to"],
             )
         )
     return passages
@@ -556,7 +563,7 @@ async def search_text(
     **filters: Any,
 ) -> list[CitablePassage]:
     """Variante de `search_citable_passages` qui vectorise la question avec `embedder`."""
-    [vector] = embedder.embed([question], is_query=True)
+    [vector] = await asyncio.to_thread(embedder.embed, [question], is_query=True)
     ref = EmbeddingModelRef(
         name=embedder.model_name,
         revision=embedder.model_revision,

@@ -94,7 +94,11 @@ checkpointer Postgres (`thread_id` = conversation, tables de la migration `0008`
   **et** pour l'exécution (`TOOL_DISABLED`). Désactiver une source coupe tous ses outils.
 - `ToolDef.depends_on` : un outil est coupé avec ceux dont il réutilise les données
   (`recommend_orientation`). `get_fees` coupé : l'orientation reste, sans aucun tarif, et le dit.
-- `official_documents` est déclarée mais **indisponible** tant qu'aucun outil ne la lit (SA-53).
+- `official_documents` est lue par `search_documents` (SA-53), proposé au LLM **seulement** si
+  `RAG_COMPONENTS=bge-m3`, `BGE_M3_ONNX_DIR` et `RAG_READER_DATABASE_URL` sont définis
+  (`ToolDef.is_configured`) ; sinon la source est « pas disponible » et l'appel est refusé
+  (`TOOL_UNAVAILABLE`). Les passages qui énoncent un montant sont écartés en code : les frais
+  passent seulement par `get_fees` (décision du 15/12).
 
 ## Pour les propriétaires des scénarios (Yosr SA-75/76 et SA-78–80, Mariem SA-70–72)
 

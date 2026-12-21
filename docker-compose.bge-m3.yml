@@ -3,15 +3,19 @@ services:
   backend:
     environment:
       RAG_COMPONENTS: bge-m3
-  worker:
-    environment:
-      RAG_COMPONENTS: bge-m3
       BGE_M3_ONNX_DIR: /models/bge-m3
-    volumes:
+    # Même commande que l'image dev (groupe dev, rechargement), avec l'extra BGE-M3.
+    command: ["uv", "run", "--frozen", "--extra", "bge-m3", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "app", "--reload-dir", "config"]
+    volumes: &weights
       - type: bind
         source: ${BGE_M3_ONNX_DIR:?Dossier ONNX de BGE-M3 requis}
         target: /models/bge-m3
         read_only: true
         bind:
           create_host_path: false
+  worker:
+    environment:
+      RAG_COMPONENTS: bge-m3
+      BGE_M3_ONNX_DIR: /models/bge-m3
+    volumes: *weights
     command: ["uv", "run", "--frozen", "--extra", "bge-m3", "python", "-m", "app.jobs.worker"]

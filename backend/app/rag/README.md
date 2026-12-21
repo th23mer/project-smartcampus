@@ -21,6 +21,12 @@ de 8192 jetons, passages de 512 jetons au plus (jetons spéciaux compris).
 
 **Mémoire** : les poids seuls occupent 2,27 Go. Docker Desktop réglé à 2 Go ne suffit pas. Prévoir
 au moins 4 Go libres pour le worker, en plus des autres services (estimation, pas une mesure).
+L'API charge aussi BGE-M3 au premier appel de `search_documents`, une fois par processus.
+La surcharge Compose monte les mêmes poids en lecture seule dans les deux services.
+La recherche exige `RAG_READER_DATABASE_URL` avec le rôle `smartcampus_rag_reader`.
+Sans BGE-M3 ou sans ce lecteur, `search_documents` n'est pas proposé à l'agent (source
+« pas disponible » dans l'admin). Les frais restent réservés à `get_fees` : les passages qui
+énoncent un montant sont écartés en code avant d'être rendus au modèle.
 
 ### 1. Télécharger les quatre fichiers (2,28 Go)
 

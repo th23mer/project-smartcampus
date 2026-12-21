@@ -1,0 +1,103 @@
+"""SA-53 : les montants ne sortent jamais de la recherche documentaire (décision du 15/12).
+
+Règle déterministe, sans base ni modèle : les passages sont de vrais `CitablePassage`.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+
+import pytest
+
+from app.rag.indexing import CitablePassage
+from app.tools.search_documents import FEES_NOTICE, build_results, states_amount
+
+IIT = uuid.uuid4()
+
+
+def passage(content: str, section_path: str | None = None, **extra) -> CitablePassage:
+    return CitablePassage(
+        chunk_id=uuid.uuid4(),
+        content=content,
+        distance=0.1,
+        document_id=uuid.uuid4(),
+        document_code="GUIDE",
+        title_fr="Guide des admissions",
+        document_type="official_guide",
+        document_version_id=uuid.uuid4(),
+        version_number=2,
+        language="fr",
+        page_start=1,
+        page_end=1,
+        section_path=section_path,
+        institution_id=IIT,
+        **extra,
+    )
+
+
+@pytest.mark.parametrize(
+    ("content", "section"),
+    [
+        ("Les frais d'inscription s'élèvent à 450 DT par an.", None),
+        ("Montant : 6 800 dinars, payable en deux fois.", None),
+        ("Paiement de 1.200,500 TND avant le 15 septembre.", None),
+        ("Tarif : DT 350 pour les étudiants étrangers.", None),
+        ("Le stage à l'étranger coûte environ 1500 euros.", None),
+        ("Frais d'inscription : 450", None),
+        ("Droits d'inscription annuels 300 payables à la rentrée.", None),
+        ("Licence : 4200", "Guide > Frais de scolarité"),
+        ("Cycle ingénieur 7 500", "Tarifs 2026-2027"),
+        ("رسوم التسجيل 450 د.ت في السنة", None),
+        ("المبلغ 300 دينار", None),
+        ("Voir le barème", "Frais > 450 DT"),
+    ],
+)
+def test_passage_avec_montant_ecarte(content: str, section: str | None) -> None:
+    assert states_amount(content, section)
+
+
+@pytest.mark.parametrize(
+    ("content", "section"),
+    [
+        ("Le dossier de candidature contient une copie du bac et un passeport.", None),
+        ("La licence dure 3 ans ; le cycle ingénieur 5 ans.", "Formations > Durée"),
+        ("Inscriptions ouvertes pour l'année 2026-2027.", "Calendrier"),
+        ("La scolarité dure 3 ans.", "Organisation"),
+        ("Les frais sont publiés par l'établissement.", "Inscription"),
+        ("Le module compte 30 crédits ECTS.", "Programme > Semestre 2"),
+        ("L'étudiant doit s'adresser au service de scolarité.", "Contacts"),
+    ],
+)
+def test_passage_sans_montant_garde(content: str, section: str | None) -> None:
+    assert not states_amount(content, section)
+
+
+def test_passage_de_frais_jamais_rendu_et_note_ajoutee() -> None:
+    fee = passage("Les frais d'inscription s'élèvent à 450 DT.", "Guide > Frais")
+    normal = passage(
+        "Le dossier contient une copie du bac.", "Candidature > Dossier", valid_to=date(2027, 9, 1)
+    )
+    data = build_results([fee, normal], {IIT: "IIT"}, n_results=5)
+    assert [r["chunk_id"] for r in data["results"]] == [str(normal.chunk_id)]
+    assert data["total"] == 1
+    assert data["notice"] == FEES_NOTICE.format(count=1)
+    assert "get_fees" in data["notice"]
+    assert "450" not in str(data["results"])
+    [item] = data["results"]
+    assert item["institution"] == "IIT"
+    assert item["source"]["valid_to"] == "2027-09-01"
+    assert item["source"]["version"] == 2
+
+
+def test_sans_montant_aucune_note_et_limite_respectee() -> None:
+    passages = [passage(f"Pièce justificative numéro {i}.") for i in range(1, 4)]
+    data = build_results(passages, {IIT: "IIT"}, n_results=2)
+    assert [r["chunk_id"] for r in data["results"]] == [str(p.chunk_id) for p in passages[:2]]
+    assert "notice" not in data
+
+
+def test_tous_ecartes() -> None:
+    data = build_results([passage("Frais : 450 DT")], {}, n_results=1)
+    assert data["results"] == [] and data["total"] == 0
+    assert data["notice"] == FEES_NOTICE.format(count=1)

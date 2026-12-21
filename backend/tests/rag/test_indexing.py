@@ -15,6 +15,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from typing import Literal
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import func, select, update
@@ -33,6 +35,7 @@ from app.rag.indexing import (
     IndexingError,
     check_embedder,
     chunk_uuid,
+    citable_version_ids,
     index_document_version,
     model_ref,
     prepare_chunks,
@@ -51,7 +54,7 @@ from app.rag.pipeline import (
     check_chunks,
     check_embeddings,
 )
-from app.rag.vector_store import VectorKind, VectorStore
+from app.rag.vector_store import VectorHit, VectorKind, VectorStore
 from tests.rag.conftest import World
 from tests.rag.doubles import ParagraphChunker, Utf8TextExtractor, WordHashEmbedder
 
@@ -162,13 +165,17 @@ class Corpus:
     model: EmbeddingModel
 
     async def document(
-        self, code: str, *, institution: uuid.UUID | None = None, archived: bool = False
+        self,
+        code: str,
+        *,
+        institution: uuid.UUID | Literal["iit"] | None = "iit",
+        archived: bool = False,
     ) -> Document:
         doc = Document(
             code=f"{code}-{self.world.tag}",
             document_type="official_guide",
             title_fr=f"Document de test {code}",
-            institution_id=institution or self.world.iit,
+            institution_id=self.world.iit if institution == "iit" else institution,
             owner_user_id=self.world.lead_a,
             created_by=self.world.lead_a,
             archived_at=datetime(2026, 3, 1, tzinfo=UTC) if archived else None,
@@ -398,6 +405,99 @@ async def test_recherche_uniquement_publie_et_autorise(corpus: Corpus) -> None:
     only_isb = await corpus.search(institution_id=corpus.world.isb)
     assert markers(only_isb) == {"TARIFISB"}
     assert await corpus.search(language="ar") == []
+
+
+@pytest.mark.db
+@pytest.mark.chroma
+async def test_perimetres_institutionnels_et_documents_communs(
+    corpus: Corpus, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    iit, isb = corpus.world.iit, corpus.world.isb
+    versions = []
+    for code, institution, filename, status in [
+        ("IIT", iit, "guide_licence_v1.md", "published"),
+        ("ISB", isb, "guide_isb.md", "published"),
+        ("COMMUN", None, "faq_document_retire.md", "published"),
+        ("BROUILLON", None, "reglement_brouillon.md", "draft"),
+    ]:
+        doc = await corpus.document(code, institution=institution)
+        await corpus.session.refresh(doc)
+        assert doc.institution_id == institution
+        version = await corpus.version(doc, 1, filename, status)
+        indexed = await corpus.index(version, filename)
+        versions.append((version, indexed.chunk_ids[0]))
+
+    (a, _), (b, foreign_chunk), (common, common_chunk), (draft, _) = versions
+    for scope, expected in [
+        (iit, {a.id, common.id}),
+        (isb, {b.id, common.id}),
+        (None, {a.id, b.id, common.id}),
+    ]:
+        allowed = await citable_version_ids(corpus.session, institution_id=scope)
+        assert set(allowed) == expected
+        found = await corpus.search(institution_id=scope)
+        assert {p.document_version_id for p in found} == expected
+        assert all(p.document_version_id != draft.id for p in found)
+
+    assert await corpus.search(institution_id=iit, document_ids=[b.document_id]) == []
+
+    # Même si Chroma renvoie un passage ISB en tête, PostgreSQL doit l'écarter.
+    hits = [VectorHit(str(foreign_chunk), 0.1, {}), VectorHit(str(common_chunk), 0.2, {})]
+    monkeypatch.setattr(corpus.store, "query", AsyncMock(return_value=hits))
+    [passage] = await corpus.search(institution_id=iit)
+    assert passage.chunk_id == common_chunk
+    assert passage.institution_id is None
+
+
+@pytest.mark.db
+@pytest.mark.chroma
+async def test_brouillon_plus_proche_ecarte_et_publie_retourne(corpus: Corpus) -> None:
+    """Le brouillon le plus proche ne doit pas occuper l'unique place demandée."""
+    institution = corpus.world.isb
+    draft_file = "reglement_brouillon.md"
+    published_file = "guide_isb.md"
+    draft = await corpus.version(
+        await corpus.document("REGL", institution=institution), 1, draft_file, "draft"
+    )
+    published = await corpus.version(
+        await corpus.document("GUIDE", institution=institution), 1, published_file, "published"
+    )
+    (draft_id,) = (await corpus.index(draft, draft_file)).chunk_ids
+    (published_id,) = (await corpus.index(published, published_file)).chunk_ids
+
+    question = "Les frais d'inscription pourraient passer à 400 dinars. BROUILLONSECRET"
+    [vector] = embedder.embed([question], is_query=True)
+    hits = await corpus.store.query(VectorKind.CHUNK, model_ref(corpus.model), vector, n_results=2)
+    assert [hit.id for hit in hits] == [str(draft_id), str(published_id)]
+    assert hits[0].distance < hits[1].distance
+
+    [passage] = await search_text(
+        corpus.session, corpus.store, embedder, question, n_results=1, institution_id=institution
+    )
+    assert passage.chunk_id == published_id
+    assert passage.document_version_id == published.id
+
+
+@pytest.mark.db
+@pytest.mark.chroma
+async def test_dedoublonnage_par_chunk_id_garde_le_premier_hit(
+    corpus: Corpus, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    doc = await corpus.document("GUIDE-LIC")
+    version = await corpus.version(doc, 1, "guide_licence_v1.md", "published")
+    a, b = (await corpus.index(version, "guide_licence_v1.md")).chunk_ids
+    hits = [
+        VectorHit(str(a), 0.1, {}),
+        VectorHit(str(a), 0.2, {}),
+        VectorHit(str(b), 0.3, {}),
+    ]
+    monkeypatch.setattr(corpus.store, "query", AsyncMock(return_value=hits))
+
+    passages = await corpus.search(n=3)
+    assert [(p.chunk_id, p.distance) for p in passages] == [(a, 0.1), (b, 0.3)]
+    assert all(p.document_id == doc.id and p.document_version_id == version.id for p in passages)
+    assert passages[0].section_path.endswith(" > Frais")
+    assert passages[1].section_path.endswith(" > Calendrier")
 
 
 @pytest.mark.db

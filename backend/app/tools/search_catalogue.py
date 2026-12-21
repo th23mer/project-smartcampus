@@ -95,6 +95,10 @@ class SearchCatalogueOutput(BaseModel):
     total: int = Field(description="Nombre total de formations correspondantes.")
     results: list[CatalogueHit]
     truncated: bool = Field(description="Vrai si `total` dépasse `limit`.")
+    notice: str | None = Field(
+        default=None,
+        description="Filtre élargi par l'outil, ou conseil quand rien ne correspond.",
+    )
 
 
 async def _matched_specialities(
@@ -129,11 +133,39 @@ async def _matched_specialities(
     return out
 
 
+#: Un petit modèle met souvent un domaine (« informatique ») dans `speciality`, filtre exact sur
+#: les spécialités officielles : sans résultat, les mêmes mots sont cherchés comme mots-clés.
+RELAXED_NOTICE = (
+    "Aucune spécialité ne s'appelle « {speciality} » : les mêmes mots ont été cherchés comme "
+    "mots-clés (query)."
+)
+#: Zéro résultat ne prouve pas qu'une formation n'existe pas : le modèle doit élargir avant de
+#: conclure.
+EMPTY_NOTICE = (
+    "Aucune formation ne correspond à ces filtres. Avant de conclure qu'elle n'existe pas, "
+    "relancer avec moins de filtres (query seule, sans level ni speciality)."
+)
+
+
 async def search_catalogue(
     session: AsyncSession, params: SearchCatalogueInput, user: CurrentUser | None = None
 ) -> SearchCatalogueOutput:
     """Recherche déterministe de formations publiées et valides (outil d'agent)."""
     del user  # lecture publique : l'identité n'élargit ni ne restreint rien
+    out = await _search(session, params)
+    if out.total == 0 and params.speciality and params.speciality.strip():
+        query = " ".join(filter(None, (params.query, params.speciality.strip())))
+        relaxed = params.model_copy(update={"query": query, "speciality": None})
+        retry = await _search(session, relaxed)
+        if retry.total:
+            notice = RELAXED_NOTICE.format(speciality=params.speciality.strip())
+            return retry.model_copy(update={"notice": notice})
+    if out.total == 0:
+        return out.model_copy(update={"notice": EMPTY_NOTICE})
+    return out
+
+
+async def _search(session: AsyncSession, params: SearchCatalogueInput) -> SearchCatalogueOutput:
     d = params.on_date or svc.today_tunis()
     items, meta = await svc.search_programmes(
         session,

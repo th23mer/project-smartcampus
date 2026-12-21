@@ -72,6 +72,8 @@
 | 21/11 | Suppression réelle des **brouillons** du catalogue seulement ; le publié s'archive (`409 only_draft_deletable`) |
 | 16/11 | Une grille de frais et un jeu de conditions **par année universitaire** ; sans année, `422 ACADEMIC_YEAR_REQUIRED` |
 | 16/11 | Séries du bac et matières en français `snake_case` |
+| 21/12 | `get_fees`, `get_admission_conditions` et `check_eligibility` acceptent **`programme_name`** (nom ou mots-clés) à la place du code : une règle fixe le résout (mots de niveau et d'établissement = filtres, autres mots = dans le nom ou le code) ; une seule formation → réponse, plusieurs → `NOT_FOUND` avec `candidates`. Code inconnu → `suggestions` de codes proches. Constat en direct : le modèle demandait le code au candidat ou inventait `ING-INF` |
+| 21/12 | `search_catalogue` : une `speciality` sans résultat est **recherchée comme mots-clés** (`notice` le dit) ; zéro résultat renvoie un conseil d'élargir. Constat en direct : « informatique » en spécialité faisait conclure « l'IIT n'a pas de licence en informatique » |
 
 ## Documents
 | Date | Décision |

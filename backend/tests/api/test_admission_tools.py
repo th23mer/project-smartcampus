@@ -14,6 +14,7 @@ from app.schemas.admission import BacProfile
 from app.services.catalogue.admission import evaluate_condition
 from app.tools import catalogue_tools as tools
 from tests.api.conftest import World
+from tests.api.test_programmes import add_programme
 
 pytestmark = pytest.mark.db
 
@@ -214,6 +215,97 @@ async def test_get_fees_par_code(world: World, db_session, published):
         tools.GetFeesInput(programme_code="INCONNU", academic_year="2026-2027", as_of=D),
     )
     assert res.ok is False and res.code == "NOT_FOUND"
+
+
+async def test_code_approchant_suggere(world: World, db_session, published):
+    """Cas réel : le LLM a inventé « ING-INF » pour « ING-INFO » et conclu à une absence."""
+    res = await tools.get_admission_conditions(
+        db_session,
+        tools.GetAdmissionConditionsInput(
+            programme_code=world.programme_code[:-1], academic_year="2026-2027", as_of=D
+        ),
+    )
+    assert res.ok is False and res.code == "NOT_FOUND"
+    assert "search_catalogue" in res.message
+    assert world.programme_code in [s["code"] for s in res.details["suggestions"]]
+    res = await tools.get_fees(
+        db_session,
+        tools.GetFeesInput(
+            programme_code=world.programme_code,
+            speciality_code="XX",
+            academic_year="2026-2027",
+            as_of=D,
+        ),
+    )
+    assert res.ok is False and res.details["official_codes"] == ["GL"]
+
+
+def test_code_manquant_renvoie_vers_le_nom():
+    with pytest.raises(ValidationError, match="programme_name"):
+        tools.GetFeesInput(academic_year="2026-2027")
+    with pytest.raises(ValidationError, match="exactement un"):
+        tools.GetFeesInput(programme_code="X", programme_name="licence", academic_year="2026-2027")
+
+
+async def test_formation_trouvee_par_son_nom(world: World, db_session, published):
+    """Cas réel : sans code, le LLM demandait le code au candidat au lieu de chercher."""
+    _, fee = published
+    res = await tools.get_fees(
+        db_session,
+        tools.GetFeesInput(
+            programme_name="licence informatique (test)",
+            speciality_code="GL",
+            academic_year="2026-2027",
+            as_of=D,
+        ),
+    )
+    assert res.ok is True and [f.id for f in res.data.fee_schedules] == [fee.id]
+    res = await tools.get_admission_conditions(
+        db_session,
+        tools.GetAdmissionConditionsInput(
+            programme_name="licence (test)", academic_year="2026-2027", as_of=D
+        ),
+    )
+    assert res.ok is False and res.code == "NOT_FOUND"
+    codes = {c["code"] for c in res.details["candidates"]}
+    assert world.programme_code in codes and len(codes) >= 2  # informatique et gestion
+    # Niveau et établissement filtrent ; « mécatronique » ne répond pas à « informatique ».
+    await add_programme(
+        world,
+        f"MECA-{world.tag}",
+        "Licence mécatronique (test)",
+        description_fr="Informatique embarquée.",
+    )
+    await add_programme(
+        world, f"INGI-{world.tag}", "Génie informatique (test)", ptype="engineering"
+    )
+    await world.commit()
+    res = await tools.get_admission_conditions(
+        db_session,
+        tools.GetAdmissionConditionsInput(
+            programme_name="licence informatique", academic_year="2026-2027", as_of=D
+        ),
+    )
+    assert res.ok is True and res.data.programme_id == world.programme
+    res = await tools.get_admission_conditions(
+        db_session,
+        tools.GetAdmissionConditionsInput(
+            programme_name=f"cycle ingénieur génie informatique T{world.tag}",
+            academic_year="2026-2027",
+            as_of=D,
+        ),
+    )
+    # Formation trouvée (aucune condition publiée pour elle) : pas de liste de candidates.
+    assert "candidates" not in (res.details or {}) if not res.ok else True
+    if res.ok:
+        assert res.data.conditions == []
+    res = await tools.get_fees(
+        db_session,
+        tools.GetFeesInput(
+            programme_name="astronomie spatiale", academic_year="2026-2027", as_of=D
+        ),
+    )
+    assert res.ok is False and res.details["candidates"] == []
 
 
 async def test_get_admission_conditions(world: World, db_session, published):

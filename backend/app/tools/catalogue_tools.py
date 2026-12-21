@@ -28,6 +28,7 @@ par identifiant.
 
 from __future__ import annotations
 
+import difflib
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import date
@@ -40,7 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.prompts import load_prompt, render_prompt
 from app.core.errors import AppError, ErrorCode
 from app.core.security import CurrentUser
-from app.models import AdmissionCondition, FeeSchedule, Programme, Speciality
+from app.models import AdmissionCondition, FeeSchedule, Institution, Programme, Speciality
 from app.schemas.admission import (
     AdmissionConditionsResponse,
     ApplicantCategory,
@@ -51,6 +52,7 @@ from app.schemas.catalogue_common import AcademicYear
 from app.schemas.fees import FeesResponse
 from app.services.catalogue import admission as admission_svc
 from app.services.catalogue import fees as fees_svc
+from app.services.catalogue import programmes as programmes_svc
 from app.services.catalogue.publication import (
     official_filter,
     official_speciality_codes,
@@ -76,6 +78,15 @@ class ProgrammeTarget(BaseModel):
 
     programme_code: str | None = Field(default=None, examples=["LIC-INFO"])
     programme_id: uuid.UUID | None = None
+    programme_name: str | None = Field(
+        default=None,
+        max_length=200,
+        description=(
+            "Nom ou mots-clés de la formation (ex. « licence informatique »), si le code est "
+            "inconnu : l'outil le retrouve, ou liste les formations possibles."
+        ),
+        examples=["licence informatique"],
+    )
     speciality_code: str | None = Field(default=None, examples=["GLSI"])
     speciality_id: uuid.UUID | None = None
     academic_year: AcademicYear | None = Field(
@@ -91,8 +102,13 @@ class ProgrammeTarget(BaseModel):
 
     @model_validator(mode="after")
     def _one_programme(self) -> ProgrammeTarget:
-        if (self.programme_code is None) == (self.programme_id is None):
-            raise ValueError("indiquer exactement un de programme_code ou programme_id")
+        given = [self.programme_code, self.programme_id, self.programme_name]
+        if sum(v is not None for v in given) != 1:
+            raise ValueError(
+                "indiquer exactement un de programme_code, programme_id ou programme_name ; "
+                "code inconnu : passer le nom de la formation dans programme_name (ne pas le "
+                "demander au candidat)"
+            )
         if self.speciality_code is not None and self.speciality_id is not None:
             raise ValueError("indiquer au plus un de speciality_code ou speciality_id")
         return self
@@ -164,11 +180,100 @@ class EligibilityToolResult(PublishedResult):
 # --- Résolution des cibles -----------------------------------------------------------------------
 
 
+#: Message lu par le LLM : il doit corriger le code, pas conclure que la formation n'existe pas.
+UNKNOWN_CODE = (
+    "Code de formation inconnu ou non publié à cette date. Reprendre un code de suggestions, ou "
+    "le trouver avec search_catalogue ; ne pas conclure que la formation n'existe pas."
+)
+
+
+MAX_CANDIDATES = 8
+AMBIGUOUS_NAME = (
+    "Plusieurs formations correspondent : reprendre le code de la bonne dans candidates, ou "
+    "demander au candidat laquelle (en citant leurs noms)."
+)
+UNKNOWN_NAME = (
+    "Aucune formation publiée ne correspond à ce nom. Essayer d'autres mots-clés avec "
+    "search_catalogue avant de conclure qu'elle n'existe pas."
+)
+
+
+async def _close_programmes(session: AsyncSession, code: str, as_of: date) -> list[dict[str, str]]:
+    """Formations publiées dont le code ressemble au code donné (ex. ING-INF → ING-INFO)."""
+    rows = (
+        await session.execute(
+            select(Programme.code, Programme.name_fr).where(official_filter(Programme, as_of))
+        )
+    ).all()
+    names = {c.upper(): n for c, n in rows}
+    close = difflib.get_close_matches(code.strip().upper(), list(names), n=3, cutoff=0.6)
+    return [{"code": c, "name": names[c]} for c in close]
+
+
+#: Mots du nom qui désignent un niveau ou un établissement : ils filtrent, ils ne cherchent pas.
+_NAME_LEVELS = {
+    "licence": "licence",
+    "master": "master",
+    "mastere": "master",
+    "ingenieur": "engineering",
+    "ingenieurs": "engineering",
+    "ingenierie": "engineering",
+    "prepa": "preparatory",
+    "preparatoire": "preparatory",
+}
+_NAME_NOISE = frozenset({"cycle", "formation", "diplome", "programme", "national", "nationale"})
+
+
+async def _programme_by_name(session: AsyncSession, name: str, as_of: date) -> uuid.UUID:
+    """Nom ou mots-clés → formation publiée, par une règle fixe ; sinon erreur avec candidates.
+
+    Les mots de niveau (« licence », « ingénieur »…) et d'établissement (« IIT ») filtrent ces
+    champs ; tous les autres mots doivent apparaître dans le nom ou le code de la formation.
+    """
+    tokens = programmes_svc.significant(programmes_svc.tokens_of(name))
+    rows = (
+        await session.execute(
+            select(Programme.id, Programme.code, Programme.name_fr, Programme.programme_type)
+            .add_columns(Institution.code)
+            .join(Institution, Institution.id == Programme.institution_id)
+            .where(official_filter(Programme, as_of), official_filter(Institution, as_of))
+        )
+    ).all()
+    institutions = {inst.lower() for *_, inst in rows}
+    levels = {_NAME_LEVELS[t] for t in tokens if t in _NAME_LEVELS}
+    wanted_inst = {t for t in tokens if t in institutions}
+    words = [
+        t for t in tokens if t not in _NAME_LEVELS and t not in wanted_inst and t not in _NAME_NOISE
+    ]
+    matches = [
+        row
+        for row in rows
+        if (not levels or row[3] in levels)
+        and (not wanted_inst or row[4].lower() in wanted_inst)
+        and all(
+            programmes_svc.text_matches(programmes_svc.fold(f"{row[1]} {row[2]}"), w) for w in words
+        )
+    ]
+    if len(matches) == 1:
+        return matches[0][0]
+    candidates = [
+        {"code": code, "name": label, "institution": inst}
+        for _, code, label, _, inst in sorted(matches, key=lambda r: r[1])[:MAX_CANDIDATES]
+    ]
+    raise AppError(
+        ErrorCode.NOT_FOUND,
+        message=AMBIGUOUS_NAME if candidates else UNKNOWN_NAME,
+        details={"programme_name": name, "candidates": candidates},
+    )
+
+
 async def _resolve(
     session: AsyncSession, target: ProgrammeTarget, as_of: date
 ) -> tuple[uuid.UUID, uuid.UUID | None]:
     """Code → identifiant (formation publiée et valide ; spécialité de cette formation)."""
     programme_id = target.programme_id
+    if target.programme_name is not None:
+        programme_id = await _programme_by_name(session, target.programme_name, as_of)
     if target.programme_code is not None:
         programme_id = await session.scalar(
             select(Programme.id).where(
@@ -179,8 +284,11 @@ async def _resolve(
         if programme_id is None:
             raise AppError(
                 ErrorCode.NOT_FOUND,
-                message="Formation introuvable ou non publiée à cette date.",
-                details={"programme_code": target.programme_code},
+                message=UNKNOWN_CODE,
+                details={
+                    "programme_code": target.programme_code,
+                    "suggestions": await _close_programmes(session, target.programme_code, as_of),
+                },
             )
     speciality_id = target.speciality_id
     if target.speciality_code is not None:
@@ -192,10 +300,21 @@ async def _resolve(
             )
         )
         if speciality_id is None:
+            codes = (
+                await session.scalars(
+                    select(Speciality.code).where(
+                        Speciality.programme_id == programme_id,
+                        official_filter(Speciality, as_of),
+                    )
+                )
+            ).all()
             raise AppError(
                 ErrorCode.NOT_FOUND,
                 message="Spécialité introuvable pour cette formation ou non publiée.",
-                details={"speciality_code": target.speciality_code},
+                details={
+                    "speciality_code": target.speciality_code,
+                    "official_codes": sorted(codes),
+                },
             )
     return programme_id, speciality_id
 

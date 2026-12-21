@@ -45,6 +45,27 @@ async def test_search_catalogue_par_specialite_et_source(db_session: AsyncSessio
     assert limited.total == 2 and len(limited.results) == 1 and limited.truncated
 
 
+async def test_domaine_mis_dans_speciality_cherche_comme_mots_cles(
+    db_session: AsyncSession, world: World
+):
+    """Cas réel : « informatique » passé en spécialité ne trouvait rien (« pas de formation »)."""
+    scope = f"T{world.tag}"
+    out = await search_catalogue(
+        db_session,
+        SearchCatalogueInput(institution=scope, level="licence", speciality="informatique"),
+    )
+    assert [h.programme_id for h in out.results] == [world.programme]
+    assert out.notice and "mots-clés" in out.notice
+    exact = await search_catalogue(
+        db_session, SearchCatalogueInput(institution=scope, speciality="GL")
+    )
+    assert exact.total == 1 and exact.notice is None
+    empty = await search_catalogue(
+        db_session, SearchCatalogueInput(institution=scope, speciality="astronomie")
+    )
+    assert empty.total == 0 and empty.notice and "query seule" in empty.notice
+
+
 async def test_mot_court_seulement_en_mot_entier(db_session: AsyncSession, world: World):
     """« IA » ne trouve plus « étudiants » ; les mots-outils ne filtrent pas."""
     w = world

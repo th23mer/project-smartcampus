@@ -181,16 +181,53 @@ L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle
 
 | Élément | Sans modèle | Pour l'activer |
 |---|---|---|
-| Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` ; Qwen3-14B servi depuis Colab : voir ci-dessous |
+| Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` ; Qwen3-14B servi depuis Colab : guide ci-dessous |
 | Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | BGE-M3, désactivé par défaut : voir ci-dessous |
 | Sélecteur de rôle | en dev seulement : en-têtes `X-Dev-*` pour parcourir l'espace staff sans compte | inactif hors `APP_ENV=dev` ou `test` |
 
-**Brancher Qwen3-14B servi par Colab**
+### Lancer le modèle (Qwen3-14B sur Colab)
 
-1. Une seule fois : `make colab-setup`. Il faut un compte ngrok gratuit (adresse fixe) ; la commande donne les deux secrets à ajouter dans Colab.
-2. À chaque session : `make colab`, puis **Exécution > Tout exécuter** dans le notebook qui s'ouvre. La commande attend le modèle, relance le backend si besoin et pose une question de contrôle.
+Le modèle tourne sur un GPU gratuit de Google Colab ; l'application reste sur votre poste et l'appelle par une adresse ngrok. Chacun utilise **son propre** compte ngrok et sa propre clé.
 
-Chacun utilise son propre compte ngrok et sa propre clé. Offre gratuite de ngrok : 1 Go et 20 000 requêtes par mois. La version gratuite de Colab peut couper la session, surtout pour un usage de type serveur : relancer alors `make colab`. N'envoyer aucune donnée personnelle réelle.
+**Avant de commencer** : un compte Google, un compte [ngrok](https://dashboard.ngrok.com/signup) gratuit, Python 3 sur le poste, et l'application installée (§ 2).
+
+**Configuration, une seule fois**
+
+1. Copier son adresse fixe dans ngrok, page [Domains](https://dashboard.ngrok.com/domains) (exemple : `mon-nom.ngrok-free.app`).
+2. Lancer `make colab-setup` et coller cette adresse. La commande remplit `.env` et affiche une clé.
+3. Ouvrir le [notebook](https://colab.research.google.com/github/th23mer/project-smartcampus/blob/main/colab/SmartCampus_Qwen3_14B.ipynb), puis le panneau 🔑 **Secrets** à gauche, et ajouter :
+
+   | Nom | Valeur |
+   |---|---|
+   | `NGROK_AUTHTOKEN` | l'**authtoken** de [cette page ngrok](https://dashboard.ngrok.com/get-started/your-authtoken) (le code seul, ni la commande, ni une clé d'API) |
+   | `LLM_API_KEY` | la clé affichée par `make colab-setup` (aussi dans `.env`) |
+
+4. Activer **Accès au notebook** pour les deux secrets.
+
+**À chaque session**
+
+1. Démarrer l'application : `make up`.
+2. Lancer `make colab` : le notebook s'ouvre et la commande attend le modèle.
+3. Dans Colab : **Exécution > Tout exécuter**. Le premier lancement est long (9 Go à télécharger).
+4. Laisser l'étape 5 du notebook tourner. Sur le poste, `make colab` affiche une réponse du modèle et l'adresse du chat.
+5. Après usage, dans Colab : **Exécution > Déconnecter et supprimer l'environnement d'exécution**.
+
+**En cas de problème**
+
+| Message | Solution |
+|---|---|
+| `ERR_NGROK_105` à l'étape 4 | `NGROK_AUTHTOKEN` n'est pas un authtoken. Le corriger, relancer la cellule de l'étape 1, puis les étapes 4 et 5 |
+| `Il faut les deux secrets…` | un des deux secrets manque |
+| `autoriser l'accès du notebook` | activer l'accès dans le panneau 🔑, puis relancer la cellule |
+| `Aucun GPU` | **Exécution > Modifier le type d'exécution > GPU T4** ; si aucun n'est disponible, réessayer plus tard |
+| `clé refusée` (`make colab`) | `LLM_API_KEY` doit être identique dans Colab et dans `.env`. Après correction, relancer les étapes 1, 3, 4 et 5 |
+| `make colab` attend sans fin | comparer l'adresse affichée à l'étape 4 avec `LLM_BASE_URL` dans `.env` ; si elles diffèrent, relancer `make colab-setup` avec la bonne, puis copier la nouvelle clé dans Colab |
+| `quota mensuel ngrok atteint` | offre gratuite : 1 Go et 20 000 requêtes par mois |
+| La session s'arrête | Colab gratuit peut la couper, surtout pour un usage de type serveur : relancer `make colab` |
+
+Ne jamais mettre ces valeurs dans git, ni envoyer de données personnelles réelles au modèle. Sans compte ngrok, le notebook affiche un bloc provisoire à coller dans `.env`, à refaire à chaque session.
+
+### Indexer les documents (BGE-M3)
 
 **Activer l'indexation des documents (BGE-M3)** : compter 2,28 Go à télécharger et au moins 4 Go de mémoire libre pour le worker (estimation ; Docker Desktop à 2 Go ne suffit pas).
 

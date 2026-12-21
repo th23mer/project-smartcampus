@@ -133,8 +133,6 @@ services:
     volumes:
       # Code monté pour le rechargement à chaud ; l'environnement Python est dans /opt/venv.
       - ./backend:/app
-      # Sélecteur de rôle (provisoire), lu par tests/verification/test_selecteur_de_role.py.
-      - ./frontend/src/lib/api/dev-identity.ts:/frontend/src/lib/api/dev-identity.ts:ro
       # Listes du formulaire « Mon profil », lues par tests/verification/test_listes_du_profil.py.
       - ./frontend/src/lib/api/profile-options.ts:/frontend/src/lib/api/profile-options.ts:ro
 

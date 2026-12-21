@@ -41,6 +41,7 @@ from app.core.security import CurrentUser, Role
 from app.models import (
     AcademicRecord,
     AdmissionCondition,
+    CandidateAttachment,
     CandidateProfile,
     Consent,
     Institution,
@@ -110,6 +111,12 @@ STAFF_TRANSITIONS: dict[str, frozenset[str]] = {
 OPEN_QCM = ("generated", "assigned", "in_progress")
 OPEN_INTERVIEW = ("awaiting_scheduling", "scheduled", "complement_requested")
 APPLICANT_CATEGORY = {"new_bachelor": "new_bachelor", "transfer": "transfer_student"}
+#: Pièces d'une pré-inscription : `attachment_type` → libellé montré au candidat.
+DOCUMENT_LABELS = {
+    "bac_transcript": "Relevé de notes du bac",
+    "diploma": "Diplôme du bac",
+    "grade_transcript": "Relevés de notes des études supérieures",
+}
 SOURCE_RANK = {"staff_verified": 0, "extracted_from_document": 1, "declared": 2}
 
 
@@ -220,7 +227,7 @@ async def _latest_consent(
     )
 
 
-async def _owner_user_id(session: AsyncSession, prereg: Preregistration) -> uuid.UUID:
+async def owner_user_id(session: AsyncSession, prereg: Preregistration) -> uuid.UUID:
     return await session.scalar(  # type: ignore[return-value]
         select(CandidateProfile.user_id).where(CandidateProfile.id == prereg.candidate_profile_id)
     )
@@ -282,10 +289,43 @@ def bac_profile(profile: CandidateProfile, entry_level: int) -> BacProfile:
     )
 
 
-def completeness(profile: CandidateProfile | None, data_processing: bool | None) -> Completeness:
-    """Contrôle de complétude (SA-3 P3 n° 5) : profil, bac, années d'études, consentement.
+def required_documents(profile: CandidateProfile | None) -> list[str]:
+    """Pièces exigées : relevé et diplôme du bac, plus les relevés du supérieur s'il y en a."""
+    required = ["bac_transcript", "diploma"]
+    if profile is not None and (
+        profile.candidate_type == "transfer"
+        or any(
+            r.record_type in ("university_year", "other_diploma") for r in profile.academic_records
+        )
+    ):
+        required.append("grade_transcript")
+    return required
 
-    Les pièces justificatives ne sont pas encore exigées (dépôt de fichiers : SA-42).
+
+async def deposited_documents(session: AsyncSession, profile_id: uuid.UUID) -> set[str]:
+    """Types de pièces déposés par le candidat (une pièce refusée ou supprimée ne compte pas).
+
+    Les pièces appartiennent au candidat : elles servent à toutes ses pré-inscriptions.
+    """
+    rows = await session.scalars(
+        select(CandidateAttachment.attachment_type)
+        .where(
+            CandidateAttachment.candidate_profile_id == profile_id,
+            CandidateAttachment.attachment_type.in_(DOCUMENT_LABELS),
+            CandidateAttachment.review_status != "rejected",
+            CandidateAttachment.deleted_at.is_(None),
+        )
+        .distinct()
+    )
+    return set(rows)
+
+
+def completeness(
+    profile: CandidateProfile | None, data_processing: bool | None, deposited: set[str]
+) -> Completeness:
+    """Contrôle de complétude (SA-3 P3 n° 5) : profil, bac, études, pièces, consentement.
+
+    Le code vérifie que chaque pièce est présente ; son contenu est lu par le responsable.
     """
     missing: list[MissingItem] = []
     if profile is None:
@@ -316,6 +356,11 @@ def completeness(profile: CandidateProfile | None, data_processing: bool | None)
                     message="Au moins une année d'études supérieures est attendue (transfert).",
                 )
             )
+    missing.extend(
+        MissingItem(field=f"documents.{kind}", message=f"{DOCUMENT_LABELS[kind]} à déposer (PDF).")
+        for kind in required_documents(profile)
+        if kind not in deposited
+    )
     if not data_processing:
         missing.append(
             MissingItem(
@@ -444,7 +489,7 @@ def _history(
 async def to_out(
     session: AsyncSession, prereg: Preregistration, *, detail: bool = True
 ) -> PreregistrationOut:
-    owner = await _owner_user_id(session, prereg)
+    owner = await owner_user_id(session, prereg)
     contact = await _latest_consent(session, owner, "contact_by_email")
     eligibility: EligibilityResult | None = None
     check: Completeness | None = None
@@ -463,7 +508,11 @@ async def to_out(
             except AppError:
                 eligibility = None  # formation retirée du catalogue : rien d'officiel
         if prereg.status in EDITABLE_STATUSES:
-            check = completeness(profile, await _latest_consent(session, owner, "data_processing"))
+            check = completeness(
+                profile,
+                await _latest_consent(session, owner, "data_processing"),
+                await deposited_documents(session, prereg.candidate_profile_id),
+            )
     return PreregistrationOut(
         id=prereg.id,
         candidate_id=prereg.candidate_profile_id,
@@ -714,7 +763,11 @@ async def _submit(
     _history(session, prereg, previous, "submitted", "candidate", user.id)
 
     profile = await profiles.load(session, user.id)
-    check = completeness(profile, await _latest_consent(session, user.id, "data_processing"))
+    check = completeness(
+        profile,
+        await _latest_consent(session, user.id, "data_processing"),
+        await deposited_documents(session, prereg.candidate_profile_id),
+    )
     if check.complete:
         prereg.status = "under_review"
         _history(
@@ -867,7 +920,7 @@ async def eligibility(
 ) -> EligibilityResult:
     """Éligibilité indicative (code, conditions publiées) ; jamais un refus (SA-3 D7)."""
     prereg = await _get_accessible(session, user, preregistration_id)
-    profile = await profiles.load(session, await _owner_user_id(session, prereg))
+    profile = await profiles.load(session, await owner_user_id(session, prereg))
     if profile is None:
         raise AppError(ErrorCode.NOT_FOUND, details={"reason": "profile_missing"})
     return await check_eligibility(

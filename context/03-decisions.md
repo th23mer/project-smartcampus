@@ -53,6 +53,8 @@
 | 20/12 | **Le candidat réserve lui-même un créneau libre**, dans le chat ou par l'API (proposé par Yosr, SA-75 et SA-76, confirmé par Thamer) | choix de l'équipe |
 | 20/12 | **Entretien avec un responsable après le test** : préinscription vérifiée et QCM terminé, sans condition de score ; vaut aussi pour les créneaux proposés par le staff (proposé par Yosr, SA-76, confirmé par Thamer) | choix de l'équipe |
 | 20/12 | **Test (QCM) lancé par le candidat dès le dossier vérifié** (`under_review`) : 12 questions validées, 7 jours sans chronomètre, réponses définitives, un seul essai ; un responsable peut en rouvrir un (proposé par Yosr, SA-79, confirmé par Thamer) | choix de l'équipe |
+| 20/12 | **Rapport du test validé par le responsable académique avant l'entretien** : tant qu'il n'est pas validé, aucun entretien n'est réservable ; ce n'est pas un avis d'admission et il n'y a pas de seuil de score (Yosr, SA-80, **à confirmer par Thamer** : complète la règle ci-dessus) | le responsable arrive préparé à l'entretien |
+| 20/12 | **Note du test** (SA-80) : calculée par le code, 1 point par bon choix ou par élément attendu trouvé, pondérée par critère sur 100. Réponse ouverte non fiable : signalée et non comptée ; critère non mesuré : poids réparti sur les autres (Yosr, à confirmer par Thamer). Niveaux (75 et 50) dans `app.yaml`, à valider par l'équipe pédagogique | le LLM ne calcule jamais la note |
 
 ## Stockage et infrastructure
 | Date | Décision | Pourquoi |

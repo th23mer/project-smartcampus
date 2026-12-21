@@ -1,1 +1,1 @@
-C'est fait : votre brouillon de préinscription en {programme_label} ({academic_year}) est créé. La page pour le compléter et le soumettre n'est pas encore disponible : un conseiller peut vous aider. La décision sera prise par le responsable de la formation.
+C'est fait : votre brouillon de préinscription en {programme_label} ({academic_year}) est créé. Déposez maintenant votre relevé de notes et votre diplôme dans la page « Pré-inscription », puis soumettez le dossier : votre test s'ouvrira quand il sera complet. La décision sera prise par le responsable de la formation.

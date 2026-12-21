@@ -53,7 +53,10 @@ MAX_SLOTS = 8
 WEEKDAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 #: Entretien pas encore ouvert : le choix reste visible et sa réponse explique pourquoi.
 MCQ_REQUIRED = "interview_mcq_required"
+REPORT_PENDING = "interview_report_pending"
 NOT_READY = "interview_not_ready"
+#: Raison du service → réponse du scénario.
+MCQ_BLOCKERS = {"mcq_required": MCQ_REQUIRED, "mcq_report_pending": REPORT_PENDING}
 #: Étapes du dossier qui précèdent l'entretien.
 BEFORE_REVIEW = ("draft", "submitted", "incomplete")
 ALIASES = {
@@ -146,8 +149,8 @@ async def reason_choices(ctx: AgentContext, data: dict[str, Any]) -> list[Choice
     choices = []
     for type_ in ("advisory", "interview", "enrolment"):
         value = type_
-        if blocked[type_] == "mcq_required":
-            value = MCQ_REQUIRED
+        if blocked[type_] in MCQ_BLOCKERS:
+            value = MCQ_BLOCKERS[blocked[type_]]
         elif type_ == "interview" and blocked[type_] == "status" and status in BEFORE_REVIEW:
             value = NOT_READY
         elif blocked[type_] is not None:
@@ -320,7 +323,7 @@ SCENARIO = Scenario(
         Step(
             "reason",
             choices=reason_choices,
-            stop_on={MCQ_REQUIRED: MCQ_REQUIRED, NOT_READY: NOT_READY},
+            stop_on={v: v for v in (MCQ_REQUIRED, REPORT_PENDING, NOT_READY)},
             stop_start={MCQ_REQUIRED: "interview_mcq"},
         ),
         Step("slot", choices=slot_choices, parse_text=parse_slot),

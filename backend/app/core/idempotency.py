@@ -18,10 +18,10 @@ l'authentification (401, 403, 408, 412, 428, 429), ainsi que les réponses non J
 
 **Clé obligatoire** (SA-5 D8, « idem. » des tableaux SA-5 §2) : tout `POST` sous
 `/staff/catalogue/` (création, publication, archivage, nouvelle version, rejet d'une
-révision), ainsi que `POST /preregistrations` et `POST /preregistrations/{id}/transitions`
-(SA-74), les `POST` de `/equivalence-requests` (SA-70 à SA-72), `POST /appointments`,
-`/appointments/{id}/book` et `/appointments/{id}/transitions` (SA-75), et `POST /qcm-questions`
-et `/qcm-questions/{id}/validate` (SA-78).
+révision), ainsi que `POST /preregistrations`, `/preregistrations/{id}/transitions` et
+`/preregistrations/{id}/documents` (SA-74), les `POST` de `/equivalence-requests` (SA-70 à
+SA-72), `POST /appointments`, `/appointments/{id}/book` et `/appointments/{id}/transitions`
+(SA-75), et `POST /qcm-questions` et `/qcm-questions/{id}/validate` (SA-78).
 Sans clé → `422 VALIDATION_ERROR` (`field = Idempotency-Key`, `location = header`).
 Pour respecter l'ordre de SA-5 §1.3 (identification, puis rôle), le contrôle n'est fait que si
 l'appelant est identifié et détient un rôle de rédaction ou de publication ; sinon la route
@@ -91,10 +91,10 @@ MANDATORY_RULES: tuple[MandatoryRule, ...] = (
         re.compile(r"^/staff/catalogue/"),
         frozenset({Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD, Role.DIRECTION}),
     ),
-    # SA-74 : création d'une pré-inscription et transitions de statut.
+    # SA-74 : création d'une pré-inscription, transitions de statut et dépôt de pièce.
     MandatoryRule(
         "POST",
-        re.compile(r"^/preregistrations(/[^/]+/transitions)?$"),
+        re.compile(r"^/preregistrations(/[^/]+/(transitions|documents))?$"),
         frozenset({Role.CANDIDATE, Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD}),
     ),
     # SA-70 à SA-72 : demande d'équivalence, dépôt de pièce, transitions, relance d'analyse.

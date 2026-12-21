@@ -64,17 +64,6 @@ Ouvrir http://localhost:3000.
 - `/candidat` et `/staff` demandent une connexion avec le bon rôle ; la session est retrouvée au rechargement de la page, **Se déconnecter** la ferme ;
 - compte staff : `make shell-backend` puis `uv run python scripts/create_staff.py --email … --full-name … --roles iit_academic_lead` (après `make seed`).
 
-**Sélecteur de rôle** (mode dev, en bas à droite) : il reste disponible pour parcourir l'espace staff sans compte, par en-têtes simulés (ignorés dès qu'un utilisateur est connecté) :
-
-| Identité | Espace | Pages |
-|---|---|---|
-| Visiteur (sans compte) | `/` | Accueil et chat |
-| Staff (responsable IIT, ISB, entretiens, direction, admin) | `/staff` | Tableau de bord, catalogue, validations, documents, radar des lacunes |
-
-Pour l'espace candidat (`/candidat` : tableau de bord, profil, pré-inscription, rendez-vous), créer un vrai compte sur `/inscription` : le sélecteur ne propose pas de candidat, car l'import n'en crée aucun.
-
-Raccourci (mode dev) : ajouter `?dev_role=<clé>` à l'URL, par exemple http://localhost:3000/staff?dev_role=iit_academic_lead (clés : `visitor`, `iit_academic_lead`, `isb_academic_lead`, `interview_lead`, `direction`, `platform_admin`).
-
 **Mon profil** (`/candidat/profil`) est relié à l'API : le candidat y saisit son bac, ses études et ses intérêts, dont l'orientation et la pré-inscription ont besoin. Les autres pages candidat et staff sont pour l'instant des **squelettes** : la structure est en place, le contenu métier arrive avec les prochains sprints. Un indicateur montre en permanence si le backend répond.
 
 ## 4. Utiliser l'API
@@ -183,7 +172,6 @@ L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle
 |---|---|---|
 | Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` ; Qwen3-14B servi depuis Colab : voir ci-dessous |
 | Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | BGE-M3, désactivé par défaut : voir ci-dessous |
-| Sélecteur de rôle | en dev seulement : en-têtes `X-Dev-*` pour parcourir l'espace staff sans compte | inactif hors `APP_ENV=dev` ou `test` |
 
 **Brancher Qwen3-14B servi par Colab**
 

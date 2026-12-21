@@ -87,8 +87,13 @@ ALLOWED_PREREG_STATUSES: dict[str, frozenset[str]] = {
         }
     ),
 }
-#: QCM terminé par le candidat : condition de l'entretien, sans seuil de score (D9).
+#: QCM terminé par le candidat ; l'entretien attend ensuite la validation du rapport (SA-80),
+#: sans seuil de score (D9).
 MCQ_DONE = ("submitted", "graded")
+INTERVIEW_BLOCKED = {
+    "mcq_required": "Le test (QCM) doit être terminé avant de réserver l'entretien.",
+    "mcq_report_pending": "Un responsable doit valider le rapport du test avant l'entretien.",
+}
 ACTIVE = ("scheduled", "confirmed")
 OPEN_APPOINTMENT = ("proposed", "scheduled", "confirmed")
 SLOT_MANAGER_ROLES = LEAD_ROLES | {Role.INTERVIEW_LEAD}
@@ -459,13 +464,18 @@ async def _get_appointment(
 # --- Rendez-vous : règles -------------------------------------------------------------------------
 
 
-async def _mcq_done(session: AsyncSession, prereg_id: uuid.UUID) -> bool:
-    found = await session.scalar(
-        select(McqAttempt.id)
-        .where(McqAttempt.preregistration_id == prereg_id, McqAttempt.status.in_(MCQ_DONE))
-        .limit(1)
+async def _interview_blocker(session: AsyncSession, prereg_id: uuid.UUID) -> str | None:
+    """`mcq_required` (test à passer), `mcq_report_pending` (rapport à valider) ou `None`."""
+    reviews = list(
+        await session.scalars(
+            select(McqAttempt.reviewed_at).where(
+                McqAttempt.preregistration_id == prereg_id, McqAttempt.status.in_(MCQ_DONE)
+            )
+        )
     )
-    return found is not None
+    if not reviews:
+        return "mcq_required"
+    return None if any(reviews) else "mcq_report_pending"
 
 
 async def _check_prereg_allows(session: AsyncSession, prereg: Preregistration, type_: str) -> None:
@@ -480,11 +490,11 @@ async def _check_prereg_allows(session: AsyncSession, prereg: Preregistration, t
                 "allowed_preregistration_statuses": sorted(allowed),
             },
         )
-    if type_ == "interview" and not await _mcq_done(session, prereg.id):
+    if type_ == "interview" and (reason := await _interview_blocker(session, prereg.id)):
         raise AppError(
             ErrorCode.CONFLICT,
-            message="Le test (QCM) doit être terminé avant de réserver l'entretien.",
-            details={"reason": "mcq_required", "appointment_type": type_},
+            message=INTERVIEW_BLOCKED[reason],
+            details={"reason": reason, "appointment_type": type_},
         )
 
 
@@ -721,8 +731,9 @@ async def bookable_types(
 ) -> dict[str, str | None]:
     """Types de rendez-vous du dossier → `None` si réservable, sinon la raison du blocage.
 
-    Raisons : `status` (dossier pas au bon stade), `mcq_required`, `appointment_exists`. Une
-    proposition du staff en attente est réservable (`slot_offer` en donne les créneaux).
+    Raisons : `status` (dossier pas au bon stade), `mcq_required`, `mcq_report_pending`,
+    `appointment_exists`. Une proposition du staff en attente est réservable (`slot_offer` en donne
+    les créneaux).
     Sert à proposer les bons choix ; `create` refait tous les contrôles.
     """
     prereg = await preregs.get_accessible(session, user, preregistration_id)
@@ -740,10 +751,10 @@ async def bookable_types(
             result[type_] = "appointment_exists"
         elif prereg.status not in statuses:
             result[type_] = "status"
-        elif type_ == "interview" and not await _mcq_done(session, prereg.id):
-            result[type_] = "mcq_required"
         else:
-            result[type_] = None
+            result[type_] = (
+                await _interview_blocker(session, prereg.id) if type_ == "interview" else None
+            )
     return result
 
 

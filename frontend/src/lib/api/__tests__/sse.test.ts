@@ -171,7 +171,6 @@ describe("streamChatMessage", () => {
     let captured: { url: string; init: RequestInit } | null = null;
     const client = createApiClient({
       baseUrl: "http://api.test",
-      devAuth: false,
       fetchImpl: async (url, init) => {
         captured = { url: String(url), init: init ?? {} };
         return new Response(createTestChatStream("frais", 0), {
@@ -194,7 +193,6 @@ describe("streamChatMessage", () => {
   it("lève l'erreur HTTP reçue avant le début du flux", async () => {
     const client = createApiClient({
       baseUrl: "http://api.test",
-      devAuth: false,
       fetchImpl: async () =>
         new Response(
           JSON.stringify({

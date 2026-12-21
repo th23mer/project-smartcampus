@@ -25,7 +25,7 @@
 7. Français pour les commentaires et les documents ; identifiants en anglais `snake_case`. Prompts dans `backend/prompts/`, jamais dans le code.
 8. Aucun secret ni donnée personnelle réelle dans le dépôt, qui est public.
 9. Ne pas coder la tâche d'un autre membre sans son accord.
-10. Le sélecteur de rôle et les en-têtes `X-Dev-*` sont provisoires : ne rien construire dessus, les retirer dès que la connexion couvre tous les rôles (`context/02-architecture.md`).
+10. Les en-têtes `X-Dev-*` du backend sont provisoires (tests seulement) : ne rien construire dessus (`context/02-architecture.md`).
 
 ## Vérifier son travail
 

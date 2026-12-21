@@ -5,16 +5,14 @@
  * refuse toute requête sans le bon rôle (401 / 403). La garde évite seulement d'afficher un
  * espace vide à quelqu'un qui n'est pas connecté.
  *
- * Accès : utilisateur connecté avec le bon rôle, ou (en dev) identité staff simulée pour l'espace staff.
+ * Accès : utilisateur connecté avec le bon rôle.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { isDev } from "@/lib/config";
-import { DEFAULT_DEV_IDENTITY, getDevIdentity, subscribeDevIdentity } from "@/lib/api/dev-identity";
 import { isStaff } from "@/lib/auth/session";
 import { useAuth } from "@/lib/auth/use-auth";
 import { hasDraft } from "@/lib/profile/draft";
@@ -22,7 +20,6 @@ import { hasDraft } from "@/lib/profile/draft";
 export function RequireRole({ space, children }: { space: "candidate" | "staff"; children: ReactNode }) {
   const { status, user } = useAuth();
   const pathname = usePathname();
-  const devIdentity = useSyncExternalStore(subscribeDevIdentity, getDevIdentity, () => DEFAULT_DEV_IDENTITY);
 
   const label = space === "staff" ? "la console staff" : "l'espace candidat";
   if (status === "authenticated" && user) {
@@ -36,7 +33,6 @@ export function RequireRole({ space, children }: { space: "candidate" | "staff";
       />
     );
   }
-  if (isDev && devIdentity.space === space) return <>{children}</>;
   if (status === "unknown") {
     return (
       <div className="flex justify-center py-16 text-muted-foreground">

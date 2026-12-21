@@ -10,6 +10,11 @@ export interface Health {
   time?: string;
 }
 
+/** `GET /health/llm` : le serveur du modèle répond-il ? */
+export interface LlmHealth {
+  status: "ok" | "down" | "not_configured";
+}
+
 /** Détail d'une erreur de validation : `[{"field": "...", "issue": "..."}]`. */
 export interface ValidationIssue {
   field: string;

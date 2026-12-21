@@ -53,3 +53,8 @@ equivalence:
   # Travail de fond du worker : délai plus long que celui du chat (LLM_TIMEOUT_S).
   llm_timeout_s: 180
   model_wait_s: 60
+
+# Rapport du test (SA-80) : niveaux sur 100, À VALIDER PAR L'ÉQUIPE PÉDAGOGIQUE.
+qcm_report:
+  solid_min: 75
+  satisfactory_min: 50

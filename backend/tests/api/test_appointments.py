@@ -36,14 +36,20 @@ async def slot(
     return r.json()
 
 
-async def qcm(world: World, pid: str, status: str = "submitted") -> None:
-    """Passation de QCM du dossier (écrite en base : le passage du test arrive avec SA-79)."""
+async def qcm(world: World, pid: str, status: str = "graded", *, validated: bool = True) -> None:
+    """Passation de QCM du dossier, écrite en base ; par défaut, rapport validé (SA-80)."""
     await world.session.execute(
         text(
-            "INSERT INTO mcq_attempt (preregistration_id, status, question_count, expires_at)"
-            " VALUES (:pid, :status, 12, now() + interval '7 days')"
+            "INSERT INTO mcq_attempt"
+            " (preregistration_id, status, question_count, expires_at, reviewed_by, reviewed_at)"
+            " VALUES (:pid, :status, 12, now() + interval '7 days', CAST(:by AS uuid),"
+            " CASE WHEN CAST(:by AS uuid) IS NULL THEN NULL ELSE now() END)"
         ),
-        {"pid": pid, "status": status},
+        {
+            "pid": pid,
+            "status": status,
+            "by": world.lead_a if status == "graded" and validated else None,
+        },
     )
     await world.commit()
 
@@ -59,6 +65,7 @@ async def dossier(
     """Profil complet + pré-inscription (soumise → under_review + QCM terminé, sinon brouillon)."""
     r = await api.put("/candidates/me/profile", json=FULL_PROFILE, headers=h)
     assert r.status_code == 200, r.text
+    await world.documents(uuid.UUID(h["X-Dev-User-Id"]))
     r = await api.post(
         "/preregistrations",
         json={
@@ -227,22 +234,28 @@ async def test_regles_de_reservation(campaign: World, api: httpx.AsyncClient) ->
     assert r.status_code == 409 and r.json()["error"]["details"]["reason"] == "appointment_exists"
 
 
-@pytest.mark.parametrize("status", [None, "assigned", "in_progress", "expired", "cancelled"])
-async def test_entretien_refuse_sans_qcm_termine(
-    campaign: World, api: httpx.AsyncClient, status: str | None
+@pytest.mark.parametrize(
+    ("status", "reason"),
+    [
+        *((s, "mcq_required") for s in (None, "assigned", "in_progress", "expired", "cancelled")),
+        *((s, "mcq_report_pending") for s in ("submitted", "graded")),
+    ],
+)
+async def test_entretien_refuse_sans_rapport_valide(
+    campaign: World, api: httpx.AsyncClient, status: str | None, reason: str
 ) -> None:
-    """Dossier vérifié mais QCM absent ou non terminé : ni réservation, ni proposition du staff."""
+    """QCM non terminé ou rapport non validé : ni réservation, ni proposition du staff."""
     w = campaign
     s = await slot(api, w.h_lead_a())
     pid = await dossier(api, w, w.h_candidate(), mcq_done=False)
     if status:
-        await qcm(w, pid, status)
+        await qcm(w, pid, status, validated=False)
     booking = {"preregistration_id": pid, "slot_id": s["id"]}
     proposal = {"preregistration_id": pid, "type": "interview", "proposed_slot_ids": [s["id"]]}
     for body, h in ((booking, w.h_candidate()), (proposal, w.h_lead_a())):
         r = await api.post("/appointments", json=body, headers=h)
         assert r.status_code == 409, r.text
-        assert r.json()["error"]["details"]["reason"] == "mcq_required"
+        assert r.json()["error"]["details"]["reason"] == reason
 
 
 # --- Proposition par le staff --------------------------------------------------------------------

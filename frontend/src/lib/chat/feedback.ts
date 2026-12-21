@@ -72,7 +72,7 @@ export async function submitFeedback(
   await api.post<FeedbackResponse>(
     `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/feedback`,
     body,
-    { skipDevAuth: true, idempotencyKey: newUuid() },
+    { idempotencyKey: newUuid() },
   );
   rememberFeedback(messageId, body.rating, store);
   return body.rating;

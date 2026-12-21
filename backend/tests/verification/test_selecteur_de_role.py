@@ -1,15 +1,12 @@
-"""Sélecteur de rôle de développement : ses identités staff agissent vraiment (provisoire).
+"""Comptes staff de développement : leurs identités simulées agissent vraiment (provisoire).
 
-À supprimer avec le sélecteur et les en-têtes `X-Dev-*` (`context/02-architecture.md`).
-
-Les en-têtes sont construits depuis `scripts/dev_accounts.py`. Le premier test vérifie que
-`frontend/src/lib/api/dev-identity.ts` propose exactement ces comptes : un identifiant absent de la
-base fait refuser toutes les écritures du catalogue (403 `unknown_staff_account`).
+À supprimer avec les en-têtes `X-Dev-*` (`context/02-architecture.md`). Les en-têtes sont construits
+depuis `scripts/dev_accounts.py` : un identifiant absent de la base ferait refuser toutes les
+écritures du catalogue (403 `unknown_staff_account`).
 """
 
 from __future__ import annotations
 
-import re
 import runpy
 from pathlib import Path
 
@@ -20,7 +17,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import FeeSchedule, Institution, Programme
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-SWITCHER = BACKEND_DIR.parent / "frontend" / "src" / "lib" / "api" / "dev-identity.ts"
 
 ACCOUNTS = runpy.run_path(str(BACKEND_DIR / "scripts" / "dev_accounts.py"))
 INSTITUTIONS = {"IIT": str(ACCOUNTS["IIT_ID"]), "ISB": str(ACCOUNTS["ISB_ID"])}
@@ -36,28 +32,14 @@ LEADS = {"iit_academic_lead": "LIC-INFO", "isb_academic_lead": "LIC-BECO"}
 FEES = "/staff/catalogue/fee-schedules"
 official = pytest.mark.usefixtures("official_catalogue")
 
-#: Une ligne staff du sélecteur : ["rôle", "Staff · libellé", "identifiant", "établissement" | null]
-_ROW = re.compile(r'\["(\w+)", "Staff · [^"]*", "([0-9a-f-]{36})", (?:"([0-9a-f-]{36})"|null)\]')
-
 
 def h(role: str) -> dict[str, str]:
-    """En-têtes envoyés par le sélecteur pour ce rôle."""
+    """En-têtes simulés de ce rôle."""
     user, institution = STAFF[role]
     out = {"X-Dev-User-Id": user, "X-Dev-Roles": role}
     if institution:
         out["X-Dev-Institution-Id"] = institution
     return out
-
-
-def test_selecteur_et_comptes_identiques() -> None:
-    if not SWITCHER.exists():
-        pytest.skip("frontend/ absent (conteneur backend) : lancer pytest depuis le dépôt")
-    source = SWITCHER.read_text(encoding="utf-8")
-    rows = _ROW.findall(source)
-    # Une ligne écrite autrement échapperait à la comparaison.
-    assert len(rows) == source.count('"Staff · ')
-    assert {role: (user, inst or None) for role, user, inst in rows} == STAFF
-    assert len(rows) == len(ACCOUNTS["STAFF"])
 
 
 async def programme_id(session: AsyncSession, code: str) -> str:

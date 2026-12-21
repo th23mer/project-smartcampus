@@ -29,13 +29,22 @@ ConfigKey = tuple[str, str]
 
 @dataclass(frozen=True)
 class ToolAvailability:
-    """Outils et sources désactivés au moment de la lecture."""
+    """Outils et sources désactivés au moment de la lecture.
+
+    `unconfigured_tools` : outils dont la configuration du serveur manque (ex. recherche
+    documentaire sans BGE-M3 ni lecteur RAG) ; rempli par le registre, jamais par l'admin.
+    """
 
     disabled_tools: frozenset[str] = frozenset()
     disabled_sources: frozenset[str] = frozenset()
+    unconfigured_tools: frozenset[str] = frozenset()
 
     def allows(self, tool_name: str, source: str | None) -> bool:
-        return tool_name not in self.disabled_tools and source not in self.disabled_sources
+        return (
+            tool_name not in self.disabled_tools
+            and source not in self.disabled_sources
+            and tool_name not in self.unconfigured_tools
+        )
 
 
 def availability_of(disabled: Iterable[ConfigKey]) -> ToolAvailability:

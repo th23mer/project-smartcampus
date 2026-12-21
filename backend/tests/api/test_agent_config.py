@@ -6,6 +6,7 @@ Le LLM est la seule doublure (scripté, `tests/agents/test_agent_graph.py`).
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -13,8 +14,11 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents import tool_admin
 from app.agents.tools_registry import REGISTRY, execute_tool
+from app.core.errors import AppError
 from app.core.security import CurrentUser, Role
+from app.schemas.agent_config import AgentConfigUpdate
 from tests.agents.test_agent_graph import (
     ScriptedChatLlm,
     confirmed,
@@ -25,10 +29,18 @@ from tests.agents.test_agent_graph import (
 )
 from tests.api.conftest import World, headers
 from tests.api.test_preregistrations import put_profile
+from tests.conftest import make_settings
 
 pytestmark = pytest.mark.db
 
 URL = "/admin/agent-tools"
+
+#: Recherche documentaire configurée (BGE-M3 + lecteur RAG) ; aucun modèle chargé ici.
+RAG_CONFIGURED = {
+    "rag_components": "bge-m3",
+    "bge_m3_onnx_dir": Path("/modeles/bge-m3"),
+    "rag_reader_database_url": "postgresql+asyncpg://smartcampus_rag_reader@localhost/base",
+}
 
 
 async def overview(api: httpx.AsyncClient, world: World) -> dict:
@@ -53,11 +65,14 @@ async def switch(
 async def test_liste_du_registre(api: httpx.AsyncClient, world: World) -> None:
     body = await overview(api, world)
     assert {t["name"] for t in body["tools"]} == set(REGISTRY)
-    assert all(t["is_enabled"] and t["is_effective"] for t in body["tools"])
+    assert all(t["is_enabled"] for t in body["tools"])
+    # Réglages de test : RAG_COMPONENTS=none, la recherche documentaire n'est pas configurée.
+    effective = {t["name"] for t in body["tools"] if t["is_effective"]}
+    assert effective == set(REGISTRY) - {"search_documents"}
     assert all(t["updated_at"] is None for t in body["tools"])
     sources = {s["name"]: s for s in body["sources"]}
     assert sources["catalogue"]["is_available"] and "get_fees" in sources["catalogue"]["tools"]
-    assert sources["official_documents"]["is_available"]
+    assert sources["official_documents"]["is_available"] is False
     assert sources["official_documents"]["tools"] == ["search_documents"]
 
 
@@ -118,11 +133,13 @@ async def test_journal_append_only(
                 await db_session.execute(text(sql))
 
 
-async def test_noms_inconnus(api: httpx.AsyncClient, world: World) -> None:
+async def test_noms_inconnus_et_source_indisponible(api: httpx.AsyncClient, world: World) -> None:
     h = world.h_admin() | {"If-Match": "*"}
     for url, reason, status in (
         (f"{URL}/drop_database", "unknown_tool", 404),
         ("/admin/agent-sources/internet", "unknown_source", 404),
+        # Sans BGE-M3 ni lecteur RAG, la source des documents n'est pas disponible.
+        ("/admin/agent-sources/official_documents", "source_unavailable", 409),
     ):
         r = await api.patch(url, json={"is_enabled": True}, headers=h)
         assert r.status_code == status, r.text
@@ -219,12 +236,50 @@ async def test_source_desactivee_coupe_tous_ses_outils(
     assert tools["create_preregistration"]["is_effective"]
     llm = ScriptedChatLlm(text_msg("Je ne peux pas vérifier."))
     await turn(make_ctx(llm, session=db_session), "Quels sont les frais ?")
-    assert [t["function"]["name"] for t in llm.requests[0]["tools"]] == ["search_documents"]
-    r = await switch(api, world, "official_documents", False, kind="sources")
-    assert r.status_code == 200, r.text
+    assert "tools" not in llm.requests[0]
+
+
+async def test_recherche_documentaire_non_configuree(db_session: AsyncSession) -> None:
+    """RAG_COMPONENTS=none (défaut) : l'outil n'est ni proposé ni exécutable."""
+    llm = ScriptedChatLlm(text_msg("Je ne peux pas vérifier."))
+    await turn(make_ctx(llm, session=db_session), "Que dit le règlement des examens ?")
+    offered = [t["function"]["name"] for t in llm.requests[0]["tools"]]
+    assert "search_documents" not in offered and "get_fees" in offered
     ctx = make_ctx(session=db_session).caller
-    out = await execute_tool("search_documents", {"question": "Admission"}, ctx)
+    out = await execute_tool("search_documents", {"question": "Examens"}, ctx)
+    assert out.error_code == "TOOL_UNAVAILABLE" and out.status == "refused"
+
+
+async def test_recherche_documentaire_configuree(world: World, db_session: AsyncSession) -> None:
+    """BGE-M3 et lecteur RAG configurés : source disponible, outil proposé au LLM, et
+    l'interrupteur de l'admin le coupe comme les autres."""
+    settings = make_settings(**RAG_CONFIGURED)
+    body = await tool_admin.overview(db_session, settings)
+    sources = {s.name: s for s in body.sources}
+    assert sources["official_documents"].is_available
+    tools = {t.name: t for t in body.tools}
+    assert tools["search_documents"].is_effective
+    llm = ScriptedChatLlm(text_msg("Je cherche."))
+    await turn(
+        make_ctx(llm, session=db_session, **RAG_CONFIGURED), "Que dit le règlement des examens ?"
+    )
+    assert "search_documents" in [t["function"]["name"] for t in llm.requests[0]["tools"]]
+
+    admin = CurrentUser(id=world.admin, roles=frozenset({Role.PLATFORM_ADMIN}))
+    off = AgentConfigUpdate(is_enabled=False, reason="Vérification en cours")
+    source = await tool_admin.update_source(
+        db_session, admin, "official_documents", off, "*", settings
+    )
+    assert source.is_enabled is False and source.is_available
+    ctx = make_ctx(session=db_session, **RAG_CONFIGURED).caller
+    out = await execute_tool("search_documents", {"question": "Examens"}, ctx)
     assert out.error_code == "TOOL_DISABLED"
+    # Même source, serveur non configuré : 409 (rien à activer).
+    with pytest.raises(AppError) as exc:
+        await tool_admin.update_source(
+            db_session, admin, "official_documents", off, "*", make_settings()
+        )
+    assert exc.value.details == {"reason": "source_unavailable"}
 
 
 async def test_outil_d_ecriture_desactive(

@@ -1,6 +1,7 @@
 """SA-53 : appel du registre et lecture réelle depuis une deuxième connexion PostgreSQL."""
 
 import os
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -46,17 +47,42 @@ async def db_conn(empty_db):
     ],
 )
 async def test_arguments_invalides(db_session, arguments):
-    ctx = CallerContext(db_session, Settings(app_env="test"), uuid4())
+    # Configuration présente (sinon l'outil est refusé avant la validation des arguments).
+    config = Settings(
+        app_env="test",
+        rag_components="bge-m3",
+        bge_m3_onnx_dir=Path("/modeles/bge-m3"),
+        rag_reader_database_url="postgresql+asyncpg://lecteur@localhost/base",
+        _env_file=None,
+    )
+    ctx = CallerContext(db_session, config, uuid4())
     outcome = await execute_tool("search_documents", {"question": "Admission", **arguments}, ctx)
     assert outcome.error_code == "INVALID_ARGUMENTS"
     assert outcome.result["details"][0]["field"] in arguments
 
 
-async def test_lecteur_absent(db_session):
-    config = Settings(app_env="test", rag_components="bge-m3", rag_reader_database_url=None)
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {
+            "rag_components": "bge-m3",
+            "bge_m3_onnx_dir": Path("/m"),
+            "rag_reader_database_url": None,
+        },
+        {"rag_components": "bge-m3", "bge_m3_onnx_dir": None, "rag_reader_database_url": "x://y"},
+        {
+            "rag_components": "none",
+            "bge_m3_onnx_dir": Path("/m"),
+            "rag_reader_database_url": "x://y",
+        },
+    ],
+)
+async def test_configuration_absente(db_session, overrides):
+    config = Settings(app_env="test", _env_file=None, **overrides)
     ctx = CallerContext(db_session, config, uuid4())
     result = await execute_tool("search_documents", {"question": "Admission"}, ctx)
-    assert result.error_code == "SERVICE_UNAVAILABLE"
+    assert result.error_code == "TOOL_UNAVAILABLE"
+    assert "search_documents" not in result.result["details"]["available_tools"]
 
 
 @pytest.mark.chroma
@@ -98,7 +124,7 @@ async def test_recherche_reelle(bge_worker, settings, components):  # noqa: F811
     missing = await execute_tool(
         "search_documents", {"question": "Admission", "institution": "IIT"}, ctx
     )
-    assert missing.error_code == "SERVICE_UNAVAILABLE"
+    assert missing.error_code == "NOT_FOUND"
     # Une URL valide mais pointant sur le rôle applicatif doit aussi être refusée.
     settings.rag_reader_database_url = os.environ["TEST_DATABASE_URL"]
     refused = await execute_tool("search_documents", {"question": "Admission"}, ctx)

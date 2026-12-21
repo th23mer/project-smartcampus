@@ -6,11 +6,19 @@ ni changer ses droits ou son schéma. Un nom inconnu du registre est refusé (40
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.tools_registry import REGISTRY, TOOL_SOURCES, is_available, source_tools
+from app.agents.tools_registry import (
+    REGISTRY,
+    TOOL_SOURCES,
+    is_available,
+    source_tools,
+    unconfigured_tools,
+)
+from app.core.config import Settings
 from app.core.errors import AppError, ErrorCode
 from app.core.security import CurrentUser
 from app.models import AgentToolConfig
@@ -37,20 +45,27 @@ def _state(rows: dict[svc.ConfigKey, AgentToolConfig], item_type: str, name: str
     }
 
 
-async def overview(session: AsyncSession) -> AgentConfigOut:
-    """Tous les outils et sources prédéfinis, avec leur état courant."""
+async def overview(session: AsyncSession, settings: Settings) -> AgentConfigOut:
+    """Tous les outils et sources prédéfinis, avec leur état courant.
+
+    Une source n'est disponible que si au moins un de ses outils est configuré sur ce serveur
+    (ex. `official_documents` : BGE-M3 et lecteur RAG).
+    """
     rows = await svc.load_rows(session)
     sources = [
         AgentSourceOut(
             **_state(rows, "source", s.name),
             label=s.label,
             description=s.description,
-            is_available=bool(source_tools(s.name)),
+            is_available=bool(source_tools(s.name, settings)),
             tools=source_tools(s.name),
         )
         for s in TOOL_SOURCES.values()
     ]
-    availability = svc.availability_of(key for key, row in rows.items() if not row.is_enabled)
+    availability = replace(
+        svc.availability_of(key for key, row in rows.items() if not row.is_enabled),
+        unconfigured_tools=unconfigured_tools(settings),
+    )
     tools = []
     for tool in REGISTRY.values():
         state = _state(rows, "tool", tool.name)
@@ -75,6 +90,7 @@ async def _update(
     name: str,
     data: AgentConfigUpdate,
     if_match: str | None,
+    settings: Settings,
 ) -> AgentConfigOut:
     await svc.set_enabled(
         session,
@@ -85,7 +101,7 @@ async def _update(
         reason=data.reason,
         if_match=if_match,
     )
-    return await overview(session)
+    return await overview(session, settings)
 
 
 async def update_tool(
@@ -94,10 +110,11 @@ async def update_tool(
     name: str,
     data: AgentConfigUpdate,
     if_match: str | None,
+    settings: Settings,
 ) -> AgentToolOut:
     if name not in REGISTRY:
         raise AppError(ErrorCode.NOT_FOUND, details={"reason": "unknown_tool"})
-    out = await _update(session, user, "tool", name, data, if_match)
+    out = await _update(session, user, "tool", name, data, if_match, settings)
     return next(t for t in out.tools if t.name == name)
 
 
@@ -107,14 +124,15 @@ async def update_source(
     name: str,
     data: AgentConfigUpdate,
     if_match: str | None,
+    settings: Settings,
 ) -> AgentSourceOut:
     if name not in TOOL_SOURCES:
         raise AppError(ErrorCode.NOT_FOUND, details={"reason": "unknown_source"})
-    if not source_tools(name):
+    if not source_tools(name, settings):
         raise AppError(
             ErrorCode.CONFLICT,
-            message="Cette source n'est pas encore disponible : aucun outil ne la lit.",
+            message="Cette source n'est pas disponible : aucun outil configuré ne la lit.",
             details={"reason": "source_unavailable"},
         )
-    out = await _update(session, user, "source", name, data, if_match)
+    out = await _update(session, user, "source", name, data, if_match, settings)
     return next(s for s in out.sources if s.name == name)

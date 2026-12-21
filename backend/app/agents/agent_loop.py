@@ -40,13 +40,13 @@ from app.agents.tools_registry import (
     CallerContext,
     ToolOutcome,
     call_signature,
+    current_availability,
     execute_tool,
     llm_tools,
     refused,
 )
 from app.core.errors import AppError, ErrorCode
 from app.models import AgentActionLog
-from app.services.agent_config import load_availability
 
 AGENT_NAME = "smartcampus_advisor"
 AGENT_PROMPT = "agent_tools_fr.txt"
@@ -56,6 +56,7 @@ MAX_TOOL_ERRORS = 1
 _CALL_ERRORS = {
     "UNKNOWN_TOOL",
     "TOOL_DISABLED",
+    "TOOL_UNAVAILABLE",
     "INVALID_ARGUMENTS",
     "DUPLICATE_CALL",
 }
@@ -131,7 +132,7 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
             return _rate_limited(ctx, limit)
     messages = list(state.get("agent_messages") or []) or _initial_messages(state, ctx)
     steps = state.get("agent_steps", 0) + 1
-    tools = llm_tools(await load_availability(ctx.caller.session))
+    tools = llm_tools(await current_availability(ctx.caller.session, ctx.caller.settings))
     try:
         result = await chat_with_tools(
             ctx.settings,

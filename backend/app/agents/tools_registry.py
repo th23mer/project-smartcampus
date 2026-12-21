@@ -15,7 +15,9 @@ outil déclare :
 
 Chaque outil de lecture déclare sa **source** (`TOOL_SOURCES`). L'admin plateforme peut
 désactiver un outil ou une source (SA-67) : il disparaît de la liste montrée au LLM et
-`execute_tool` le refuse.
+`execute_tool` le refuse. Un outil qui exige une configuration du serveur (`is_configured`,
+ex. `search_documents` : BGE-M3 et lecteur RAG) est traité de même tant qu'elle manque
+(`TOOL_UNAVAILABLE`).
 
 `execute_tool(...)` applique dans l'ordre : outil connu ? → activé ? → classe autorisée sur ce
 chemin (écriture : confirmation explicite valide, SA-63) ? → droits de l'appelant ? → tentatives
@@ -32,7 +34,7 @@ import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
@@ -101,7 +103,7 @@ class ToolSource:
 
 CATALOGUE_SOURCE = "catalogue"
 
-#: Sources prédéfinies. Une source sans outil est « pas encore disponible ».
+#: Sources prédéfinies. Une source sans outil configuré est « pas disponible » (`source_tools`).
 TOOL_SOURCES: dict[str, ToolSource] = {
     s.name: s
     for s in (
@@ -141,6 +143,9 @@ class ToolDef:
     source: str | None = None
     #: Outils dont il réutilise les données : l'un d'eux coupé, il l'est aussi.
     depends_on: tuple[str, ...] = ()
+    #: Configuration du serveur requise (None : toujours configuré). Faux : l'outil n'est ni
+    #: proposé au LLM ni exécutable, et sa source est « pas disponible » pour l'admin.
+    is_configured: Callable[[Settings], bool] | None = None
 
     def openai_spec(self) -> dict[str, Any]:
         """Schéma de l'outil au format « tools » de Chat Completions."""
@@ -279,7 +284,7 @@ async def _recommend_orientation(
     ctx: CallerContext, params: orientation.RecommendOrientationInput
 ) -> Any:
     assert ctx.user is not None
-    availability = await load_availability(ctx.session)
+    availability = await current_availability(ctx.session, ctx.settings)
     data = await orientation.recommend_orientation(
         ctx.session,
         params,
@@ -445,6 +450,7 @@ DOCUMENT_TOOL = ToolDef(
     display_label="Recherche dans les documents officiels",
     run=search_documents.run,
     source="official_documents",
+    is_configured=search_documents.is_configured,
 )
 
 REGISTRY: dict[str, ToolDef] = {
@@ -456,9 +462,29 @@ def get_tool(name: str) -> ToolDef | None:
     return REGISTRY.get(name)
 
 
-def source_tools(source: str) -> list[str]:
-    """Outils du registre qui lisent une source (vide : source pas encore disponible)."""
-    return [t.name for t in REGISTRY.values() if t.source == source]
+def source_tools(source: str, settings: Settings | None = None) -> list[str]:
+    """Outils du registre qui lisent une source ; avec `settings`, seulement les outils
+    configurés sur ce serveur (vide : source pas disponible)."""
+    return [
+        t.name
+        for t in REGISTRY.values()
+        if t.source == source and (settings is None or t.name not in unconfigured_tools(settings))
+    ]
+
+
+def unconfigured_tools(settings: Settings) -> frozenset[str]:
+    """Outils dont la configuration manque sur ce serveur (`ToolDef.is_configured`)."""
+    return frozenset(
+        t.name
+        for t in REGISTRY.values()
+        if t.is_configured is not None and not t.is_configured(settings)
+    )
+
+
+async def current_availability(session: AsyncSession, settings: Settings) -> ToolAvailability:
+    """Interrupteurs de l'admin (relus en base) + outils non configurés sur ce serveur."""
+    availability = await load_availability(session)
+    return replace(availability, unconfigured_tools=unconfigured_tools(settings))
 
 
 def is_available(tool: ToolDef, availability: ToolAvailability) -> bool:
@@ -615,13 +641,14 @@ async def execute_tool(
     si elle ne couvre pas cet outil et ces valeurs, l'écriture est refusée.
     """
     tool = REGISTRY.get(name)
-    availability = await load_availability(ctx.session)
+    availability = await current_availability(ctx.session, ctx.settings)
     if tool is None or not is_available(tool, availability):
-        code, message = (
-            ("UNKNOWN_TOOL", "Outil inconnu.")
-            if tool is None
-            else ("TOOL_DISABLED", "Outil désactivé par l'administration.")
-        )
+        if tool is None:
+            code, message = "UNKNOWN_TOOL", "Outil inconnu."
+        elif tool.name in availability.unconfigured_tools:
+            code, message = "TOOL_UNAVAILABLE", "Outil non configuré sur ce serveur."
+        else:
+            code, message = "TOOL_DISABLED", "Outil désactivé par l'administration."
         available = sorted(t.name for t in readable_tools(availability))
         return _error(name, "refused", code, message, {"available_tools": available})
     if tool.access != "read":

@@ -1,9 +1,18 @@
-"""Recherche dans les versions officielles via le rôle PostgreSQL de lecture RAG."""
+"""Recherche dans les versions officielles via le rôle PostgreSQL de lecture RAG (SA-53).
+
+- l'outil n'existe pour l'agent que si BGE-M3 et le lecteur RAG sont configurés
+  (`is_configured`) : sinon il n'est ni proposé au LLM ni exécutable ;
+- décision du 15/12 : les frais et montants passent **uniquement** par `get_fees`. Le code
+  écarte donc tout passage qui énonce un montant (`states_amount`, règle déterministe) et le
+  signale au modèle dans le résultat ; la consigne du prompt n'est qu'une seconde barrière.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import re
+import uuid
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
@@ -28,6 +37,61 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 _load_lock = Lock()
+
+#: Passages demandés en plus à la recherche, pour compenser ceux écartés (montants).
+_EXTRA_RESULTS = 5
+_MAX_FETCH = 20
+
+# --- Montants : écartés en code (décision du 15/12, frais via get_fees seulement) -------------
+
+#: Monnaies (français, arabe, abréviations). Bornes : ni lettre avant, ni lettre après.
+_CURRENCY = r"(?:dinars?|DT|TND|د\.?\s?ت|دينارا?|دنانير|euros?|EUR|€)"
+#: \s couvre aussi les espaces insécables (motif Unicode).
+_NUMBER = r"\d+(?:[\s.,']\d+)*"
+_NO_LETTER_BEFORE = r"(?<![^\W\d_])"
+_NO_LETTER_AFTER = r"(?![^\W\d_])"
+_AMOUNT_RE = re.compile(
+    rf"{_NUMBER}\s*{_CURRENCY}{_NO_LETTER_AFTER}"
+    rf"|{_NO_LETTER_BEFORE}{_CURRENCY}\s*:?\s*\d",
+    re.IGNORECASE,
+)
+#: Nombre d'au moins deux chiffres qui n'est pas une année (2026, 2026-2027).
+_BARE_NUMBER = r"(?<!\d)(?!(?:19|20)\d{2}(?!\d))\d{2,}(?:[\s.,]\d{3})*(?!\d)"
+#: Rubrique de frais (titre de section).
+_FEE_HEADING_RE = re.compile(
+    r"frais|tarif|scolarit[ée]|droits?\s+d['’]inscription|رسوم|معاليم", re.IGNORECASE
+)
+#: Mot de frais suivi d'un nombre dans la même phrase (« Frais d'inscription : 450 »).
+_FEE_WORDS_THEN_NUMBER_RE = re.compile(
+    rf"(?:frais|tarifs?|droits?\s+d['’]inscription|رسوم|معاليم)[^.\n]{{0,60}}?{_BARE_NUMBER}",
+    re.IGNORECASE,
+)
+_BARE_NUMBER_RE = re.compile(_BARE_NUMBER)
+
+#: Note ajoutée au résultat quand des passages ont été écartés.
+FEES_NOTICE = (
+    "{count} passage(s) mentionnant un montant ont été écartés : les frais et montants "
+    "sont donnés uniquement par l'outil get_fees."
+)
+
+
+def states_amount(content: str, section_path: str | None = None) -> bool:
+    """Vrai si le passage énonce un montant (monnaie, ou rubrique de frais chiffrée)."""
+    section = section_path or ""
+    if _AMOUNT_RE.search(content) or _AMOUNT_RE.search(section):
+        return True
+    if _FEE_WORDS_THEN_NUMBER_RE.search(content):
+        return True
+    return bool(_FEE_HEADING_RE.search(section) and _BARE_NUMBER_RE.search(content))
+
+
+def is_configured(settings: Settings) -> bool:
+    """BGE-M3 chargeable et lecteur RAG défini : sinon l'outil n'est pas offert à l'agent."""
+    return bool(
+        settings.rag_components == "bge-m3"
+        and settings.bge_m3_onnx_dir
+        and settings.rag_reader_database_url
+    )
 
 
 class SearchDocumentsInput(BaseModel):
@@ -59,9 +123,10 @@ def _result(passage: CitablePassage, institution: str | None) -> dict:
         entity_type="document_version",
         entity_id=passage.document_version_id,
         version=passage.version_number,
+        # La vue citable n'expose ni la date de publication ni le début de validité.
         published_at=None,
         valid_from=None,
-        valid_to=None,
+        valid_to=passage.valid_to,
     )
     return {
         "chunk_id": str(passage.chunk_id),
@@ -80,7 +145,7 @@ async def run(ctx: CallerContext, params: SearchDocumentsInput) -> dict:
     settings = ctx.settings
     url = settings.rag_reader_database_url
     directory = settings.bge_m3_onnx_dir
-    if not url or settings.rag_components != "bge-m3" or not directory:
+    if not is_configured(settings) or url is None or directory is None:
         raise AppError(
             ErrorCode.SERVICE_UNAVAILABLE, message="Recherche documentaire indisponible."
         )
@@ -93,7 +158,11 @@ async def run(ctx: CallerContext, params: SearchDocumentsInput) -> dict:
     if params.institution is not None:
         by_code = {code: key for key, code in codes.items()}
         if params.institution not in by_code:
-            raise AppError(ErrorCode.SERVICE_UNAVAILABLE, message="Établissement non disponible.")
+            raise AppError(
+                ErrorCode.NOT_FOUND,
+                message="Établissement non publié.",
+                details={"institution": params.institution},
+            )
         institution_id = by_code[params.institution]
 
     try:
@@ -102,18 +171,21 @@ async def run(ctx: CallerContext, params: SearchDocumentsInput) -> dict:
         check_embedder(components.embedder, model)
         store = await VectorStore.connect(settings)
         engine = create_async_engine(url, poolclass=NullPool)
-        async with AsyncSession(engine) as reader:
-            if await reader.scalar(select(func.current_user())) != "smartcampus_rag_reader":
-                raise AppError(ErrorCode.SERVICE_UNAVAILABLE)
-            passages = await search_text(
-                reader,
-                store,
-                components.embedder,
-                params.question,
-                distance=model.distance,
-                institution_id=institution_id,
-                n_results=params.n_results,
-            )
+        try:
+            async with AsyncSession(engine) as reader:
+                if await reader.scalar(select(func.current_user())) != "smartcampus_rag_reader":
+                    raise AppError(ErrorCode.SERVICE_UNAVAILABLE)
+                passages = await search_text(
+                    reader,
+                    store,
+                    components.embedder,
+                    params.question,
+                    distance=model.distance,
+                    institution_id=institution_id,
+                    n_results=min(params.n_results + _EXTRA_RESULTS, _MAX_FETCH),
+                )
+        finally:
+            await engine.dispose()
     except AppError:
         raise
     except Exception as exc:
@@ -122,5 +194,18 @@ async def run(ctx: CallerContext, params: SearchDocumentsInput) -> dict:
             ErrorCode.SERVICE_UNAVAILABLE, message="Recherche documentaire indisponible."
         ) from exc
 
-    results = [_result(p, codes.get(p.institution_id)) for p in passages]
-    return {"ok": True, "data": {"results": results, "total": len(results)}}
+    return {"ok": True, "data": build_results(passages, codes, params.n_results)}
+
+
+def build_results(
+    passages: list[CitablePassage], codes: dict[uuid.UUID, str], n_results: int
+) -> dict:
+    """Résultat rendu au modèle : passages sans montant, au plus `n_results`, et une note
+    si des passages ont été écartés (frais : get_fees seulement)."""
+    kept = [p for p in passages if not states_amount(p.content, p.section_path)]
+    dropped = len(passages) - len(kept)
+    results = [_result(p, codes.get(p.institution_id)) for p in kept[:n_results]]
+    data: dict = {"results": results, "total": len(results)}
+    if dropped:
+        data["notice"] = FEES_NOTICE.format(count=dropped)
+    return data

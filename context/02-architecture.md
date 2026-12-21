@@ -58,7 +58,10 @@ Un seul agent et quatre scénarios guidés dans un graphe LangGraph, avec l'éta
 Dépôt (PDF / DOCX) → MinIO → `job` + `sync_job` dans la même transaction → worker : extraire, découper, vectoriser → publication humaine → citable.
 
 - Indexation dès le dépôt ; publication refusée tant que la version n'est pas indexée (`409 NOT_INDEXED_YET`).
-- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. L'extraction, le découpage et BGE-M3 (SA-44, SA-45) sont branchés mais **désactivés par défaut** (`RAG_COMPONENTS=none`) : les jobs attendent que le modèle soit activé (`backend/app/rag/README.md`). Aucun outil RAG n'est dans le registre (SA-53).
+- Les interfaces sont dans `backend/app/rag/pipeline.py`, le choix des composants dans `components.py`. L'extraction, le découpage et BGE-M3 (SA-44, SA-45) sont branchés mais **désactivés par défaut** (`RAG_COMPONENTS=none`) : les jobs attendent que le modèle soit activé (`backend/app/rag/README.md`).
+- **Outil `search_documents`** (SA-53, source `official_documents`) : lit `v_searchable_chunk` avec le rôle `smartcampus_rag_reader`, filtre facultatif IIT / ISB (les documents sans établissement sont inclus dans chaque filtre). Proposé au LLM **seulement** si `RAG_COMPONENTS=bge-m3`, `BGE_M3_ONNX_DIR` et `RAG_READER_DATABASE_URL` sont définis ; sinon la source est « pas disponible » dans l'admin et l'appel est refusé (`TOOL_UNAVAILABLE`).
+- **Aucun montant par le RAG** : le code écarte tout passage qui énonce un montant (monnaie, ou rubrique de frais chiffrée) et l'indique au modèle ; les frais passent par `get_fees`.
+- L'API charge BGE-M3 (environ 2,3 Go) au **premier** appel de `search_documents`, une fois par processus ; la surcharge `docker-compose.bge-m3.yml` monte les poids dans `backend` et `worker`.
 
 ## Orientation et équivalences
 - **Orientation** (SA-66) : code seul. Diplôme, notes et années viennent du dossier. Information manquante : questions, aucune recommandation. 3 formations au plus, résultat indicatif.
@@ -89,4 +92,4 @@ En dev et test seulement, des en-têtes `X-Dev-*` permettent de parcourir les es
 - `README.md` : les passages sur le sélecteur et les en-têtes.
 
 ## Prévu, pas construit
-Outil et réponses RAG avec sources, vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), correction du QCM et rapport (SA-80), relances et e-mails, LoRA tunisien / Arabizi, RLHF.
+Évaluation de la recherche documentaire (SA-58), vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), correction du QCM et rapport (SA-80), relances et e-mails, LoRA tunisien / Arabizi, RLHF.

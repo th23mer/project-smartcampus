@@ -81,7 +81,12 @@
 | 15/12 | Les responsables IIT / ISB déposent dans leur institution et peuvent créer des documents communs ; admin partout ; la direction ne dépose pas ; hors périmètre → 404 |
 | 15/12 | Relance = nouveau job, sans doublon ; responsables et admin peuvent relancer, documents communs compris |
 | 15/12 | L'échéance archive la version (acteur `system`) |
-| 15/12 | Ni drapeau « confidentiel » ni filtre par formation pour l'instant ; à revoir en SA-53 |
+| 15/12 | Ni drapeau « confidentiel » ni filtre par formation pour l'instant (confirmé en SA-53, voir 21/12) |
+| 21/12 | SA-53 : la recherche documentaire filtre seulement par établissement (IIT / ISB), **sans drapeau « confidentiel » ni filtre par formation** ; seules les versions publiées, valides et indexées sont citables |
+| 21/12 | **Les documents sans établissement** (documents communs) sont inclus dans **chaque** recherche filtrée par établissement |
+| 21/12 | **Montants écartés en code** de la recherche documentaire : un passage qui énonce un montant (DT, TND, dinar, د.ت, دينار, euro, ou rubrique Frais / Tarif / Scolarité chiffrée) n'est jamais rendu ; le résultat le signale et renvoie à `get_fees` (application de la décision du 15/12) |
+| 21/12 | `search_documents` **proposé seulement si BGE-M3 et le lecteur RAG sont configurés** (`RAG_COMPONENTS=bge-m3`, `BGE_M3_ONNX_DIR`, `RAG_READER_DATABASE_URL`) ; sinon source « pas disponible » dans l'admin |
+| 21/12 | **L'API charge BGE-M3** (environ 2,3 Go) au premier appel de `search_documents`, une fois par processus, en plus du worker |
 
 ## Candidats, entretien, équivalence
 | Date | Décision |

@@ -32,6 +32,7 @@ import asyncio
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 import sqlalchemy as sa
@@ -80,6 +81,7 @@ v_searchable_chunk = sa.table(
     sa.column("section_path", sa.Text),
     sa.column("document_version_id", Uuid),
     sa.column("version_number", sa.Integer),
+    sa.column("valid_to", sa.Date),
     sa.column("language", sa.Text),
     sa.column("document_id", Uuid),
     sa.column("code", sa.Text),
@@ -139,6 +141,8 @@ class CitablePassage:
     section_path: str | None
     institution_id: uuid.UUID | None
     vector_metadata: dict[str, Any] = field(default_factory=dict)
+    #: Fin de validité de la version (exclue), None si ouverte.
+    valid_to: date | None = None
 
 
 # --- Modèle d'embedding -------------------------------------------------------------------------
@@ -543,6 +547,7 @@ async def search_citable_passages(
                 section_path=row["section_path"],
                 institution_id=row["institution_id"],
                 vector_metadata=hit.metadata,
+                valid_to=row["valid_to"],
             )
         )
     return passages

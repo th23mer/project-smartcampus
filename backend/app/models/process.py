@@ -195,6 +195,9 @@ class McqAttempt(UUIDPrimaryKey, Timestamps, Base):
     ai_summary: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     candidate_feedback: Mapped[StrNull]
     candidate_feedback_released_at: Mapped[TZNull]
+    #: Validation humaine du rapport (SA-80) : elle ouvre la réservation de l'entretien.
+    reviewed_by: Mapped[uuid.UUID | None] = fk("user_account.id")
+    reviewed_at: Mapped[TZNull]
 
     __table_args__ = (
         enum_check("status", enums.QCM_STATUS),
@@ -202,6 +205,11 @@ class McqAttempt(UUIDPrimaryKey, Timestamps, Base):
         CheckConstraint("time_limit_minutes > 0", name="time_limit_minutes"),
         CheckConstraint("score >= 0", name="score"),
         CheckConstraint("max_score > 0", name="max_score"),
+        CheckConstraint(
+            "(reviewed_at IS NULL) = (reviewed_by IS NULL)"
+            " AND (reviewed_at IS NULL OR status = 'graded')",
+            name="human_review",
+        ),
         Index(
             "uq_mcq_attempt_open",
             "preregistration_id",
@@ -225,6 +233,8 @@ class McqAttemptItem(UUIDPrimaryKey, Timestamps, Base):
     #: Réponse à une question ouverte (SA-79) ; exclusive de `answer_keys`.
     answer_text: Mapped[StrNull]
     is_correct: Mapped[bool | None]
+    #: Analyse d'une réponse ouverte (SA-80) : éléments trouvés, citations, fiabilité.
+    evaluation: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     answered_at: Mapped[TZNull]
 
     __table_args__ = (

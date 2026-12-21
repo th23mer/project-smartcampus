@@ -15,7 +15,7 @@ Règle : **le code d'abord, le LLM quand il le faut**. Schéma : `docs/agent-gra
 | `tool_admin.py` | Registre + interrupteurs en base pour l'admin plateforme (SA-67). |
 | `scenarios/base.py` | Déclaration commune (`Scenario`, `Step`, `Choice`), analyseurs déterministes, extraction LLM, construction du sous-graphe. |
 | `scenarios/preregistration.py` | Scénario complet (SA-74). |
-| `scenarios/appointment.py` | Scénario complet (SA-76) : dossier → objet → créneau → confirmation, outil `book_appointment`. Entretien réservable après le QCM. |
+| `scenarios/appointment.py` | Scénario complet (SA-76) : dossier → objet → créneau → confirmation, outil `book_appointment`. Entretien réservable après le QCM et la validation de son rapport (SA-80). |
 | `scenarios/interview_mcq.py` | Test (QCM) passé dans le chat (SA-79) : consigne, « oui », 12 questions une par une, reprise ; sans LLM. |
 | `scenarios/skeletons.py` | `equivalence` déclaré, `available=False`. |
 | `citations.py` | Cartes sources (F1) : relevées par le code dans les résultats des outils, numérotées S1…S8. |

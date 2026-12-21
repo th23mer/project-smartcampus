@@ -49,6 +49,30 @@ export function resetChat(): void {
   ctx.visitorReady = false;
 }
 
+/** Messages relus à la reprise ; les plus anciens restent en base. */
+const HISTORY_LIMIT = 100;
+
+/**
+ * Reprend la dernière conversation ouverte du candidat connecté : le prochain message y est
+ * envoyé, donc une démarche en cours (test, rendez-vous) continue où elle s'était arrêtée.
+ * Liste vide s'il n'y en a pas, ou pour un visiteur.
+ */
+export async function resumeLatestConversation(): Promise<ChatMessage[]> {
+  if (!getAccessToken()) return [];
+  const page = await api.get<{ items: { id: string }[] }>("/conversations", {
+    query: { status: "open", sort: "-last_message_at", page_size: 1 },
+  });
+  const latest = page.items[0];
+  if (!latest) return [];
+  const history = await api.get<{ items: ChatMessage[] }>(
+    `/conversations/${encodeURIComponent(latest.id)}/messages`,
+    { query: { limit: HISTORY_LIMIT } },
+  );
+  ctx.owner = "user";
+  ctx.conversationId = latest.id;
+  return history.items;
+}
+
 /** Conversation courante (null avant le premier message). */
 export function currentConversationId(): string | null {
   return ctx.conversationId;
@@ -59,14 +83,14 @@ async function ensureConversation(): Promise<string> {
   if (ctx.owner !== owner) resetChat();
   ctx.owner = owner;
   if (owner === "visitor" && !ctx.visitorReady) {
-    await api.post("/visitor-sessions", { locale: "fr" }, { skipDevAuth: true });
+    await api.post("/visitor-sessions", { locale: "fr" });
     ctx.visitorReady = true;
   }
   if (!ctx.conversationId) {
     const conv = await api.post<{ id: string }>(
       "/conversations",
       { channel: "web" },
-      { skipDevAuth: true, idempotencyKey: newUuid() },
+      { idempotencyKey: newUuid() },
     );
     ctx.conversationId = conv.id;
   }
@@ -103,7 +127,6 @@ async function postMessage(body: SendMessageRequest, options: StreamChatOptions)
     body,
     headers: { Accept: "text/event-stream, application/json" },
     signal: options.signal,
-    skipDevAuth: true,
   });
   if (response.headers.get("Content-Type")?.includes("text/event-stream") && response.body) {
     return consumeChatStream(response.body, options);
@@ -115,7 +138,7 @@ async function postMessage(body: SendMessageRequest, options: StreamChatOptions)
 async function visitorQuota(): Promise<Quota | null> {
   if (ctx.owner !== "visitor") return null;
   try {
-    const session = await api.get<{ quota: Quota }>("/visitor-sessions/current", { skipDevAuth: true });
+    const session = await api.get<{ quota: Quota }>("/visitor-sessions/current");
     return session.quota;
   } catch {
     return null;

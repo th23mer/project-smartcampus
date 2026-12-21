@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/app/placeholder-page";
+import { Preregistrations } from "@/components/candidate/preregistrations";
 
 export const metadata: Metadata = { title: "Pré-inscription" };
 
 export default function Page() {
   return (
-    <PlaceholderPage
-      title="Pré-inscription"
-      description="Mon dossier pour la formation choisie : données, pièces justificatives, QCM ciblé."
-      blocks={[
-        { title: "Formation visée", description: "Formation et spécialité, campagne d’admission ouverte (vérifiée par le code).", owner: "SA-12" },
-        { title: "Pièces justificatives", description: "Dépôt et statut de vérification (décision humaine).", owner: "SA-13" },
-        { title: "QCM ciblé", description: "QCM composé à partir de la banque validée ; retour qualitatif, pas de score affiché (D-G).", owner: "F6" },
-        { title: "Demande d’équivalence", description: "Pour les candidats en transfert : relevé de notes et tableau proposé.", owner: "F4" },
-      ]}
-    />
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Pré-inscription</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Vérifie ton dossier et soumets-le. La décision revient toujours au responsable de la formation.
+        </p>
+      </div>
+      <Preregistrations />
+    </div>
   );
 }

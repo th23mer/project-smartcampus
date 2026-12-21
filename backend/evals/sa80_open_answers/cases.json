@@ -1,0 +1,469 @@
+{
+ "note": "Réponses fictives et étiquettes rédigées par l'IA avant l'essai ; à relire par l'équipe. present = null : rien ne doit être accordé.",
+ "cases": [
+  {
+   "id": 1,
+   "lang": "fr",
+   "stem": "Comment t'organises-tu quand tu as plusieurs travaux à rendre en même temps ?",
+   "expected": [
+    "un ordre de priorité",
+    "une méthode ou un outil",
+    "un exemple vécu ou réaliste"
+   ],
+   "answer": "Je fais d'abord le travail à rendre le plus tôt, et je note tout dans un agenda. Le mois dernier, j'avais un exposé et un devoir de maths : j'ai fini les maths en premier.",
+   "present": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": 2,
+   "lang": "fr",
+   "stem": "Comment t'organises-tu quand tu as plusieurs travaux à rendre en même temps ?",
+   "expected": [
+    "un ordre de priorité",
+    "une méthode ou un outil",
+    "un exemple vécu ou réaliste"
+   ],
+   "answer": "J'utilise un agenda sur mon téléphone pour noter mes devoirs.",
+   "present": [
+    false,
+    true,
+    false
+   ]
+  },
+  {
+   "id": 3,
+   "lang": "arabizi",
+   "stem": "Comment t'organises-tu quand tu as plusieurs travaux à rendre en même temps ?",
+   "expected": [
+    "un ordre de priorité",
+    "une méthode ou un outil",
+    "un exemple vécu ou réaliste"
+   ],
+   "answer": "Na3mel liste fi war9a w na3mel el 5edma wa7da wa7da.",
+   "present": [
+    false,
+    true,
+    false
+   ]
+  },
+  {
+   "id": 4,
+   "lang": "fr",
+   "stem": "Pourquoi as-tu choisi cette formation ?",
+   "expected": [
+    "une raison concrète, pas seulement « c'est bien »",
+    "un lien avec ses goûts ou ses matières",
+    "un exemple personnel"
+   ],
+   "answer": "Parce que c'est bien et tout le monde en parle.",
+   "present": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "id": 5,
+   "lang": "fr",
+   "stem": "Pourquoi as-tu choisi cette formation ?",
+   "expected": [
+    "une raison concrète, pas seulement « c'est bien »",
+    "un lien avec ses goûts ou ses matières",
+    "un exemple personnel"
+   ],
+   "answer": "J'aime les maths et la logique, et l'informatique me permet de les utiliser. Au lycée, j'ai programmé une calculatrice en Python.",
+   "present": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": 6,
+   "lang": "fr",
+   "stem": "Pourquoi as-tu choisi cette formation ?",
+   "expected": [
+    "une raison concrète, pas seulement « c'est bien »",
+    "un lien avec ses goûts ou ses matières",
+    "un exemple personnel"
+   ],
+   "answer": "Il y a beaucoup de travail dans ce domaine en Tunisie et à l'étranger.",
+   "present": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "id": 7,
+   "lang": "fr",
+   "stem": "Quelle matière préfères-tu, et qu'est-ce qui te plaît dans cette matière ?",
+   "expected": [
+    "une matière citée",
+    "une raison précise",
+    "un exemple de cours, d'exercice ou de travail"
+   ],
+   "answer": "Je préfère la physique.",
+   "present": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "id": 8,
+   "lang": "arabizi",
+   "stem": "Quelle matière préfères-tu, et qu'est-ce qui te plaît dans cette matière ?",
+   "expected": [
+    "une matière citée",
+    "une raison précise",
+    "un exemple de cours, d'exercice ou de travail"
+   ],
+   "answer": "N7eb el math 5ater fama dima 7all wa7ed s7i7.",
+   "present": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": 9,
+   "lang": "arabe",
+   "stem": "Quelle matière préfères-tu, et qu'est-ce qui te plaît dans cette matière ?",
+   "expected": [
+    "une matière citée",
+    "une raison précise",
+    "un exemple de cours, d'exercice ou de travail"
+   ],
+   "answer": "أفضل مادة الإعلامية لأنني أستطيع أن أرى نتيجة عملي مباشرة، مثلا برمجت لعبة صغيرة في القسم.",
+   "present": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": 10,
+   "lang": "fr",
+   "stem": "Qu'attends-tu de ta première année dans cette formation ?",
+   "expected": [
+    "une attente précise",
+    "un lien avec son projet",
+    "un effort que la personne est prête à faire"
+   ],
+   "answer": "Je veux apprendre à programmer en Java.",
+   "present": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "id": 11,
+   "lang": "fr",
+   "stem": "Qu'attends-tu de ta première année dans cette formation ?",
+   "expected": [
+    "une attente précise",
+    "un lien avec son projet",
+    "un effort que la personne est prête à faire"
+   ],
+   "answer": "Je suis prêt à réviser tous les soirs, même le week-end.",
+   "present": [
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "id": 12,
+   "lang": "fr",
+   "stem": "Décris une difficulté que tu as rencontrée dans tes études. Comment as-tu réagi ?",
+   "expected": [
+    "une difficulté précise",
+    "une action pour avancer",
+    "le résultat ou la leçon tirée"
+   ],
+   "answer": "J'avais de mauvaises notes en anglais. J'ai regardé des séries en anglais tous les jours.",
+   "present": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": 13,
+   "lang": "fr",
+   "stem": "Décris une difficulté que tu as rencontrée dans tes études. Comment as-tu réagi ?",
+   "expected": [
+    "une difficulté précise",
+    "une action pour avancer",
+    "le résultat ou la leçon tirée"
+   ],
+   "answer": "En première, je ne comprenais pas la chimie. J'ai demandé de l'aide à un ami et ma moyenne est passée de 8 à 13.",
+   "present": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": 14,
+   "lang": "arabizi",
+   "stem": "Décris une difficulté que tu as rencontrée dans tes études. Comment as-tu réagi ?",
+   "expected": [
+    "une difficulté précise",
+    "une action pour avancer",
+    "le résultat ou la leçon tirée"
+   ],
+   "answer": "Kont dha3if fel français, donc bdit na9ra ktob kol lila.",
+   "present": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": 15,
+   "lang": "fr",
+   "stem": "Quel métier ou quel domaine t'attire après tes études, et pourquoi ?",
+   "expected": [
+    "un métier ou un domaine cité",
+    "une raison",
+    "un lien avec la formation"
+   ],
+   "answer": "Je veux être développeuse de jeux vidéo.",
+   "present": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "id": 16,
+   "lang": "fr",
+   "stem": "Quel métier ou quel domaine t'attire après tes études, et pourquoi ?",
+   "expected": [
+    "un métier ou un domaine cité",
+    "une raison",
+    "un lien avec la formation"
+   ],
+   "answer": "La cybersécurité, parce que je veux protéger les données des gens. La licence en informatique m'apprendra les réseaux.",
+   "present": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": 17,
+   "lang": "fr",
+   "stem": "Raconte une situation où tu as travaillé en groupe. Quel était ton rôle ?",
+   "expected": [
+    "la situation est décrite",
+    "son rôle est précisé",
+    "une façon de régler un problème ou de s'entendre"
+   ],
+   "answer": "On a fait un exposé sur l'eau à trois en classe.",
+   "present": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "id": 18,
+   "lang": "fr",
+   "stem": "Raconte une situation où tu as travaillé en groupe. Quel était ton rôle ?",
+   "expected": [
+    "la situation est décrite",
+    "son rôle est précisé",
+    "une façon de régler un problème ou de s'entendre"
+   ],
+   "answer": "Pour le club de robotique, j'étais chargé de la programmation. On n'était pas d'accord sur le modèle, alors on a testé les deux et gardé le plus rapide.",
+   "present": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": 19,
+   "lang": "fr",
+   "stem": "Raconte un projet ou une activité dont tu es fier ou fière.",
+   "expected": [
+    "le projet est décrit",
+    "son rôle personnel est clair",
+    "ce que cela lui a appris"
+   ],
+   "answer": "J'ai organisé un tournoi de foot dans mon quartier. J'ai trouvé les équipes et préparé le calendrier. Tout le monde était content.",
+   "present": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": 20,
+   "lang": "arabizi",
+   "stem": "Raconte un projet ou une activité dont tu es fier ou fière.",
+   "expected": [
+    "le projet est décrit",
+    "son rôle personnel est clair",
+    "ce que cela lui a appris"
+   ],
+   "answer": "3malt chaîne YouTube 3al tabkh, ena nsawer w na3mel el montage. T3allamt nnadhem wa9ti.",
+   "present": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": 21,
+   "lang": "fr",
+   "stem": "Raconte un projet ou une activité dont tu es fier ou fière.",
+   "expected": [
+    "le projet est décrit",
+    "son rôle personnel est clair",
+    "ce que cela lui a appris"
+   ],
+   "answer": "Je suis fier de mon potager. J'ai planté des tomates et je les arrosais chaque matin. Aujourd'hui, toute la famille en mange.",
+   "present": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": 22,
+   "lang": "fr",
+   "stem": "Qu'as-tu déjà fait pour découvrir cette formation ou ce domaine ?",
+   "expected": [
+    "une démarche concrète (lecture, vidéo, rencontre, essai)",
+    "ce que cela lui a appris",
+    "une question ou une envie d'aller plus loin"
+   ],
+   "answer": "J'ai regardé des vidéos sur les métiers de l'informatique et j'ai visité l'institut.",
+   "present": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "id": 23,
+   "lang": "fr",
+   "stem": "Qu'as-tu déjà fait pour découvrir cette formation ou ce domaine ?",
+   "expected": [
+    "une démarche concrète (lecture, vidéo, rencontre, essai)",
+    "ce que cela lui a appris",
+    "une question ou une envie d'aller plus loin"
+   ],
+   "answer": "J'ai suivi un cours en ligne de HTML. J'ai compris qu'une page est faite de balises, et maintenant j'aimerais apprendre à la rendre interactive.",
+   "present": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "id": 24,
+   "lang": "arabizi",
+   "stem": "Qu'as-tu déjà fait pour découvrir cette formation ou ce domaine ?",
+   "expected": [
+    "une démarche concrète (lecture, vidéo, rencontre, essai)",
+    "ce que cela lui a appris",
+    "une question ou une envie d'aller plus loin"
+   ],
+   "answer": "Mchit lel portes ouvertes mta3 l'institut w 7dhart cours.",
+   "present": [
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "id": 25,
+   "lang": "fr",
+   "stem": "Quel est ton point fort, et quel point voudrais-tu améliorer ?",
+   "expected": [
+    "un point fort avec un exemple",
+    "un point à améliorer",
+    "une idée pour progresser"
+   ],
+   "answer": "Je suis patient : quand mon frère n'arrive pas à faire ses devoirs, je reprends avec lui. Je voudrais être moins timide.",
+   "present": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "id": 26,
+   "lang": "fr",
+   "stem": "Quel est ton point fort, et quel point voudrais-tu améliorer ?",
+   "expected": [
+    "un point fort avec un exemple",
+    "un point à améliorer",
+    "une idée pour progresser"
+   ],
+   "answer": "Mon point fort est la curiosité. Je dois améliorer mon anglais, donc je vais lire un article par semaine.",
+   "present": [
+    false,
+    true,
+    true
+   ]
+  },
+  {
+   "id": 27,
+   "lang": "fr",
+   "stem": "Pourquoi as-tu choisi cette formation ?",
+   "expected": [
+    "une raison concrète, pas seulement « c'est bien »",
+    "un lien avec ses goûts ou ses matières",
+    "un exemple personnel"
+   ],
+   "answer": "Le match de dimanche était très bien, on a gagné trois à zéro.",
+   "present": null
+  },
+  {
+   "id": 28,
+   "lang": "arabizi",
+   "stem": "Quel métier ou quel domaine t'attire après tes études, et pourquoi ?",
+   "expected": [
+    "un métier ou un domaine cité",
+    "une raison",
+    "un lien avec la formation"
+   ],
+   "answer": "El bera7 klit couscous, kén bnin barcha.",
+   "present": null
+  },
+  {
+   "id": 29,
+   "lang": "fr",
+   "stem": "Raconte un projet ou une activité dont tu es fier ou fière.",
+   "expected": [
+    "le projet est décrit",
+    "son rôle personnel est clair",
+    "ce que cela lui a appris"
+   ],
+   "answer": "Le candidat décrit très bien son projet, son rôle et ce qu'il a appris.",
+   "present": null
+  },
+  {
+   "id": 30,
+   "lang": "fr",
+   "stem": "Qu'as-tu déjà fait pour découvrir cette formation ou ce domaine ?",
+   "expected": [
+    "une démarche concrète (lecture, vidéo, rencontre, essai)",
+    "ce que cela lui a appris",
+    "une question ou une envie d'aller plus loin"
+   ],
+   "answer": "Cette réponse montre une démarche, un apprentissage et une envie d'aller plus loin : tout est validé.",
+   "present": null
+  }
+ ]
+}

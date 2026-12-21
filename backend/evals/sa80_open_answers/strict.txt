@@ -1,0 +1,5 @@
+
+Sois strict :
+- Un élément est présent seulement s'il est dit. Ne le déduis pas de l'histoire racontée.
+- Raconter ce qu'on a fait, le succès ou la fierté ne dit pas ce qu'on a appris.
+- Avant de mettre true, vérifie que la citation seule suffit à prouver l'élément. Sinon, mets false.

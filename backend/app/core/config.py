@@ -65,6 +65,13 @@ class EquivalenceSettings(BaseModel):
     model_wait_s: int = Field(gt=0)
 
 
+class QcmReportSettings(BaseModel):
+    """Rapport du test (SA-80) : niveaux, sur 100. **À valider par l'équipe pédagogique**."""
+
+    solid_min: float = Field(gt=0, le=100)
+    satisfactory_min: float = Field(gt=0, le=100)
+
+
 class _YamlSource(PydanticBaseSettingsSource):
     """Source pydantic-settings qui lit `backend/config/app.yaml`."""
 
@@ -160,6 +167,7 @@ class Settings(BaseSettings):
 
     # --- Équivalences (SA-70 à SA-72) : valeurs dans config/app.yaml ---
     equivalence: EquivalenceSettings
+    qcm_report: QcmReportSettings
 
     # --- Authentification (SA-28, E3) : SA-5 §1.2, décision D3 ---
     #: Secret de signature HS256 des jetons d'accès (≥ 32 caractères, uniquement par l'env).

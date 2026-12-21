@@ -10,7 +10,7 @@ from tests.models.conftest import run_alembic
 
 pytestmark = pytest.mark.db
 
-HEAD = "0014_passation_qcm"  # SA-79 : réponse libre, alerte « banque insuffisante » (20/12)
+HEAD = "0015_rapport_qcm"  # SA-80 : analyse des réponses, validation du rapport (20/12)
 #: Tables du checkpointer LangGraph (0008) : sans modèle SQLAlchemy.
 LANGGRAPH_TABLES = {"checkpoint_migrations", "checkpoints", "checkpoint_blobs", "checkpoint_writes"}
 VIEWS = {"v_searchable_chunk", "v_document_index_state", "v_pending_validation"}

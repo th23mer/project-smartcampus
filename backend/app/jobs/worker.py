@@ -41,7 +41,8 @@ n'est marqué en échec ; les `delete` continuent. Un `upsert` enregistré sans 
 (`sync_job.embedding_model_id` NULL) prend le modèle actif au moment du traitement.
 
 Les jobs `equivalence_analysis` (SA-70, SA-71) sont traités par `app/jobs/equivalence.py` ; sans
-LLM ou sans embedder, ils retournent en file sans consommer d'essai.
+LLM ou sans embedder, ils retournent en file sans consommer d'essai. Les jobs `qcm_report` (SA-80)
+suivent la même règle, voir `app/jobs/qcm_report.py`.
 
 Lancement :
 
@@ -72,7 +73,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.storage import FileStorage, StoredFileNotFoundError
-from app.jobs import equivalence
+from app.jobs import equivalence, qcm_report
 from app.models import Document, DocumentChunk, DocumentVersion, EmbeddingModel, Job, SyncJob
 from app.rag.components import (
     WAITING_FOR_ACTIVE_MODEL,
@@ -99,7 +100,7 @@ logger = logging.getLogger("app.jobs.worker")
 SessionFactory = Callable[[], AsyncSession]
 
 #: Types de jobs traités par ce worker (les autres restent en file pour leur propre worker).
-HANDLED_JOB_TYPES: tuple[str, ...] = ("vector_sync", equivalence.JOB_TYPE)
+HANDLED_JOB_TYPES: tuple[str, ...] = ("vector_sync", equivalence.JOB_TYPE, qcm_report.JOB_TYPE)
 
 #: Taille maximale du message d'erreur enregistré (`job.last_error`).
 ERROR_MAX_LEN = 500
@@ -481,6 +482,8 @@ class Worker:
                     outcome = await self._vector_sync(job)
                 elif job.job_type == equivalence.JOB_TYPE:
                     outcome = await self._equivalence(job)
+                elif job.job_type == qcm_report.JOB_TYPE:
+                    outcome = await self._qcm_report(job)
                 else:  # pragma: no cover - filtré à la prise
                     raise DefinitiveJobError(
                         "unknown_job_type", f"Type de job non traité : {job.job_type}."
@@ -536,6 +539,17 @@ class Worker:
                 ),
                 job.id,
             )
+        return await self._write(job, write)
+
+    async def _qcm_report(self, job: ClaimedJob) -> JobOutcome:
+        """Correction et rapport d'un test (SA-80), voir `app/jobs/qcm_report.py`."""
+        client = contextlib.nullcontext(self.http) if self.http else httpx.AsyncClient()
+        async with client as http:
+            write = await qcm_report.prepare(self.session_factory, self.settings, http, job.id)
+        return await self._write(job, write)
+
+    async def _write(self, job: ClaimedJob, write: equivalence.Writer) -> JobOutcome:
+        """Résultat préparé hors transaction, écrit avec la fin du job."""
         async with self.session_factory() as s:
             await _lock_owned(s, job.id, self.config.worker_id)
             status, result = await write(s)

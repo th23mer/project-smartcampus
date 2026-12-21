@@ -129,6 +129,7 @@ def action_turn(action: dict[str, Any]) -> dict[str, Any]:
         ("rdv svp", "appointment"),
         ("je veux un rdv pour l'entretien", "appointment"),
         ("rendez-vous d'inscription", "appointment"),
+        ("Je veux réserver mon entretien", "appointment"),
         ("je veux demander une équivalence", "equivalence"),
         ("je veux passer le QCM", "interview_mcq"),
         # Questions d'information ou sans demande évidente : l'agent répond.
@@ -460,3 +461,22 @@ def test_graphe_exportable_en_mermaid() -> None:
     mermaid = compiled_graph().get_graph(xray=True).draw_mermaid()
     for node in ("route", "agent", "tools", "fallback", "preregistration", "consent"):
         assert node in mermaid
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Votre rendez-vous est confirmé pour le 24 décembre 2026 à 10h00.", "appointment"),
+        ("Le premier rendez-vous est le 24 décembre 2026. Voulez-vous confirmer ?", "appointment"),
+        ("J'ai bien réservé votre entretien.", "appointment"),
+        ("Votre préinscription a été enregistrée.", "preregistration"),
+        ("Votre rendez-vous n'est pas confirmé.", None),
+        ("Vous pouvez prendre rendez-vous avec un conseiller.", None),
+        ("Les frais de la licence sont de 5 200 DT, source : fiche officielle.", None),
+    ],
+)
+def test_demarche_annoncee_sans_etre_faite(text: str, expected: str | None) -> None:
+    """Vu avec Qwen3-14B le 21/12 : « Votre rendez-vous est confirmé », sans rien en base."""
+    from app.agents.agent_loop import false_claim
+
+    assert false_claim(text) == expected

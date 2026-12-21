@@ -15,12 +15,16 @@
   `agent_max_steps` borne la boucle ;
 - un candidat connecté a au plus `agent_candidate_turns_per_day` tours traités par le LLM sur
   24 h ; au-delà, réponse fixe sans appel au LLM (boutons et scénarios restent utilisables) ;
+- la boucle libre n'écrit rien et ne lit aucun rendez-vous : une réponse qui annonce une démarche
+  enregistrée ou une date de rendez-vous est **inventée**, elle est remplacée par un texte fixe et
+  le bouton du scénario guidé (`false_claim`) ;
 - LLM absent ou en panne : l'erreur `LLM_UNAVAILABLE` / `LLM_TIMEOUT` remonte au répondeur, qui
   applique le secours déterministe existant (503 / 504, SA-5 §3.5).
 """
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -34,6 +38,7 @@ from app.agents.citations import collect_citations, final_citations, merge_citat
 from app.agents.conversation_context import build_conversation_context
 from app.agents.llm import chat_with_tools
 from app.agents.prompts import load_prompt, render_prompt
+from app.agents.routing import normalize
 from app.agents.state import AgentContext, AgentState
 from app.agents.tools_registry import (
     WRITE_TOOL_SCENARIO,
@@ -69,6 +74,32 @@ _GUARD_ERRORS = _CALL_ERRORS | {
     "RATE_LIMITED",
 }
 RATE_LIMITED_PROMPT = "agent_rate_limited_fr.txt"
+NOTHING_SAVED_PROMPT = "agent_nothing_saved_fr.txt"
+
+_DONE = (
+    r"(est|sont|a ete|ont ete) (bien |maintenant |desormais )?(confirme|reserve|enregistre)e?s?\b"
+)
+_MEETING = r"\b(rendez-? ?vous|rdv|entretien|creneau|reservation)\b"
+_MONTHS = r"(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)"
+#: Démarche annoncée comme faite, ou date de rendez-vous (texte normalisé) → scénario à proposer.
+_FALSE_CLAIMS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "appointment",
+        re.compile(
+            rf"{_MEETING}[^.!?]{{0,40}}\b{_DONE}"
+            rf"|{_MEETING}[^.!?]{{0,60}}"
+            rf"\b(\d{{1,2}} {_MONTHS}|\d{{1,2}} ?h(\d{{2}})?\b|\d{{1,2}}:\d{{2}})"
+            rf"|\bj'ai (bien )?(reserve|confirme|fixe|planifie)\b[^.!?]{{0,40}}{_MEETING}"
+        ),
+    ),
+    (
+        "preregistration",
+        re.compile(
+            rf"\b(preinscription|inscription|candidature)\b[^.!?]{{0,40}}\b{_DONE}"
+            r"|\bj'ai (bien )?(enregistre|confirme)\b[^.!?]{0,40}\b(pre)?inscription\b"
+        ),
+    ),
+)
 
 
 def _initial_messages(state: AgentState, ctx: AgentContext) -> list[dict[str, Any]]:
@@ -80,6 +111,12 @@ def _initial_messages(state: AgentState, ctx: AgentContext) -> list[dict[str, An
     addendum = render_prompt(AGENT_PROMPT, {"today": ctx.caller.today.isoformat()})
     turns[0] = {"role": "system", "content": f"{turns[0]['content']}\n\n{addendum}"}
     return turns
+
+
+def false_claim(text: str) -> str | None:
+    """Scénario à proposer si le LLM annonce une démarche qu'il n'a pas pu faire, sinon `None`."""
+    norm = normalize(text)
+    return next((code for code, pattern in _FALSE_CLAIMS if pattern.search(norm)), None)
 
 
 async def candidate_turns_today(caller: CallerContext) -> int:
@@ -168,6 +205,27 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
     )
     if not result.tool_calls:
         text = result.text or ""
+        if scenario := false_claim(text):
+            ctx.record(
+                agent=AGENT_NAME,
+                step_type="guardrail",
+                status="refused",
+                error_code="FALSE_CLAIM",
+                result_summary=f"démarche annoncée sans être faite → {scenario}",
+            )
+            return Command(
+                goto=END,
+                update={
+                    "agent_steps": steps,
+                    "route": "agent",
+                    "reply": {
+                        "text": load_prompt(NOTHING_SAVED_PROMPT),
+                        "suggested_actions": [actions.start_scenario(scenario)],
+                        "finish_reason": "completed",
+                        "grounding": "not_applicable",
+                    },
+                },
+            )
         citations = final_citations(state.get("citations") or [])
         return Command(
             goto=END,

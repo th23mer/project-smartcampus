@@ -1,0 +1,14 @@
+Formation : {programme}
+Note du test : {score} sur 100 ({level})
+
+Résultats par critère :
+{criteria}
+
+Points forts :
+{strengths}
+
+Difficultés :
+{difficulties}
+
+Points à aborder pendant l'entretien :
+{interview_points}

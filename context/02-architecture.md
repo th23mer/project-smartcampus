@@ -44,7 +44,7 @@ Un seul agent et quatre scénarios guidés dans un graphe LangGraph, avec l'éta
 |---|---|
 | `preregistration` | actif (SA-74) |
 | `appointment` | actif (SA-76) |
-| `interview_mcq` | actif (SA-79) : test de 12 questions validées, sans LLM ; la correction arrive avec SA-80 |
+| `interview_mcq` | actif (SA-79) : test de 12 questions validées, sans LLM. À la remise, le worker prépare le rapport (SA-80, `app/services/qcm_reports/`) : le code corrige et note, le LLM analyse les réponses ouvertes et rédige ; un responsable valide, puis l'entretien est réservable |
 | `equivalence` | squelette ; l'API SA-70 à 72 existe |
 
 - **Registre unique** des outils : `backend/app/agents/tools_registry.py`. Lecture : `search_catalogue`, `explore_paths_from`, `get_fees`, `get_admission_conditions`, `check_eligibility`, `recommend_orientation`. Écriture : `create_preregistration`, `book_appointment`, `start_interview_mcq`. Le LLM ne voit que la lecture.
@@ -74,22 +74,20 @@ Dépôt (PDF / DOCX) → MinIO → `job` + `sync_job` dans la même transaction 
 | `backend/app/services/` | règles métier |
 | `backend/app/agents/`, `app/tools/` | graphe, scénarios, registre, outils |
 | `backend/app/rag/`, `app/jobs/` | RAG, worker et tâches planifiables |
-| `backend/app/models/`, `backend/alembic/versions/` | tables, migrations (0001 à 0014) |
+| `backend/app/models/`, `backend/alembic/versions/` | tables, migrations (0001 à 0015) |
 | `backend/config/app.yaml` ; `.env` | réglages non secrets ; secrets |
 | `backend/scripts/official_data/` | catalogue officiel relevé sur iit.tn et isb.tn |
 | `frontend/src/app/` | espaces visiteur, candidat, staff (page Profil du candidat reliée à l'API ; autres pages candidat et staff : surtout des squelettes) |
 
 Pile : Python 3.12, FastAPI, SQLAlchemy 2 async, Alembic, `uv`, LangGraph 1.3.3 ; Next.js, Tailwind, shadcn/ui ; Docker Compose. Lancement et tests : `README.md`.
 
-## Provisoire : le sélecteur de rôle
-En dev et test seulement, des en-têtes `X-Dev-*` permettent de parcourir les espaces sans se connecter. **À retirer dès que la connexion couvre tous les rôles**, staff compris. Rien de nouveau ne doit en dépendre.
+## Provisoire : les en-têtes `X-Dev-*`
+Le sélecteur de rôle du front est **retiré** (21/12) : tous les espaces passent par la connexion ; les comptes staff se créent avec `scripts/create_staff.py`. En dev et test, le backend accepte encore des en-têtes `X-Dev-*`, utilisés par les tests. Rien de nouveau ne doit en dépendre.
 
-À enlever ce jour-là :
-- frontend : `components/app/dev-role-switcher.tsx`, `lib/api/dev-identity.ts`, et leur usage dans `app/layout.tsx`, `components/auth/require-role.tsx`, `lib/api/client.ts`, `lib/config.ts` ;
+Reste à enlever :
 - backend : `DevHeaderAuthBackend` dans `app/core/security.py`, le réglage dans `app/core/config.py`, `scripts/dev_accounts.py` et son appel dans `scripts/import_official.py` ;
 - tests : passer des en-têtes `X-Dev-*` à de vrais jetons, supprimer `tests/verification/test_selecteur_de_role.py` ;
-- `docker-compose.yml` : le montage de `dev-identity.ts` dans le service `backend` ;
-- `README.md` : les passages sur le sélecteur et les en-têtes.
+- `README.md` : les passages sur les en-têtes.
 
 ## Prévu, pas construit
-Évaluation de la recherche documentaire (SA-58), vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), correction du QCM et rapport (SA-80), relances et e-mails, LoRA tunisien / Arabizi, RLHF.
+Évaluation de la recherche documentaire (SA-58), vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), relances et e-mails, LoRA tunisien / Arabizi, RLHF.

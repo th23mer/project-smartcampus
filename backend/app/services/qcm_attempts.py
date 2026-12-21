@@ -61,6 +61,7 @@ from app.schemas.qcm_attempts import (
 )
 from app.services import preregistrations
 from app.services.catalogue.publication import LEAD_ROLES, ROLE_INSTITUTION_CODE
+from app.services.qcm_reports.queue import enqueue as enqueue_report
 
 #: Dossier vérifié : le test peut être passé.
 TESTABLE_STATUSES = frozenset({"under_review", "interview_stage"})
@@ -110,17 +111,17 @@ def _is_candidate(user: CurrentUser) -> bool:
     return Role.CANDIDATE in user.roles and not user.is_staff
 
 
-def _require_candidate(user: CurrentUser) -> None:
+def require_candidate(user: CurrentUser) -> None:
     if not _is_candidate(user):
         raise AppError(ErrorCode.FORBIDDEN)
 
 
-def _require_staff(user: CurrentUser) -> None:
+def require_staff(user: CurrentUser) -> None:
     if not user.roles & (LEAD_ROLES | {Role.INTERVIEW_LEAD}):
         raise AppError(ErrorCode.FORBIDDEN)
 
 
-async def _attempt(
+async def visible_attempt(
     session: AsyncSession, user: CurrentUser, attempt_id: uuid.UUID, *, lock: bool = False
 ) -> tuple[McqAttempt, Preregistration]:
     """Test visible de l'appelant (droits de la préinscription) ; 404 sinon."""
@@ -131,7 +132,7 @@ async def _attempt(
     if attempt is None:
         # Un rôle sans accès aux dossiers reçoit 403, que le test existe ou non.
         if not _is_candidate(user):
-            _require_staff(user)
+            require_staff(user)
         raise AppError(ErrorCode.NOT_FOUND)
     prereg = await preregistrations.get_accessible(session, user, attempt.preregistration_id)
     return attempt, prereg
@@ -181,7 +182,11 @@ async def _ensure_usable(
     if attempt.status == "expired":
         raise AppError(ErrorCode.QCM_EXPIRED)
     if attempt.status not in OPEN:
-        raise not_available(f"status_{attempt.status}", status=attempt.status)
+        raise not_available(
+            f"status_{attempt.status}",
+            status=attempt.status,
+            report_validated=attempt.reviewed_at is not None,
+        )
     if prereg.status not in TESTABLE_STATUSES:
         raise not_available("preregistration_status", preregistration_status=prereg.status)
 
@@ -211,6 +216,7 @@ def _out(attempt: McqAttempt, programme_id: uuid.UUID, answered: int) -> QcmOut:
         started_at=attempt.started_at,
         submitted_at=attempt.submitted_at,
         assigned_by=attempt.assigned_by,
+        report_validated=attempt.reviewed_at is not None,
     )
 
 
@@ -244,7 +250,7 @@ async def _session_out(
 
 
 async def get(session: AsyncSession, user: CurrentUser, attempt_id: uuid.UUID) -> QcmOut:
-    attempt, prereg = await _attempt(session, user, attempt_id)
+    attempt, prereg = await visible_attempt(session, user, attempt_id)
     answered = (await _answered(session, [attempt.id])).get(attempt.id, 0)
     return _out(attempt, prereg.programme_id, answered)
 
@@ -258,7 +264,7 @@ async def list_(
 ) -> Page[QcmOut]:
     """Tests visibles : les siens (candidat), ceux de son périmètre (staff)."""
     if not _is_candidate(user):
-        _require_staff(user)
+        require_staff(user)
     scope = await preregistrations.visibility(session, user)
     stmt = (
         select(McqAttempt, Preregistration.programme_id)
@@ -287,7 +293,7 @@ async def latest_by_preregistration(
     session: AsyncSession, user: CurrentUser, preregistration_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, QcmOut]:
     """Dernier test de chaque dossier du candidat (absent : jamais passé)."""
-    _require_candidate(user)
+    require_candidate(user)
     rows = (
         await session.execute(
             select(McqAttempt, Preregistration.programme_id)
@@ -423,8 +429,8 @@ async def _compose(session: AsyncSession, prereg: Preregistration) -> list[McqQu
         raise
 
 
-async def _alert_leads(session: AsyncSession, programme: Programme) -> None:
-    """Prévient les responsables qu'un test n'a pas pu être créé (une alerte non lue à la fois)."""
+async def lead_ids(session: AsyncSession, programme: Programme) -> set[uuid.UUID]:
+    """Comptes des responsables académiques de l'établissement de la formation."""
     institution = await session.scalar(
         select(Institution.code).where(Institution.id == programme.institution_id)
     )
@@ -435,6 +441,11 @@ async def _alert_leads(session: AsyncSession, programme: Programme) -> None:
         .where(RoleRow.code.in_(roles), UserRole.revoked_at.is_(None))
         .distinct()
     )
+    return set(leads)
+
+
+async def _alert_leads(session: AsyncSession, programme: Programme) -> None:
+    """Prévient les responsables qu'un test n'a pas pu être créé (une alerte non lue à la fois)."""
     warned = set(
         await session.scalars(
             select(Notification.user_id).where(
@@ -444,7 +455,7 @@ async def _alert_leads(session: AsyncSession, programme: Programme) -> None:
             )
         )
     )
-    for user_id in set(leads) - warned:
+    for user_id in await lead_ids(session, programme) - warned:
         session.add(
             Notification(
                 user_id=user_id,
@@ -472,7 +483,7 @@ async def _create(
     """Ouvre un test, sans valider la transaction. Verrou sur le dossier : un seul test ouvert."""
     candidate = _is_candidate(user)
     if not candidate:
-        _require_staff(user)
+        require_staff(user)
         if reason is None:
             raise _invalid("reason", "required")
     prereg = await preregistrations.get_accessible(session, user, preregistration_id, lock=True)
@@ -570,7 +581,7 @@ async def begin(
     session: AsyncSession, user: CurrentUser, preregistration_id: uuid.UUID
 ) -> QcmSessionOut:
     """Outil de l'agent : crée le test du candidat et le démarre, en une seule transaction."""
-    _require_candidate(user)
+    require_candidate(user)
     attempt, prereg = await _create(session, user, preregistration_id, None, "ai_agent")
     _start(session, attempt, user, "ai_agent")
     await session.commit()
@@ -580,8 +591,8 @@ async def begin(
 
 async def start(session: AsyncSession, user: CurrentUser, attempt_id: uuid.UUID) -> QcmSessionOut:
     """Démarre le test, ou le **reprend** à la première question sans réponse."""
-    _require_candidate(user)
-    attempt, prereg = await _attempt(session, user, attempt_id, lock=True)
+    require_candidate(user)
+    attempt, prereg = await visible_attempt(session, user, attempt_id, lock=True)
     await _ensure_usable(session, attempt, prereg)
     _start(session, attempt, user, "candidate")
     await session.commit()
@@ -591,8 +602,8 @@ async def start(session: AsyncSession, user: CurrentUser, attempt_id: uuid.UUID)
 
 async def current(session: AsyncSession, user: CurrentUser, attempt_id: uuid.UUID) -> QcmSessionOut:
     """Question courante d'un test en cours (lecture)."""
-    _require_candidate(user)
-    attempt, prereg = await _attempt(session, user, attempt_id)
+    require_candidate(user)
+    attempt, prereg = await visible_attempt(session, user, attempt_id)
     await _ensure_usable(session, attempt, prereg)
     return await _session_out(session, attempt, prereg)
 
@@ -609,8 +620,8 @@ async def answer(
 
     `submit_when_complete` : la dernière réponse remet aussi le test, dans la même transaction.
     """
-    _require_candidate(user)
-    attempt, prereg = await _attempt(session, user, attempt_id, lock=True)
+    require_candidate(user)
+    attempt, prereg = await visible_attempt(session, user, attempt_id, lock=True)
     await _ensure_usable(session, attempt, prereg)
     if attempt.status != "in_progress":
         raise not_available("not_started", status=attempt.status)
@@ -633,30 +644,32 @@ async def answer(
     item.answered_at = now_utc()
     await session.flush()
     if submit_when_complete and await _current_item(session, attempt.id) is None:
-        _submit(session, attempt, user)
+        await _submit(session, attempt, user)
     await session.commit()
     await session.refresh(attempt)
     return await _session_out(session, attempt, prereg)
 
 
-def _submit(session: AsyncSession, attempt: McqAttempt, user: CurrentUser) -> None:
+async def _submit(session: AsyncSession, attempt: McqAttempt, user: CurrentUser) -> None:
+    """Remise : le rapport est préparé en arrière-plan (SA-80)."""
     previous = attempt.status
     attempt.status = "submitted"
     attempt.submitted_at = now_utc()
     _history(session, attempt, previous, "candidate", user.id)
+    await enqueue_report(session, attempt.id, user.id)
 
 
 async def submit(session: AsyncSession, user: CurrentUser, attempt_id: uuid.UUID) -> QcmOut:
-    """Remet le test complet. L'entretien devient réservable (SA-76)."""
-    _require_candidate(user)
-    attempt, prereg = await _attempt(session, user, attempt_id, lock=True)
+    """Remet le test complet. L'entretien attend la validation du rapport (SA-80)."""
+    require_candidate(user)
+    attempt, prereg = await visible_attempt(session, user, attempt_id, lock=True)
     await _ensure_usable(session, attempt, prereg)
     answered = (await _answered(session, [attempt.id])).get(attempt.id, 0)
     if attempt.status != "in_progress" or answered < attempt.question_count:
         raise not_available(
             "unanswered_questions", answered=answered, question_count=attempt.question_count
         )
-    _submit(session, attempt, user)
+    await _submit(session, attempt, user)
     await session.commit()
     await session.refresh(attempt)
     return _out(attempt, prereg.programme_id, answered)
@@ -666,8 +679,8 @@ async def cancel(
     session: AsyncSession, user: CurrentUser, attempt_id: uuid.UUID, reason: str
 ) -> QcmOut:
     """Annulation par le staff (motif obligatoire) ; un autre test peut ensuite être ouvert."""
-    _require_staff(user)
-    attempt, prereg = await _attempt(session, user, attempt_id, lock=True)
+    require_staff(user)
+    attempt, prereg = await visible_attempt(session, user, attempt_id, lock=True)
     if _due(attempt):
         _expire(session, attempt)
         await session.commit()

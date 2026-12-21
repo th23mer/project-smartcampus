@@ -63,10 +63,11 @@ _INFO = re.compile(
     r"|conditions?|documents?|papiers?)\b"
 )
 _SHORT_MESSAGE_WORDS = 4
-#: « rdv pour l'entretien », « rendez-vous d'inscription » : deux démarches citées, mais c'est bien
-#: un rendez-vous qui est demandé.
+#: « rdv pour l'entretien », « réserver mon entretien », « rendez-vous d'inscription » : deux
+#: démarches citées, mais c'est bien un rendez-vous qui est demandé.
 _APPOINTMENT_FOR = re.compile(
     r"\b(rendez-? ?vous|rdv)\s+(pour\s+|de\s+|d')(l'|un\s+|mon\s+|une\s+)?(entretien|inscription)\b"
+    r"|\b(reserver|reservation|fixer|planifier|n?a?7jez)\b.{0,15}\bentretien\b"
 )
 
 

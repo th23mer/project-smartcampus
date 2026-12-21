@@ -11,7 +11,9 @@ import {
   ClipboardCheck,
   FileStack,
   FileText,
+  GraduationCap,
   LayoutDashboard,
+  MessageCircle,
   Radar,
   UserRound,
 } from "lucide-react";
@@ -20,6 +22,7 @@ import { RequireRole } from "@/components/auth/require-role";
 
 const CANDIDATE_NAV: NavItem[] = [
   { href: "/candidat", label: "Tableau de bord", icon: LayoutDashboard },
+  { href: "/candidat/chat", label: "Assistant", icon: MessageCircle },
   { href: "/candidat/profil", label: "Mon profil", icon: UserRound },
   { href: "/candidat/pre-inscription", label: "Pré-inscription", icon: FileText },
   { href: "/candidat/rendez-vous", label: "Rendez-vous", icon: CalendarClock },
@@ -29,6 +32,7 @@ const STAFF_NAV: NavItem[] = [
   { href: "/staff", label: "Vue d'ensemble", icon: LayoutDashboard },
   { href: "/staff/catalogue", label: "Catalogue", icon: BookOpen },
   { href: "/staff/validations", label: "Validations en attente", icon: ClipboardCheck },
+  { href: "/staff/rapports", label: "Rapports de test", icon: GraduationCap },
   { href: "/staff/documents", label: "Documents officiels", icon: FileStack },
   { href: "/staff/lacunes", label: "Radar des lacunes", icon: Radar },
 ];

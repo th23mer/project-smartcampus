@@ -87,7 +87,7 @@ def _skip(reason: str) -> Writer:
     return write
 
 
-def _model_error(exc: AppError) -> Exception:
+def model_error(exc: AppError) -> Exception:
     """Serveur injoignable → attendre ; délai dépassé, requête refusée ou réponse vide → erreur."""
     cause = exc.__context__
     if exc.code == ErrorCode.LLM_TIMEOUT and not isinstance(cause, httpx.ConnectTimeout):
@@ -114,7 +114,7 @@ async def prepare(ctx: EquivalenceContext, job_id: uuid.UUID) -> Writer:
             return await _prepare_comparison(ctx, target_id, job_id)
     except AppError as exc:
         if exc.code in (ErrorCode.LLM_UNAVAILABLE, ErrorCode.LLM_TIMEOUT):
-            raise _model_error(exc) from exc
+            raise model_error(exc) from exc
         raise
     raise ValueError(f"Tâche d'équivalence inconnue : {task!r}")
 
@@ -201,7 +201,7 @@ async def _rationales(
         except AppError as exc:
             if exc.code not in (ErrorCode.LLM_UNAVAILABLE, ErrorCode.LLM_TIMEOUT):
                 raise
-            error = _model_error(exc)
+            error = model_error(exc)
             logger.warning("Justification impossible : %s", error)
             if isinstance(error, ModelUnavailableError | LlmTimeoutError):
                 break  # serveur absent ou trop lent : inutile d'insister pour chaque ligne

@@ -99,6 +99,40 @@ class MissingItem(BaseModel):
     message: str
 
 
+#: Pièces déposables, mêmes valeurs que `candidate_attachment.attachment_type`.
+PreregistrationDocType = Literal["bac_transcript", "diploma", "grade_transcript"]
+
+
+class PreregistrationDocumentMetadata(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    doc_type: PreregistrationDocType
+
+
+class RequiredDocument(BaseModel):
+    doc_type: PreregistrationDocType
+    label: str
+    deposited: bool
+
+
+class PreregistrationDocumentOut(BaseModel):
+    id: uuid.UUID
+    doc_type: PreregistrationDocType
+    file_name: str
+    size_bytes: int
+    review_status: Literal["pending", "accepted", "rejected"]
+    rejection_reason: str | None
+    uploaded_at: datetime
+    removable: bool = Field(description="Le candidat peut encore retirer cette pièce.")
+
+
+class PreregistrationDocumentsOut(BaseModel):
+    """Pièces exigées (règle du code, selon le profil) et pièces déposées par le candidat."""
+
+    required: list[RequiredDocument]
+    items: list[PreregistrationDocumentOut]
+
+
 class Completeness(BaseModel):
     complete: bool
     missing: list[MissingItem]

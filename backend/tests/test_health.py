@@ -2,8 +2,10 @@
 
 import os
 
+import httpx
 import pytest
 
+from app.services import llm_status
 from tests.conftest import build_app, make_settings
 
 
@@ -84,3 +86,54 @@ def test_openapi_in_french(client):
     assert "/api/v1/health" in spec["paths"]
     assert "ErrorResponse" in spec["components"]["schemas"]
     assert client.get("/docs").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        (200, {"data": [{"id": "qwen3-14b"}]}, "ok"),
+        (200, {"data": []}, "down"),
+        (200, ["inattendu"], "down"),
+        (404, {}, "down"),
+    ],
+)
+async def test_etat_du_modele(status, body, expected):
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(status, json=body)
+
+    settings = make_settings(llm_base_url="https://llm.example/v1", llm_model="qwen3-14b")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        assert await llm_status.check(settings, client) == expected
+    assert seen == ["https://llm.example/v1/models"]
+
+
+async def test_etat_du_modele_injoignable():
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refusé", request=request)
+
+    settings = make_settings(llm_base_url="https://llm.example/v1", llm_model="qwen3-14b")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        assert await llm_status.check(settings, client) == "down"
+
+
+async def test_un_seul_appel_au_modele_par_periode(monkeypatch):
+    calls = []
+
+    async def fake(settings, client):
+        calls.append(1)
+        return "ok"
+
+    monkeypatch.setattr(llm_status, "_cache", None)
+    monkeypatch.setattr(llm_status, "check", fake)
+    settings = make_settings(llm_base_url="https://llm.example/v1", llm_model="qwen3-14b")
+    assert [await llm_status.current(settings) for _ in range(3)] == ["ok"] * 3
+    assert len(calls) == 1
+
+
+def test_health_llm_est_public(client, monkeypatch):
+    monkeypatch.setattr(llm_status, "_cache", None)
+    r = client.get("/api/v1/health/llm")
+    assert r.status_code == 200 and r.json() == {"status": "not_configured"}

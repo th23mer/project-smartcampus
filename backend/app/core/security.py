@@ -11,8 +11,7 @@
 (JWT HS256 signé avec `JWT_SECRET`, 15 min ; voir `app/core/tokens.py`). Sans cet en-tête :
 
 - en `dev` et `test`, l'authentification simulée `DevHeaderAuthBackend` reste disponible
-  (en-têtes `X-Dev-User-Id`, `X-Dev-Roles`, `X-Dev-Institution-Id`) pour les tests et le
-  sélecteur de rôle du front ;
+  (en-têtes `X-Dev-User-Id`, `X-Dev-Roles`, `X-Dev-Institution-Id`) pour les tests ;
 - ailleurs, l'appelant est anonyme.
 
 `set_auth_backend(...)` permet toujours de brancher une autre stratégie (tests).

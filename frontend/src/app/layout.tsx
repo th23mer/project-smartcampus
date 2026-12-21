@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
-import { DevRoleSwitcher } from "@/components/app/dev-role-switcher";
 import { AuthBootstrap } from "@/components/auth/auth-bootstrap";
 import "./globals.css";
 
@@ -23,7 +22,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         {children}
         <AuthBootstrap />
-        <DevRoleSwitcher />
       </body>
     </html>
   );

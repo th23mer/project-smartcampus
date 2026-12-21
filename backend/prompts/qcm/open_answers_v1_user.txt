@@ -1,0 +1,8 @@
+Question {position}
+Énoncé : {stem}
+Éléments attendus :
+{expected}
+Réponse du candidat :
+<<<
+{answer}
+>>>

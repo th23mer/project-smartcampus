@@ -251,14 +251,14 @@ async def test_passation_complete_sans_jamais_montrer_le_corrige(
         {"q": qid},
     )
     assert sorted(history.scalars()) == ["assigned", "in_progress", "submitted"]
-    # Un seul essai, et l'entretien devient réservable.
+    # Un seul essai ; l'entretien attend la validation du rapport (SA-80).
     r = await api.post(f"/preregistrations/{pid}/qcms", json={}, headers=h)
     assert error(r, 409, "QCM_NOT_AVAILABLE")["reason"] == "single_attempt"
     s = await slot(api, w.h_lead_a())
     r = await api.post(
         "/appointments", json={"preregistration_id": pid, "slot_id": s["id"]}, headers=h
     )
-    assert r.status_code == 201, r.text
+    assert error(r, 409, "CONFLICT")["reason"] == "mcq_report_pending"
 
 
 async def test_reponse_definitive_et_reprise(campaign: World, api: httpx.AsyncClient) -> None:
@@ -462,7 +462,7 @@ async def test_chat_de_bout_en_bout_sans_llm(
             r = await send(api, conv, ANSWER, headers=h)
         msg = assistant(r)
     assert "Votre test est terminé" in msg["text"]
-    assert [a["type"] for a in msg["suggested_actions"]] == ["book_appointment"]
+    assert "Un responsable va l'étudier" in msg["text"] and msg["suggested_actions"] == []
     assert not [s for s in SECRETS if any(s in t for t in texts)]
     [qcm] = (await api.get("/qcms", headers=h)).json()["items"]
     assert (qcm["status"], qcm["answered_count"]) == ("submitted", 12)

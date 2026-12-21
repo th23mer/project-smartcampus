@@ -12,7 +12,8 @@ from fastapi import APIRouter, Depends
 from app.core.config import Settings, get_settings
 from app.core.db import get_engine, ping_database
 from app.core.errors import AppError, ErrorCode
-from app.schemas.common import ErrorResponse, Health, Readiness
+from app.schemas.common import ErrorResponse, Health, LlmHealth, Readiness
+from app.services import llm_status
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,20 @@ router = APIRouter(prefix="/health", tags=["Système"])
 )
 async def get_health(settings: Annotated[Settings, Depends(get_settings)]) -> Health:
     return Health(status="ok", version=settings.app_version, time=datetime.now(UTC))
+
+
+@router.get(
+    "/llm",
+    response_model=LlmHealth,
+    summary="État du serveur du modèle",
+    description=(
+        "Accès : tous (public). `ok` : le serveur répond ; `down` : il est arrêté ou injoignable ; "
+        "`not_configured` : aucun modèle réglé. Rien n'est généré."
+    ),
+    operation_id="get_health_llm",
+)
+async def get_health_llm(settings: Annotated[Settings, Depends(get_settings)]) -> LlmHealth:
+    return LlmHealth(status=await llm_status.current(settings))
 
 
 @router.get(

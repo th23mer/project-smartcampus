@@ -87,7 +87,7 @@ async def on_start(ctx: AgentContext, data: dict[str, Any]) -> AgentReply | None
         return None
     statuses = {t.status for t in tests.values()}
     if statuses & set(qcm_attempts.DONE):
-        return reply(load_prompt(_prompt("already_done")), [actions.start_scenario("appointment")])
+        return _finished(any(t.report_validated for t in tests.values()))
     if statuses:  # délai dépassé ou test annulé : un responsable peut en rouvrir un
         return reply(load_prompt(_prompt("closed")), [actions.contact_human()])
     return reply(load_prompt(_prompt("not_ready")), [actions.contact_human()])
@@ -133,11 +133,18 @@ async def confirm_choices(ctx: AgentContext, data: dict[str, Any]) -> list[Choic
     return yes_no_choices()
 
 
+def _finished(report_validated: bool) -> AgentReply:
+    """Test déjà terminé : l'entretien n'est proposé qu'après la validation du rapport (SA-80)."""
+    if report_validated:
+        return reply(load_prompt(_prompt("already_done")), [actions.start_scenario("appointment")])
+    return reply(load_prompt(_prompt("under_review")))
+
+
 def _ended(exc: AppError) -> AgentReply:
     """Test fermé entre-temps, ou impossible à créer."""
-    reason = exc.details.get("reason") if isinstance(exc.details, dict) else None
-    if reason in ("status_submitted", "status_graded"):
-        return reply(load_prompt(_prompt("already_done")), [actions.start_scenario("appointment")])
+    details = exc.details if isinstance(exc.details, dict) else {}
+    if details.get("reason") in ("status_submitted", "status_graded"):
+        return _finished(bool(details.get("report_validated")))
     return reply(load_prompt(_prompt("closed")), [actions.contact_human()], "fallback_human")
 
 
@@ -207,7 +214,7 @@ async def question_choices(ctx: AgentContext, data: dict[str, Any]) -> list[Choi
         data["end_text"] = _ended(exc)["text"]
     if question is None:
         data["question_type"] = None
-        data.setdefault("end_text", load_prompt(_prompt("already_done")))
+        data.setdefault("end_text", load_prompt(_prompt("under_review")))
         return []
     shown = data.get("question_id")
     data["stale"] = shown is not None and shown != str(question.id)
@@ -294,9 +301,7 @@ async def _after(
         return Applied(repeat=recorded, notice=notice)
     if state.qcm.status == "in_progress":  # tout répondu par l'API, sans remise
         await qcm_attempts.submit(caller.session, caller.user, state.qcm.id)
-    return Applied(
-        reply=reply(load_prompt(_prompt("done")), [actions.start_scenario("appointment")])
-    )
+    return Applied(reply=reply(load_prompt(_prompt("done"))))
 
 
 SCENARIO = Scenario(

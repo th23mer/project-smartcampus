@@ -17,6 +17,3 @@ export const config = {
   apiBaseUrl: (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/+$/, ""),
   appEnv: readAppEnv(process.env.NEXT_PUBLIC_APP_ENV),
 } as const;
-
-/** Vrai seulement en dev : sélecteur de rôle et en-têtes X-Dev-* actifs. */
-export const isDev = config.appEnv === "dev";

@@ -222,6 +222,8 @@ NOTIFICATION_TYPE = (
     "preregistration_status_changed",
     "qcm_assigned",
     "qcm_bank_incomplete",
+    "qcm_report_ready",
+    "qcm_report_validated",
     "document_requested",
     "equivalence_decided",
     "recommendation_confirmed",
@@ -255,7 +257,7 @@ DOCUMENT_MIME_TYPE = (
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 )
 INDEX_STATUS = ("not_indexed", "indexing", "indexed", "failed", "removed")
-JOB_TYPE = ("vector_sync", "email", "follow_up", "equivalence_analysis", "purge")
+JOB_TYPE = ("vector_sync", "email", "follow_up", "equivalence_analysis", "purge", "qcm_report")
 JOB_STATUS = ("queued", "running", "retry_wait", "succeeded", "skipped", "failed", "cancelled")
 SYNC_OPERATION = ("upsert", "delete")
 SYNC_TRIGGER = ("version_created", "archived", "expired", "model_changed", "manual_retry")

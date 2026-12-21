@@ -3,15 +3,13 @@
  * - base URL : `NEXT_PUBLIC_API_BASE_URL` ;
  * - authentification (E3) : `Authorization: Bearer <jeton>` si l'utilisateur est connecté ;
  *   un 401 déclenche **un** renouvellement (`/auth/refresh`) puis un nouvel essai ;
- * - sinon, en-têtes d'auth simulée X-Dev-* si `NEXT_PUBLIC_APP_ENV=dev` ;
  * - les cookies (`sc_visitor`, `sc_refresh`, httpOnly) suivent les appels (`credentials`) ;
  * - toute erreur est levée sous forme d'`ApiError` (format SA-5 §1.4).
  */
 import { config } from "@/lib/config";
 import { getAccessToken, getRefreshHandler } from "@/lib/auth/token";
-import { devAuthHeaders } from "./dev-identity";
 import { apiErrorFromException, apiErrorFromResponse, CLIENT_ERROR_CODES, ApiError } from "./errors";
-import type { Health } from "./types";
+import type { Health, LlmHealth } from "./types";
 
 export const API_PREFIX = "/api/v1";
 
@@ -25,19 +23,13 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Clé d'idempotence (SA-5 §1.6) pour les créations à effet métier. */
   idempotencyKey?: string;
-  /** N'envoie pas les en-têtes X-Dev-* (chat : le visiteur reste un visiteur). */
-  skipDevAuth?: boolean;
   /** Pas de renouvellement automatique sur 401 (routes `/auth/*`). */
   noRefresh?: boolean;
 }
 
 export interface ApiClientOptions {
   baseUrl?: string;
-  /** Active les en-têtes X-Dev-*. */
-  devAuth?: boolean;
   fetchImpl?: typeof fetch;
-  /** Fournit les en-têtes d'auth (par défaut : identité de dev courante). */
-  authHeaders?: () => Record<string, string>;
 }
 
 /** Construit l'URL complète, avec répétition des paramètres multiples (`?status=a&status=b`). */
@@ -57,19 +49,12 @@ export function buildUrl(baseUrl: string, path: string, query?: Record<string, Q
 
 export function createApiClient(options: ApiClientOptions = {}) {
   const baseUrl = (options.baseUrl ?? config.apiBaseUrl).replace(/\/+$/, "");
-  const devAuth = options.devAuth ?? config.appEnv === "dev";
   const fetchImpl = options.fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
-  const authHeaders = options.authHeaders ?? (() => devAuthHeaders());
 
-  /** En-têtes communs : jeton Bearer si connecté, sinon auth simulée (dev), + extras. */
-  function headers(extra?: Record<string, string>, skipDevAuth = false): Record<string, string> {
+  /** En-têtes communs : jeton Bearer si connecté, + extras. */
+  function headers(extra?: Record<string, string>): Record<string, string> {
     const token = getAccessToken();
-    const auth = token
-      ? { Authorization: `Bearer ${token}` }
-      : devAuth && !skipDevAuth
-        ? authHeaders()
-        : {};
-    return { ...auth, ...extra };
+    return { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra };
   }
 
   /** Envoie une requête brute ; lève ApiError en cas d'échec réseau ou HTTP. */
@@ -90,7 +75,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
   }
 
   async function send(path: string, opts: RequestOptions): Promise<Response> {
-    const h: Record<string, string> = headers({ Accept: "application/json", ...opts.headers }, opts.skipDevAuth);
+    const h: Record<string, string> = headers({ Accept: "application/json", ...opts.headers });
     let body: BodyInit | undefined;
     if (opts.body instanceof FormData) {
       body = opts.body;
@@ -148,6 +133,9 @@ export function createApiClient(options: ApiClientOptions = {}) {
 
     /** `GET /api/v1/health` (public). */
     getHealth: (signal?: AbortSignal) => request<Health>("/health", { signal }),
+
+    /** `GET /api/v1/health/llm` (public) : état du serveur du modèle. */
+    getLlmHealth: (signal?: AbortSignal) => request<LlmHealth>("/health/llm", { signal }),
   };
 }
 

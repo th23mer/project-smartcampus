@@ -320,6 +320,22 @@ class World:
         await self.session.flush()
         return row
 
+    async def documents(self, user: uuid.UUID | None = None) -> None:
+        """Pièces exigées pour un bachelier, sans fichier réel (profil déjà enregistré)."""
+        for kind in ("bac_transcript", "diploma"):
+            await self.session.execute(
+                text(
+                    "INSERT INTO candidate_attachment (candidate_profile_id, attachment_type,"
+                    " content_sha256, storage_path, original_filename, mime_type, size_bytes,"
+                    " uploaded_by) SELECT id, CAST(:kind AS text), encode(sha256(convert_to("
+                    "id::text || CAST(:kind AS text), 'UTF8')), 'hex'), 'test/' || id || :kind,"
+                    " 'piece.pdf', 'application/pdf', 1, user_id"
+                    " FROM candidate_profile WHERE user_id = :user ON CONFLICT DO NOTHING"
+                ),
+                {"kind": kind, "user": user or self.candidate},
+            )
+        await self.commit()
+
     async def commit(self) -> None:
         await self.session.commit()
 

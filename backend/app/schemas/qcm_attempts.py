@@ -31,6 +31,8 @@ class QcmOut(BaseModel):
     submitted_at: datetime | None
     #: Staff qui a ouvert ce test ; null si le candidat l'a lancé lui-même.
     assigned_by: uuid.UUID | None
+    #: Rapport validé par un responsable (SA-80) : l'entretien est réservable.
+    report_validated: bool
 
 
 class QcmOptionOut(BaseModel):

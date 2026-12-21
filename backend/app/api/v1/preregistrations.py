@@ -10,31 +10,67 @@ from __future__ import annotations
 
 import uuid
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Header, Query, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Header,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.documents import (
+    MULTIPART_OVERHEAD,
+    BoundedUploadRoute,
+    parse_metadata,
+    read_upload,
+)
 from app.core.config import Settings, get_settings
 from app.core.db import get_session
 from app.core.pagination import Page, PageParamsDep
 from app.core.security import CurrentUserDep
+from app.core.storage import FileStorage, get_storage
 from app.schemas.admission import EligibilityResult
 from app.schemas.catalogue_common import AcademicYear
 from app.schemas.common import ErrorResponse
 from app.schemas.preregistrations import (
     PreregistrationCreate,
+    PreregistrationDocumentMetadata,
+    PreregistrationDocumentOut,
+    PreregistrationDocumentsOut,
     PreregistrationOut,
     PreregistrationPatch,
     PreregistrationStatus,
     TransitionIn,
     TransitionOut,
 )
+from app.services import preregistration_documents as docs
 from app.services import preregistrations as svc
+from app.services.candidate_profile import ensure_candidate
 
-router = APIRouter(prefix="/preregistrations", tags=["Pré-inscriptions"])
+
+class CandidateUploadRoute(BoundedUploadRoute):
+    """Envoi borné à la taille des pièces candidats (10 Mo)."""
+
+    @staticmethod
+    def request_limit() -> int:
+        return docs.MAX_DOCUMENT_BYTES + MULTIPART_OVERHEAD
+
+
+router = APIRouter(
+    prefix="/preregistrations", route_class=CandidateUploadRoute, tags=["Pré-inscriptions"]
+)
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+StorageDep = Annotated[FileStorage, Depends(get_storage)]
 IdempotencyKey = Annotated[
     str | None,
     Header(
@@ -179,3 +215,94 @@ async def preregistration_eligibility(
     preregistration_id: uuid.UUID, user: CurrentUserDep, session: SessionDep
 ) -> EligibilityResult:
     return await svc.eligibility(session, user, preregistration_id)
+
+
+# --- Pièces : relevés de notes et diplôme --------------------------------------------------------
+
+
+@router.post(
+    "/{preregistration_id}/documents",
+    status_code=status.HTTP_201_CREATED,
+    response_model=PreregistrationDocumentOut,
+    summary="Déposer un relevé de notes ou un diplôme (PDF, 10 Mo max)",
+    responses={
+        **COMMON,
+        **NOT_FOUND,
+        409: _err("INVALID_STATUS_TRANSITION", "CONFLICT (fichier déjà déposé)"),
+        413: _err("PAYLOAD_TOO_LARGE"),
+        415: _err("UNSUPPORTED_MEDIA_TYPE"),
+    },
+)
+async def add_document(
+    request: Request,
+    preregistration_id: uuid.UUID,
+    file: Annotated[UploadFile, File(description="Fichier PDF.")],
+    metadata: Annotated[
+        str,
+        Form(description='JSON : {"doc_type": "bac_transcript" | "diploma" | "grade_transcript"}.'),
+    ],
+    user: CurrentUserDep,
+    session: SessionDep,
+    storage: StorageDep,
+    _idem: IdempotencyKey = None,
+) -> PreregistrationDocumentOut:
+    """Le contrôle de complétude exige ces pièces ; leur contenu est vérifié par le responsable."""
+    ensure_candidate(user)
+    data, filename, raw = await read_upload(request, file, metadata, docs.MAX_DOCUMENT_BYTES)
+    meta = parse_metadata(raw, PreregistrationDocumentMetadata, required=True)
+    return await docs.add_document(
+        session, storage, user, preregistration_id, meta.doc_type, data, filename
+    )
+
+
+@router.get(
+    "/{preregistration_id}/documents",
+    response_model=PreregistrationDocumentsOut,
+    summary="Lister les pièces exigées et déposées",
+    responses={**COMMON, **NOT_FOUND},
+)
+async def list_documents(
+    preregistration_id: uuid.UUID, user: CurrentUserDep, session: SessionDep
+) -> PreregistrationDocumentsOut:
+    return await docs.list_documents(session, user, preregistration_id)
+
+
+@router.get(
+    "/{preregistration_id}/documents/{document_id}/content",
+    summary="Télécharger une pièce",
+    response_class=Response,
+    responses={**COMMON, **NOT_FOUND},
+)
+async def download_document(
+    preregistration_id: uuid.UUID,
+    document_id: uuid.UUID,
+    user: CurrentUserDep,
+    session: SessionDep,
+    storage: StorageDep,
+) -> Response:
+    row, data = await docs.read_document(session, storage, user, preregistration_id, document_id)
+    return Response(
+        content=data,
+        media_type=row.mime_type,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(row.original_filename)}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+@router.delete(
+    "/{preregistration_id}/documents/{document_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Retirer une pièce pas encore envoyée",
+    responses={**COMMON, **NOT_FOUND, 409: _err("DOCUMENT_LOCKED")},
+)
+async def delete_document(
+    preregistration_id: uuid.UUID,
+    document_id: uuid.UUID,
+    user: CurrentUserDep,
+    session: SessionDep,
+    storage: StorageDep,
+) -> None:
+    await docs.delete_document(session, storage, user, preregistration_id, document_id)

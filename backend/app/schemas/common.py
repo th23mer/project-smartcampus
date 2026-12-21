@@ -46,6 +46,12 @@ class Health(BaseModel):
     time: datetime
 
 
+class LlmHealth(BaseModel):
+    """État du serveur du modèle (voyant de l'interface)."""
+
+    status: Literal["ok", "down", "not_configured"]
+
+
 class Readiness(BaseModel):
     """État des dépendances (sonde de disponibilité)."""
 

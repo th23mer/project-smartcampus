@@ -8,7 +8,7 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Loader2, Mic, RotateCcw, SendHorizontal, Check, X } from "lucide-react";
+import { Loader2, MessageSquarePlus, Mic, RotateCcw, SendHorizontal, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,7 +17,14 @@ import { FeedbackBar } from "./feedback-bar";
 import type { SuggestedAction, ToolCall } from "@/lib/api/chat-types";
 import { initialTurnState, type ChatTurnState } from "@/lib/api/sse";
 import { ApiError, apiErrorFromException, userMessage } from "@/lib/api/errors";
-import { currentConversationId, sendChatAction, sendChatMessage } from "@/lib/chat/transport";
+import { turnsFromMessages } from "@/lib/chat/history";
+import {
+  currentConversationId,
+  resetChat,
+  resumeLatestConversation,
+  sendChatAction,
+  sendChatMessage,
+} from "@/lib/chat/transport";
 import { LINK_ACTIONS, actionMode, confirmationText } from "@/lib/chat/actions";
 import { cn } from "@/lib/utils";
 
@@ -191,10 +198,23 @@ function AssistantTurn({ turn, isLast, busy, onRetry, onAction }: AssistantTurnP
   );
 }
 
-export function ChatPanel({ className }: { className?: string }) {
+export function ChatPanel({
+  className,
+  resume = false,
+  intro = "Pose ta question sur l'IIT ou l'ISB : formations, conditions, frais, passerelles.",
+  suggestions = SUGGESTIONS,
+}: {
+  className?: string;
+  /** Reprend la dernière conversation du candidat connecté et propose d'en ouvrir une nouvelle. */
+  resume?: boolean;
+  intro?: string;
+  suggestions?: readonly string[];
+}) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(resume);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const keyRef = useRef(0);
@@ -207,13 +227,37 @@ export function ChatPanel({ className }: { className?: string }) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  useEffect(() => {
+    if (!resume) return;
+    let active = true;
+    resumeLatestConversation()
+      .then((messages) => {
+        if (active) setTurns(turnsFromMessages(messages).map((t) => ({ ...t, key: ++keyRef.current })));
+      })
+      .catch((err) => {
+        if (active) setLoadError(userMessage(apiErrorFromException(err)));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [resume]);
+
+  function startNew() {
+    resetChat();
+    setTurns([]);
+    setLoadError(null);
+  }
+
   async function send(text: string) {
     return submit({ kind: "text", text });
   }
 
   async function submit(input: ChatInput) {
     const clean = input.kind === "text" ? input.text.trim().slice(0, MAX_LEN) : input.action.label;
-    if (!clean || busy) return;
+    if (!clean || busy || loading) return;
     const key = ++keyRef.current;
     const update = (state: ChatTurnState) =>
       setTurns((prev) => prev.map((t) => (t.key === key ? { ...t, state } : t)));
@@ -254,6 +298,11 @@ export function ChatPanel({ className }: { className?: string }) {
           <p className="text-xs text-muted-foreground">Français · tunisien · arabizi</p>
         </div>
         <div className="flex items-center gap-2">
+          {resume && turns.length > 0 && (
+            <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={busy} onClick={startNew}>
+              <MessageSquarePlus className="size-3.5" /> Nouvelle conversation
+            </Button>
+          )}
           {quota && (
             <Badge
               variant="outline"
@@ -267,11 +316,21 @@ export function ChatPanel({ className }: { className?: string }) {
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4" aria-live="polite">
-        {turns.length === 0 && (
+        {loadError && (
+          <p className="text-sm text-red-700 dark:text-red-400" role="alert">
+            Conversation précédente non chargée : {loadError}
+          </p>
+        )}
+        {loading && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" aria-hidden /> Chargement de ta conversation…
+          </p>
+        )}
+        {!loading && turns.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground">
-            <p>Pose ta question sur l&apos;IIT ou l&apos;ISB : formations, conditions, frais, passerelles.</p>
+            <p>{intro}</p>
             <div className="flex flex-wrap justify-center gap-2">
-              {SUGGESTIONS.map((s) => (
+              {suggestions.map((s) => (
                 <Button
                   key={s}
                   variant="outline"
@@ -330,7 +389,7 @@ export function ChatPanel({ className }: { className?: string }) {
         >
           <Mic />
         </Button>
-        <Button type="submit" size="icon" disabled={busy || !input.trim()} aria-label="Envoyer">
+        <Button type="submit" size="icon" disabled={busy || loading || !input.trim()} aria-label="Envoyer">
           {busy ? <Loader2 className="animate-spin" /> : <SendHorizontal className="rtl:-scale-x-100" />}
         </Button>
       </form>

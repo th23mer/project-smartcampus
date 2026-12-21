@@ -18,7 +18,7 @@ DB_VOLUME := smartcampus_db_data
 
 .PHONY: help env check-env build up down stop ps logs migrate migrate-status seed \
         test test-backend test-frontend lint reset-db shell-backend psql worker worker-once \
-        activate-bge-m3 colab-setup colab
+        activate-bge-m3 colab-setup colab kaggle-setup kaggle
 
 help: ## Affiche cette aide
 	@echo "SmartCampus AI : environnement de dev (SA-9)"
@@ -116,6 +116,12 @@ colab-setup: check-env ## Une seule fois : adresse ngrok fixe et clé du modèle
 
 colab: check-env ## Ouvre le notebook Colab, attend le modèle, branche l'application et la teste
 	@python3 colab/connect.py up
+
+kaggle-setup: check-env ## Une seule fois : lien du notebook Kaggle (deuxième option, même ngrok et clé que Colab)
+	@python3 colab/connect.py kaggle-setup
+
+kaggle: check-env ## Comme make colab, avec le notebook Kaggle
+	@python3 colab/connect.py kaggle-up
 
 activate-bge-m3: check-env ## Active BGE-M3 pour l'indexation des documents (ARGS=--dry-run pour voir sans écrire)
 	$(DC) run --rm --no-TTY backend uv run --frozen python scripts/activate_embedding_model.py $(ARGS)

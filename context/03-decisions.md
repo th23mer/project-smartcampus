@@ -25,6 +25,7 @@
 | 15/12 | Décision de repli et messages de repli **dans le code** (langue détectée, seuil RAG) ; consigne explicite de langue de réponse | recommandation de Waddah ; pas encore construit |
 | 16/12 | Hébergement du LLM : **Google Colab pour l'instant** (`colab/SmartCampus_Qwen3_14B.ipynb`, Qwen3-14B Q4_K_M) | pas de GPU utilisable dans le Student Pack |
 | 20/12 | **Adresse fixe par ngrok** (compte gratuit, un par personne) et clé fixe, gardées dans `.env` et les secrets de Colab ; `make colab` fait le branchement. Cloudflare reste le secours sans compte | l'adresse et la clé changeaient à chaque session |
+| 21/12 | **Kaggle en deuxième option** pour le LLM (notebook `kaggle/`, `make kaggle-setup` puis `make kaggle`), même adresse ngrok et même clé ; Colab reste l'option principale | quota gratuit de Colab épuisé sans prévenir ; Kaggle : environ 30 h de GPU par semaine |
 | 16/11 | LLM indisponible : erreur + secours déterministe, aucun texte généré | ne rien inventer |
 | 18/12 | Réglages des outils de l'agent en base, modifiables par l'admin plateforme seul | SA-67 |
 | 20/12 | **Confirmation avant écriture** : bouton « oui » ou « oui » écrit sans ambiguïté ; le LLM n'interprète jamais une confirmation ; toute écriture exige une `Confirmation` liée au scénario, aux valeurs récapitulées et à un délai de 10 min (Waddah, SA-63, à valider en revue) | une réponse ambiguë interprétée « oui » par le LLM pouvait écrire |

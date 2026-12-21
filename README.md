@@ -227,6 +227,29 @@ Le modèle tourne sur un GPU gratuit de Google Colab ; l'application reste sur v
 
 Ne jamais mettre ces valeurs dans git, ni envoyer de données personnelles réelles au modèle. Sans compte ngrok, le notebook affiche un bloc provisoire à coller dans `.env`, à refaire à chaque session.
 
+### Option 2 : lancer le modèle sur Kaggle
+
+Même modèle, même adresse ngrok et même clé que Colab, avec un autre notebook : `kaggle/SmartCampus_Qwen3_14B_kaggle.ipynb`. Kaggle donne environ 30 h de GPU par semaine, avec un compteur visible : utile quand le quota de Colab est épuisé.
+
+**Configuration, une seule fois**
+
+1. Vérifier son compte [Kaggle](https://www.kaggle.com) par téléphone : sans cela, ni GPU ni Internet.
+2. Kaggle : **Code > New Notebook**, puis **File > Import Notebook**, avec le lien `https://github.com/th23mer/project-smartcampus/blob/main/kaggle/SmartCampus_Qwen3_14B_kaggle.ipynb`.
+3. Panneau de droite, **Settings** : **Accelerator > GPU T4 x2** et **Internet on**.
+4. **Add-ons > Secrets** : `NGROK_AUTHTOKEN` et `LLM_API_KEY`, mêmes valeurs que pour Colab (la clé est dans `.env`), **cochées** pour ce notebook.
+5. Sur le poste : `make kaggle-setup`, puis coller le lien du notebook Kaggle (`https://www.kaggle.com/code/...`). Si l'adresse ngrok n'est pas encore configurée, la commande la demande d'abord.
+
+**À chaque session** : `make kaggle`, puis **Run All** dans le notebook. Après usage : **Stop session**, le temps de GPU est compté tant que la session est ouverte.
+
+| Message propre à Kaggle | Solution |
+|---|---|
+| `Il faut les deux secrets…` | un secret manque, ou n'est pas coché pour ce notebook |
+| `Aucun GPU` | **Settings > Accelerator > GPU T4 x2** ; compte vérifié et quota de la semaine restant |
+| `Pas d'accès à Internet` | **Settings > Internet on** (compte vérifié par téléphone) |
+| `notebook Kaggle non configuré` | lancer `make kaggle-setup` |
+
+Les autres messages sont ceux de Colab, ci-dessus. Une modification du notebook dans le dépôt n'arrive pas dans la copie Kaggle : la réimporter.
+
 ### Indexer les documents (BGE-M3)
 
 **Activer l'indexation des documents (BGE-M3)** : compter 2,28 Go à télécharger et au moins 4 Go de mémoire libre pour le worker (estimation ; Docker Desktop à 2 Go ne suffit pas).
@@ -256,6 +279,7 @@ Le même guide couvre le lancement sans Docker, le premier document, le remplace
 | `make test` | tous les tests (backend pytest + frontend vitest), ≈ 5 min |
 | `make lint` | ruff, eslint, tsc |
 | `make colab-setup`, `make colab` | brancher le modèle servi par Colab (§ 5) |
+| `make kaggle-setup`, `make kaggle` | deuxième option : le modèle servi par Kaggle (§ 5) |
 | `make activate-bge-m3` | activer BGE-M3 pour l'indexation des documents (§ 5) |
 | `make psql`, `make shell-backend` | console SQL, shell dans le conteneur backend |
 | `make reset-db` | **supprime** la base de dev (demande confirmation) |

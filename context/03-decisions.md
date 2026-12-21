@@ -72,6 +72,9 @@
 | 29/11 | **Publication directe par une seule personne** : `draft → published → archived`. Publient : l'auteur, un responsable du périmètre ou la direction. **L'admin ne publie jamais** |
 | 17/11 | Donnée publiée modifiée par une révision ou une nouvelle version ; l'ancienne reste visible jusqu'à la publication. `replace_current` explicite, sinon `409 VALIDITY_OVERLAP` |
 | 21/11 | Suppression réelle des **brouillons** du catalogue seulement ; le publié s'archive (`409 only_draft_deletable`) |
+| 21/12 | **La direction saisit, modifie et importe aussi les frais**, pour l'IIT et l'ISB (les frais seulement ; formations et conditions restent aux responsables). L'admin lit sans modifier |
+| 21/12 | **Scolarité saisie par an ou par mois** : le code calcule le montant annuel (mois × montant) et garde la saisie d'origine |
+| 21/12 | **Import des frais par fichier Excel ou CSV** (`openpyxl`) : aperçu ligne par ligne, tout ou rien, **brouillons seulement** ; une grille publiée n'est jamais modifiée. Un montant ambigu (« 1.234 ») est refusé |
 | 16/11 | Une grille de frais et un jeu de conditions **par année universitaire** ; sans année, `422 ACADEMIC_YEAR_REQUIRED` |
 | 16/11 | Séries du bac et matières en français `snake_case` |
 | 21/12 | `get_fees`, `get_admission_conditions` et `check_eligibility` acceptent **`programme_name`** (nom ou mots-clés) à la place du code : une règle fixe le résout (mots de niveau et d'établissement = filtres, autres mots = dans le nom ou le code) ; une seule formation → réponse, plusieurs → `NOT_FOUND` avec `candidates`. Code inconnu → `suggestions` de codes proches. Constat en direct : le modèle demandait le code au candidat ou inventait `ING-INF` |
@@ -118,6 +121,7 @@
 | Catalogue de démonstration synthétique | catalogue officiel | 18/12 |
 | Pas de création libre d'un rendez-vous par le candidat (SA-5 D23) | le candidat réserve un créneau libre (SA-75) | 20/12 |
 | Lancement automatique du QCM à `interview_stage` (SA-5) | lancé par le candidat dès le dossier vérifié (SA-79) | 20/12 |
+| Frais rédigés par les responsables IIT / ISB seuls (SA-5 §4) | la direction aussi | 21/12 |
 | Dossiers `prompts/`, `evals/`, `ml/`, `data/` à la racine | en pratique, prompts dans `backend/prompts/` ; les autres n'existent pas | constat |
 
 ## Points ouverts (demander, ne pas deviner)

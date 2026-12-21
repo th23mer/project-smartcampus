@@ -94,7 +94,7 @@ async def test_responsable_ecrit_dans_son_etablissement_seulement(
 
 @official
 @pytest.mark.db
-@pytest.mark.parametrize("role", ["interview_lead", "direction", "platform_admin"])
+@pytest.mark.parametrize("role", ["interview_lead", "platform_admin"])
 async def test_autres_roles_ne_redigent_pas_le_catalogue(
     api, db_session: AsyncSession, role: str
 ) -> None:
@@ -154,3 +154,14 @@ async def test_admin_regle_l_agent(api) -> None:
     )
     assert r.status_code == 200, r.text
     assert r.json()["updated_by"] == STAFF["platform_admin"][0]
+
+
+@official
+@pytest.mark.db
+@pytest.mark.parametrize("programme", ["LIC-INFO", "LIC-BECO"])
+async def test_direction_redige_les_frais_des_deux_etablissements(
+    api, db_session: AsyncSession, programme: str
+) -> None:
+    """Frais seulement (Thamer, 2026-12-21)."""
+    r = await create_fee(api, db_session, "direction", programme)
+    assert r.status_code == 201, r.text

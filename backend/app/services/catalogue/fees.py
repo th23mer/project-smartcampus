@@ -179,7 +179,27 @@ FEE_SPEC = PublishableSpec(
     label_fr="grille de frais",
     copy_children=_copy_plans,
     publish_checks=_publish_checks,
+    direction_edits=True,  # Thamer, 2026-12-21
 )
+
+
+async def authorize_edit(
+    session: AsyncSession,
+    user: CurrentUser,
+    action: Action,
+    institution: uuid.UUID | None,
+    *,
+    existing: bool = True,
+) -> None:
+    """Droit d'écrire une grille : responsable de l'institution, ou direction."""
+    await authorize(
+        session,
+        user,
+        action,
+        institution,
+        existing=existing,
+        direction_edits=FEE_SPEC.direction_edits,
+    )
 
 
 # --- Sérialisation -------------------------------------------------------------------------------
@@ -190,6 +210,10 @@ def _amounts(row: FeeSchedule) -> dict[str, Any]:
     return {
         "registration_fee": Money.of(row.registration_fee, cur),
         "tuition_fee": Money.of(row.annual_tuition_fee, cur),
+        "tuition_per_month": (
+            Money.of(row.monthly_tuition_fee, cur) if row.monthly_tuition_fee is not None else None
+        ),
+        "tuition_months": row.tuition_months,
         "other_fees": Money.of(row.other_fees, cur),
         "other_fees_label_fr": row.other_fees_label_fr,
         "annual_total": Money.of(row.annual_total, cur),
@@ -232,9 +256,24 @@ async def staff_out(
 # --- Écriture staff ------------------------------------------------------------------------------
 
 
-def _money_columns(data: dict[str, Any]) -> dict[str, Any]:
-    """`{"tuition_fee": {"amount", "currency"}}` → colonnes `annual_tuition_fee`, `currency`."""
+def money_columns(data: dict[str, Any]) -> dict[str, Any]:
+    """`{"tuition_fee": {"amount", "currency"}}` → colonnes `annual_tuition_fee`, `currency`.
+
+    Scolarité par mois : le montant annuel est calculé ici, et la saisie mensuelle est gardée.
+    Scolarité par an : une saisie mensuelle précédente est effacée.
+    """
     out: dict[str, Any] = {}
+    monthly = data.pop("tuition_per_month", None)
+    if monthly is not None:
+        data.pop("tuition_fee", None)
+        out |= {
+            "annual_tuition_fee": monthly["amount"] * monthly["months"],
+            "monthly_tuition_fee": monthly["amount"],
+            "tuition_months": monthly["months"],
+            "currency": monthly["currency"],
+        }
+    elif data.get("tuition_fee") is not None:
+        out |= {"monthly_tuition_fee": None, "tuition_months": None}
     mapping = {
         "registration_fee": "registration_fee",
         "tuition_fee": "annual_tuition_fee",
@@ -251,6 +290,28 @@ def _money_columns(data: dict[str, Any]) -> dict[str, Any]:
             out["currency"] = money["currency"]
     out.update(data)
     return out
+
+
+def _check_currency_change(row: FeeSchedule, changes: dict[str, Any]) -> None:
+    """La devise vaut pour toute la grille : en changer exige de redonner chaque montant, sinon
+    un ancien montant en dinars deviendrait un montant en euros."""
+    if changes.get("currency", row.currency) == row.currency:
+        return
+    missing = [
+        api_name
+        for api_name, column in (
+            ("registration_fee", "registration_fee"),
+            ("tuition_fee", "annual_tuition_fee"),
+            ("other_fees", "other_fees"),
+        )
+        if column not in changes and getattr(row, column) > 0
+    ]
+    if missing:
+        raise AppError(
+            ErrorCode.VALIDATION_ERROR,
+            message="Changement de devise : redonner tous les montants de la grille.",
+            details=[{"field": name, "issue": "required_with_currency"} for name in missing],
+        )
 
 
 async def list_fee_schedules(
@@ -305,8 +366,8 @@ async def create_fee_schedule(
                 ErrorCode.VALIDATION_ERROR,
                 details=[{"field": "programme_id", "issue": "not_found", "location": "body"}],
             )
-        await authorize(session, user, Action.CREATE, institution, existing=False)
-        values = _money_columns(data.model_dump(exclude_none=False))
+        await authorize_edit(session, user, Action.CREATE, institution, existing=False)
+        values = money_columns(data.model_dump(exclude_none=False))
         row = FeeSchedule(**values, publication_status="draft", created_by=user.id)
         session.add(row)
         await flush_or_translate(session)
@@ -324,10 +385,13 @@ async def update_fee_schedule(
     """PATCH d'un brouillon (If-Match obligatoire, SA-5 §1.6)."""
     async with staff_transaction(session, user):
         row = await load_for_update(session, FEE_SPEC, row_id)
-        await authorize(session, user, Action.EDIT, await institution_of(session, FEE_SPEC, row))
+        await authorize_edit(
+            session, user, Action.EDIT, await institution_of(session, FEE_SPEC, row)
+        )
         check_if_match(row, if_match, required=True)
         ensure_draft(row)
-        changes = _money_columns(data.model_dump(exclude_unset=True))
+        changes = money_columns(data.model_dump(exclude_unset=True))
+        _check_currency_change(row, changes)
         for key, value in changes.items():
             setattr(row, key, value)
         await flush_or_translate(session)
@@ -341,7 +405,9 @@ async def delete_fee_schedule(
     """Suppression d'un brouillon (SA-12 §0 : seuls les brouillons sont supprimables)."""
     async with staff_transaction(session, user):
         row = await load_for_update(session, FEE_SPEC, row_id)
-        await authorize(session, user, Action.DELETE, await institution_of(session, FEE_SPEC, row))
+        await authorize_edit(
+            session, user, Action.DELETE, await institution_of(session, FEE_SPEC, row)
+        )
         check_if_match(row, if_match, required=False)
         ensure_deletable(row)
         await session.execute(delete(FeeSchedule).where(FeeSchedule.id == row.id))
@@ -375,7 +441,9 @@ async def _draft_parent(
                 details=[{"field": "fee_schedule_id", "issue": "not_found", "location": "body"}],
             ) from exc
         raise
-    await authorize(session, user, Action.EDIT, await institution_of(session, FEE_SPEC, parent))
+    await authorize_edit(
+        session, user, Action.EDIT, await institution_of(session, FEE_SPEC, parent)
+    )
     check_if_match(parent, if_match, required=if_match_required)
     if deleting:  # réponse commune des DELETE du catalogue (deletion.py)
         ensure_deletable(parent, child=True)

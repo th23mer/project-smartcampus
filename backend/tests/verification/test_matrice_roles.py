@@ -14,6 +14,8 @@ Règles attendues :
 - SA-5 §4 : créer / modifier / nouvelle version = IIT (S), ISB (S) ; supprimer un
   brouillon = mêmes droits que modifier (décision du 21/11) ;
   publier / archiver = IIT (S), ISB (S), Dir. ; admin : lecture seule ;
+- frais (2026-12-21) : la direction crée et modifie aussi les grilles de frais, jamais les autres
+  entités du catalogue (voir `revise` et `delete`, faits sur une formation) ;
 - publication directe (2026-11-29) : l'auteur publie lui-même son brouillon (plus de
   soumission ni de relecture par une deuxième personne) ; l'admin ne publie jamais (D-H) ;
 - SA-20 D9 : ligne existante hors périmètre → 404 ; création hors périmètre → 403
@@ -40,7 +42,7 @@ MATRIX: dict[str, dict[str, tuple[int, str | None]]] = {
     "create": {
         "A": (201, None),
         "ISB": (403, "FORBIDDEN"),  # D9 : création hors périmètre
-        "DIR": (403, "FORBIDDEN"),
+        "DIR": (201, None),  # frais seulement (Thamer, 2026-12-21)
         "ADM": (403, "FORBIDDEN"),
         "ENTR": (403, "FORBIDDEN"),
         "CAND": (403, "FORBIDDEN"),
@@ -49,7 +51,7 @@ MATRIX: dict[str, dict[str, tuple[int, str | None]]] = {
     "modify": {
         "A": (200, None),
         "ISB": (404, "NOT_FOUND"),  # D9 : ligne existante hors périmètre
-        "DIR": (403, "FORBIDDEN"),
+        "DIR": (200, None),  # frais seulement (Thamer, 2026-12-21)
         "ADM": (403, "FORBIDDEN"),
         "ENTR": (403, "FORBIDDEN"),
         "CAND": (403, "FORBIDDEN"),

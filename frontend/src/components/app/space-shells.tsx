@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from "react";
 import {
+  Banknote,
   BookOpen,
   CalendarClock,
   ClipboardCheck,
@@ -31,6 +32,7 @@ const CANDIDATE_NAV: NavItem[] = [
 const STAFF_NAV: NavItem[] = [
   { href: "/staff", label: "Vue d'ensemble", icon: LayoutDashboard },
   { href: "/staff/catalogue", label: "Catalogue", icon: BookOpen },
+  { href: "/staff/frais", label: "Frais de scolarité", icon: Banknote },
   { href: "/staff/validations", label: "Validations en attente", icon: ClipboardCheck },
   { href: "/staff/rapports", label: "Rapports de test", icon: GraduationCap },
   { href: "/staff/documents", label: "Documents officiels", icon: FileStack },

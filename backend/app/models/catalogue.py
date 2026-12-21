@@ -422,6 +422,10 @@ class FeeSchedule(UUIDPrimaryKey, PublicationBlock, Timestamps, Base):
     currency: Mapped[str] = mapped_column(CHAR(3), server_default=text("'TND'"))
     registration_fee: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     annual_tuition_fee: Mapped[Decimal] = mapped_column(Numeric(12, 3))
+    #: Scolarité annoncée par mois : montant mensuel × nombre de mois = `annual_tuition_fee`
+    #: (vérifié par la base). NULL quand elle est annoncée par an.
+    monthly_tuition_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
+    tuition_months: Mapped[int | None] = mapped_column(SmallInteger)
     other_fees: Mapped[Decimal] = mapped_column(Numeric(12, 3), server_default=text("0"))
     other_fees_label_fr: Mapped[StrNull]
     annual_total: Mapped[Decimal | None] = mapped_column(
@@ -442,6 +446,16 @@ class FeeSchedule(UUIDPrimaryKey, PublicationBlock, Timestamps, Base):
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency"),
         CheckConstraint("registration_fee >= 0", name="registration_fee"),
         CheckConstraint("annual_tuition_fee >= 0", name="annual_tuition_fee"),
+        CheckConstraint(
+            "(monthly_tuition_fee IS NULL) = (tuition_months IS NULL)", name="monthly_pair"
+        ),
+        CheckConstraint("monthly_tuition_fee > 0", name="monthly_tuition_fee"),
+        CheckConstraint("tuition_months BETWEEN 1 AND 12", name="tuition_months"),
+        CheckConstraint(
+            "monthly_tuition_fee IS NULL "
+            "OR annual_tuition_fee = monthly_tuition_fee * tuition_months",
+            name="monthly_total",
+        ),
         CheckConstraint("other_fees >= 0", name="other_fees"),
         CheckConstraint("other_fees = 0 OR other_fees_label_fr IS NOT NULL", name="other_label"),
         *publication_constraints(),

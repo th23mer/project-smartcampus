@@ -9,7 +9,8 @@ par une deuxième personne). Qui fait quoi (D-H, matrice SA-5 §4) :
 
 - lire (staff) : responsable IIT/ISB (périmètre), direction, admin ; hors périmètre → 404 ;
 - créer, modifier, supprimer un brouillon, nouvelle version : responsable IIT/ISB de
-  l'institution (jamais la direction ni l'admin) ;
+  l'institution (jamais l'admin) ; la direction seulement si l'entité le permet
+  (`PublishableSpec.direction_edits` : grilles de frais, décision du 2026-12-21) ;
 - publier : responsable de l'institution (l'auteur compris) ou direction ; l'admin ne
   publie jamais ;
 - archiver : responsable de l'institution ou direction, seulement une ligne publiée.
@@ -115,6 +116,7 @@ async def authorize(
     institution_id: uuid.UUID | None,
     *,
     existing: bool = True,
+    direction_edits: bool = False,
 ) -> None:
     """Vérifie le rôle et le périmètre pour `action` sur une ligne de l'institution donnée.
 
@@ -141,6 +143,8 @@ async def authorize(
         raise AppError(ErrorCode.FORBIDDEN)
 
     if action in AUTHOR_ACTIONS:
+        if direction_edits and user.has_any_role(Role.DIRECTION):
+            return
         if not user.roles & LEAD_ROLES:
             raise AppError(ErrorCode.FORBIDDEN)
         if not in_scope:
@@ -171,7 +175,8 @@ class PublishableSpec:
       (celle de la contrainte d'exclusion). `None` pour les entités stables (A) ;
     - `copy_exclude` : colonnes à ne pas copier dans `/new-version` ;
     - `copy_children` : copie des enfants (plans de paiement, notes minimales…) ;
-    - `publish_checks` : contrôles métier supplémentaires avant `publish`.
+    - `publish_checks` : contrôles métier supplémentaires avant `publish` ;
+    - `direction_edits` : la direction rédige aussi, pour toutes les institutions.
     """
 
     entity_type: str
@@ -182,6 +187,7 @@ class PublishableSpec:
     copy_exclude: frozenset[str] = field(default_factory=frozenset)
     copy_children: Callable[[AsyncSession, Any, Any], Awaitable[None]] | None = None
     publish_checks: Callable[[AsyncSession, Any], Awaitable[None]] | None = None
+    direction_edits: bool = False
 
 
 def programme_institution_expr(programme_id_column: Any) -> ColumnElement[Any]:
@@ -691,7 +697,13 @@ async def run_transition(
         raise ValueError(f"action non gérée par run_transition : {action}")
     async with staff_transaction(session, user):
         row = await load_for_update(session, spec, row_id)
-        await authorize(session, user, action, await institution_of(session, spec, row))
+        await authorize(
+            session,
+            user,
+            action,
+            await institution_of(session, spec, row),
+            direction_edits=spec.direction_edits,
+        )
         check_if_match(row, if_match, required=if_match_required)
         result = await handlers[action](row)
     await session.refresh(result)

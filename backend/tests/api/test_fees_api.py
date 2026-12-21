@@ -384,8 +384,8 @@ async def test_autorisations(api, world: World):
     assert (await api.get(url, headers=w.h_direction())).status_code == 200
     assert (await api.get(url, headers=w.h_admin())).status_code == 200
 
-    # Création : direction et admin interdits ; ISB hors périmètre sur une formation IIT
-    for h in (w.h_direction(), w.h_admin(), w.h_candidate()):
+    # Création : admin interdit ; ISB hors périmètre sur une formation IIT
+    for h in (w.h_admin(), w.h_candidate()):
         r = await api.post("/staff/catalogue/fee-schedules", json=fee_body(w), headers=h)
         assert r.status_code == 403
     r = await api.post("/staff/catalogue/fee-schedules", json=fee_body(w), headers=w.h_isb())

@@ -84,7 +84,7 @@ L'année universitaire est **obligatoire** pour les frais et les conditions d'ad
 
 **D'où viennent ces données ?** Des sites officiels [iit.tn](https://iit.tn/) et [isb.tn](https://isb.tn/), relevés le 18/12/2026 (`backend/scripts/official_data/`). Chaque fiche garde son URL, sa date et l'extrait exact ; ce que l'école ne publie pas reste absent.
 
-- **Frais** : importés en **brouillon**, donc invisibles ici, car le site est ambigu (« 556DT/9 mois », sans année). Un responsable les vérifie puis les publie. L'ISB ne publie pas ses frais.
+- **Frais** : importés en **brouillon**, donc invisibles ici, car le site est ambigu (« 556DT/9 mois », sans année). Un responsable ou la direction les vérifie, les corrige ou les importe (Excel, CSV) dans la page `/staff/frais`, puis les publie. L'ISB ne publie pas ses frais.
 - **Conditions d'admission** : importées en **brouillon** aussi : le site ne précise pas l'année et ne dit pas toujours s'il y a un test ou un entretien. Un responsable confirme puis publie.
 - **Cursus** : aucun, car ni les coefficients ni les volumes horaires ne sont publiés. Les intitulés des matières sont importés.
 

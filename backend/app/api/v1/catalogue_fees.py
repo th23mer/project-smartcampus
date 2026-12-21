@@ -2,6 +2,8 @@
 
 - Public : `GET /catalogue/programmes/{programme_id}/fees` (publié et valide, année
   obligatoire, D-J) ;
+- Import : `/staff/catalogue/fee-schedules/import` (Excel ou CSV : aperçu, puis brouillons) et son
+  modèle `/import-template` ;
 - Staff : `/staff/catalogue/fee-schedules` et `/staff/catalogue/payment-plans` (brouillons,
   ETag / If-Match, transitions publish / archive / new-version, publication directe, D-H).
 
@@ -14,9 +16,21 @@ import uuid
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Body, Depends, Header, Query, Response, status
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+    File,
+    Header,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.documents import MULTIPART_OVERHEAD, BoundedUploadRoute, read_upload
 from app.core.db import get_session
 from app.core.pagination import Page, PageParamsDep
 from app.core.security import CurrentUser, Role, require_roles
@@ -27,6 +41,7 @@ from app.schemas.catalogue_common import (
 )
 from app.schemas.common import ErrorResponse
 from app.schemas.fees import (
+    FeeImportReport,
     FeeScheduleCreate,
     FeeScheduleStaffOut,
     FeeScheduleUpdate,
@@ -36,6 +51,7 @@ from app.schemas.fees import (
     PaymentPlanUpdate,
 )
 from app.services.catalogue import fees as svc
+from app.services.catalogue import fees_file, fees_import
 from app.services.catalogue import publication as pub
 from app.services.catalogue.publication import Action, today_tunis
 
@@ -49,6 +65,8 @@ REVIEWERS = (Role.IIT_ACADEMIC_LEAD, Role.ISB_ACADEMIC_LEAD, Role.DIRECTION)
 ReaderDep = Annotated[CurrentUser, Depends(require_roles(*READERS))]
 AuthorDep = Annotated[CurrentUser, Depends(require_roles(*AUTHORS))]
 ReviewerDep = Annotated[CurrentUser, Depends(require_roles(*REVIEWERS))]
+#: Rédaction des **frais** seulement : la direction aussi (Thamer, 2026-12-21).
+FeeAuthorDep = Annotated[CurrentUser, Depends(require_roles(*AUTHORS, Role.DIRECTION))]
 
 IfMatch = Annotated[
     str | None,
@@ -151,6 +169,73 @@ async def get_programme_fees(
     )
 
 
+# --- Staff : import d'un fichier ---------------------------------------------------------------
+
+
+class FeeImportRoute(BoundedUploadRoute):
+    """Envoi borné à la taille d'un fichier de frais."""
+
+    @staticmethod
+    def request_limit() -> int:
+        return fees_file.MAX_FILE_BYTES + MULTIPART_OVERHEAD
+
+
+import_router = APIRouter(
+    prefix="/staff/catalogue/fee-schedules",
+    tags=["Catalogue : écriture et publication (staff)"],
+    route_class=FeeImportRoute,
+    responses=STAFF_ERRORS,
+)
+
+
+@import_router.get(
+    "/import-template",
+    response_class=Response,
+    responses={200: {"content": {fees_file.XLSX_MEDIA_TYPE: {}}}},
+)
+async def fee_import_template(
+    session: SessionDep,
+    user: FeeAuthorDep,
+    with_current: Annotated[
+        bool, Query(description="Remplir avec les brouillons et les grilles publiées.")
+    ] = False,
+) -> Response:
+    """Classeur Excel à remplir, avec les codes des formations du périmètre."""
+    content = await fees_import.template(session, user, with_current=with_current)
+    return Response(
+        content,
+        media_type=fees_file.XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": 'attachment; filename="frais.xlsx"'},
+    )
+
+
+@import_router.post(
+    "/import",
+    response_model=FeeImportReport,
+    responses={413: _err("PAYLOAD_TOO_LARGE"), 415: _err("UNSUPPORTED_MEDIA_TYPE")},
+)
+async def import_fee_schedules(
+    request: Request,
+    file: Annotated[UploadFile, File(description="Fichier .xlsx ou .csv (1 Mo, 500 lignes).")],
+    session: SessionDep,
+    user: FeeAuthorDep,
+    fingerprint: Annotated[
+        str | None,
+        Query(
+            max_length=64,
+            description="Empreinte rendue par l'aperçu. Absente : aperçu, rien n'est écrit.",
+        ),
+    ] = None,
+    _key: IdempotencyKey = None,
+) -> FeeImportReport:
+    """Sans `fingerprint` : **aperçu** ligne par ligne. Avec : écrit les **brouillons** annoncés,
+    tous ou aucun (422 si une ligne est en erreur, 409 si une grille a changé). Ne publie rien."""
+    data, filename, _ = await read_upload(request, file, None, fees_file.MAX_FILE_BYTES)
+    if fingerprint is None:
+        return await fees_import.preview(session, user, data, filename)
+    return await fees_import.apply(session, user, data, filename, fingerprint)
+
+
 # --- Staff : grilles -----------------------------------------------------------------------------
 
 
@@ -187,7 +272,7 @@ async def list_fee_schedules(
 async def create_fee_schedule(
     data: FeeScheduleCreate,
     session: SessionDep,
-    user: AuthorDep,
+    user: FeeAuthorDep,
     response: Response,
     _key: IdempotencyKey = None,
 ) -> FeeScheduleStaffOut:
@@ -209,7 +294,7 @@ async def update_fee_schedule(
     row_id: uuid.UUID,
     data: FeeScheduleUpdate,
     session: SessionDep,
-    user: AuthorDep,
+    user: FeeAuthorDep,
     response: Response,
     if_match: IfMatch = None,
 ) -> FeeScheduleStaffOut:
@@ -220,7 +305,7 @@ async def update_fee_schedule(
 
 @staff_router.delete("/fee-schedules/{row_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_fee_schedule(
-    row_id: uuid.UUID, session: SessionDep, user: AuthorDep, if_match: IfMatch = None
+    row_id: uuid.UUID, session: SessionDep, user: FeeAuthorDep, if_match: IfMatch = None
 ) -> Response:
     """Supprime un **brouillon** (une ligne publiée s'archive, elle ne se supprime pas)."""
     await svc.delete_fee_schedule(session, row_id, user, if_match)
@@ -237,8 +322,8 @@ async def publish_fee_schedule(
     if_match: IfMatch = None,
     _key: IdempotencyKey = None,
 ) -> FeeScheduleStaffOut:
-    """`draft → published` par l'auteur ou la direction ; l'admin ne publie jamais. Contrôles :
-    valid_from, période, plans de paiement ; chevauchement : 409 VALIDITY_OVERLAP, sauf
+    """`draft → published` par le responsable ou la direction ; l'admin ne publie jamais.
+    Contrôles : valid_from, période, plans de paiement ; chevauchement : 409 VALIDITY_OVERLAP, sauf
     `replace_current`."""
     row = await pub.run_transition(
         session,
@@ -279,7 +364,7 @@ async def archive_fee_schedule(
 async def new_fee_schedule_version(
     row_id: uuid.UUID,
     session: SessionDep,
-    user: AuthorDep,
+    user: FeeAuthorDep,
     response: Response,
     body: Annotated[NewVersionRequest | None, Body()] = None,
     _key: IdempotencyKey = None,
@@ -310,7 +395,7 @@ async def list_payment_plans(
 async def create_payment_plan(
     data: PaymentPlanCreate,
     session: SessionDep,
-    user: AuthorDep,
+    user: FeeAuthorDep,
     response: Response,
     if_match: ParentIfMatch = None,
     _key: IdempotencyKey = None,
@@ -334,7 +419,7 @@ async def update_payment_plan(
     plan_id: uuid.UUID,
     data: PaymentPlanUpdate,
     session: SessionDep,
-    user: AuthorDep,
+    user: FeeAuthorDep,
     response: Response,
     if_match: ParentIfMatch = None,
 ) -> PaymentPlanOut:
@@ -347,7 +432,7 @@ async def update_payment_plan(
 
 @staff_router.delete("/payment-plans/{plan_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_payment_plan(
-    plan_id: uuid.UUID, session: SessionDep, user: AuthorDep, if_match: ParentIfMatch = None
+    plan_id: uuid.UUID, session: SessionDep, user: FeeAuthorDep, if_match: ParentIfMatch = None
 ) -> Response:
     """Retire un plan d'une grille brouillon (If-Match de la grille vérifié s'il est fourni)."""
     etag = await svc.delete_payment_plan(session, plan_id, user, if_match)
@@ -356,4 +441,5 @@ async def delete_payment_plan(
 
 router = APIRouter()
 router.include_router(public_router)
+router.include_router(import_router)  # avant /fee-schedules/{row_id}
 router.include_router(staff_router)

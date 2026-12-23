@@ -36,6 +36,7 @@ from sqlalchemy import distinct, func, select
 from app.agents import actions
 from app.agents.citations import collect_citations, final_citations, merge_citations
 from app.agents.conversation_context import build_conversation_context
+from app.agents.documentary import RESPONSE_FORMAT, DocumentContext
 from app.agents.llm import chat_with_tools
 from app.agents.prompts import load_prompt, render_prompt
 from app.agents.routing import normalize
@@ -170,12 +171,20 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
     messages = list(state.get("agent_messages") or []) or _initial_messages(state, ctx)
     steps = state.get("agent_steps", 0) + 1
     tools = llm_tools(await current_availability(ctx.caller.session, ctx.caller.settings))
+    documents = DocumentContext.from_messages(messages)
+    if documents is not None:
+        # Enrichir uniquement la requête courante, sans accumuler la consigne dans l'état.
+        system = messages[0]["content"] + "\n\n" + load_prompt("documentary_answer_fr.txt")
+        request_messages = [{**messages[0], "content": system}, *messages[1:]]
+    else:
+        request_messages = messages
     try:
         result = await chat_with_tools(
             ctx.settings,
-            messages,
+            request_messages,
             ctx.http,
             tools=tools,
+            response_format=RESPONSE_FORMAT if documents is not None else None,
             timeout_s=ctx.remaining_s(),
         )
     except AppError as exc:
@@ -205,6 +214,12 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
     )
     if not result.tool_calls:
         text = result.text or ""
+        citations = state.get("citations") or []
+        grounded = bool(citations)
+        if documents is not None:
+            text, selected = documents.resolve(text)
+            grounded = bool(selected)
+            citations = merge_citations(selected, citations)
         if scenario := false_claim(text):
             ctx.record(
                 agent=AGENT_NAME,
@@ -226,7 +241,7 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
                     },
                 },
             )
-        citations = final_citations(state.get("citations") or [])
+        citations = final_citations(citations)
         return Command(
             goto=END,
             update={
@@ -236,7 +251,7 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
                     "text": text,
                     "suggested_actions": list(state.get("pending_actions") or []),
                     "finish_reason": "length" if result.finish_reason == "length" else "completed",
-                    "grounding": "grounded" if citations else "not_applicable",
+                    "grounding": "grounded" if grounded else "not_applicable",
                     "sources": citations,
                 },
             },
@@ -324,7 +339,7 @@ async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
         )
         if outcome.error_code in _CALL_ERRORS:
             errors += 1
-        if outcome.ok:
+        if outcome.ok and name != "search_documents":
             citations = merge_citations(citations, collect_citations(outcome.shown_result()))
         button = _follow_up_button(outcome, ctx.caller)
         if button and all(a["id"] != button["id"] for a in pending):

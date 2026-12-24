@@ -118,6 +118,11 @@ def _load(directory: Path) -> RagComponents:
         return _components(directory)
 
 
+def _score(passage: CitablePassage) -> float:
+    # Chroma : distance = 1 - similarité pour cosine et ip sur vecteurs normalisés.
+    return max(0.0, min(1.0, 1.0 - passage.distance))
+
+
 def _result(passage: CitablePassage, institution: str | None) -> dict:
     source = SourceRef(
         entity_type="document_version",
@@ -129,6 +134,7 @@ def _result(passage: CitablePassage, institution: str | None) -> dict:
         valid_to=passage.valid_to,
     )
     return {
+        "score": _score(passage),
         "chunk_id": str(passage.chunk_id),
         "document_version_id": str(passage.document_version_id),
         "title": passage.title_fr,
@@ -167,6 +173,8 @@ async def run(ctx: CallerContext, params: SearchDocumentsInput) -> dict:
 
     try:
         model = await get_active_model(ctx.session)
+        if model.distance not in {"cosine", "inner_product"}:
+            raise ValueError("Distance incompatible avec le score de similarité")
         components = await asyncio.to_thread(_load, directory)
         check_embedder(components.embedder, model)
         store = await VectorStore.connect(settings)
@@ -202,10 +210,15 @@ def build_results(
 ) -> dict:
     """Résultat rendu au modèle : passages sans montant, au plus `n_results`, et une note
     si des passages ont été écartés (frais : get_fees seulement)."""
-    kept = [p for p in passages if not states_amount(p.content, p.section_path)]
-    dropped = len(passages) - len(kept)
-    results = [_result(p, codes.get(p.institution_id)) for p in kept[:n_results]]
+    results = []
+    withheld_scores = []
+    for passage in passages:
+        if states_amount(passage.content, passage.section_path):
+            withheld_scores.append(_score(passage))
+        elif len(results) < n_results:
+            results.append(_result(passage, codes.get(passage.institution_id)))
     data: dict = {"results": results, "total": len(results)}
-    if dropped:
-        data["notice"] = FEES_NOTICE.format(count=dropped)
+    if withheld_scores:
+        data["notice"] = FEES_NOTICE.format(count=len(withheld_scores))
+        data["withheld_score"] = max(withheld_scores)
     return data

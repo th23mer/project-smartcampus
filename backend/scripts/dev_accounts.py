@@ -1,8 +1,6 @@
 """Rôles, comptes staff de développement et identifiants fixes.
 
-Ces comptes servent à l'authentification simulée (`X-Dev-User-Id`, `X-Dev-Institution-Id`),
-réservée à `APP_ENV=dev|test`. Les UUID sont FIXES : les en-têtes documentés dans le README
-restent valables après une remise à zéro de la base.
+Ces comptes techniques conservent les identifiants fixes des auteurs et les rôles du catalogue officiel. Ils ne constituent pas un mécanisme d’authentification.
 
 Aucune connexion possible : `password_hash` contient un marqueur qui n'est pas un hash Argon2id.
 Un vrai compte staff se crée avec `scripts/create_staff.py`.
@@ -21,7 +19,7 @@ def seed_uuid(n: int) -> uuid.UUID:
     return uuid.UUID(f"5eed0000-0000-4000-8000-{n:012d}")
 
 
-# --- Institutions (identifiants fixes pour X-Dev-Institution-Id) --------------------------------
+# --- Institutions (identifiants fixes des établissements) --------------------------------
 IIT_ID = seed_uuid(1001)
 ISB_ID = seed_uuid(1002)
 

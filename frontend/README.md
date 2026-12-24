@@ -21,7 +21,7 @@ npm run lint && npm run build
 
 ## Couche API (`src/lib/api/`)
 
-- `client.ts` : client `fetch` typé, préfixe `/api/v1`, cookies inclus ; `Authorization: Bearer` si l'utilisateur est connecté (un 401 renouvelle le jeton une fois), sinon en-têtes `X-Dev-User-Id` / `X-Dev-Roles` / `X-Dev-Institution-Id` si `NEXT_PUBLIC_APP_ENV=dev`.
+- `client.ts` : client `fetch` typé, préfixe `/api/v1`, cookies inclus ; `Authorization: Bearer` si l'utilisateur est connecté (un 401 renouvelle le jeton une fois) ; sinon aucune identité staff simulée.
 - `errors.ts` : `ApiError` (code, message, details, request_id) au format SA-5 §1.4 ; `NETWORK_ERROR` si le backend est arrêté.
 - `sse.ts` : lecteur SSE (fetch + ReadableStream) et réducteur des événements du chat (SA-5 §3.3).
 

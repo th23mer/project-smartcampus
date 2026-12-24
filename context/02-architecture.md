@@ -81,13 +81,8 @@ Dépôt (PDF / DOCX) → MinIO → `job` + `sync_job` dans la même transaction 
 
 Pile : Python 3.12, FastAPI, SQLAlchemy 2 async, Alembic, `uv`, LangGraph 1.3.3 ; Next.js, Tailwind, shadcn/ui ; Docker Compose. Lancement et tests : `README.md`.
 
-## Provisoire : les en-têtes `X-Dev-*`
-Le sélecteur de rôle du front est **retiré** (21/12) : tous les espaces passent par la connexion ; les comptes staff se créent avec `scripts/create_staff.py`. En dev et test, le backend accepte encore des en-têtes `X-Dev-*`, utilisés par les tests. Rien de nouveau ne doit en dépendre.
-
-Reste à enlever :
-- backend : `DevHeaderAuthBackend` dans `app/core/security.py`, le réglage dans `app/core/config.py`, `scripts/dev_accounts.py` et son appel dans `scripts/import_official.py` ;
-- tests : passer des en-têtes `X-Dev-*` à de vrais jetons, supprimer `tests/verification/test_selecteur_de_role.py` ;
-- `README.md` : les passages sur les en-têtes.
+## Authentification JWT
+Le sélecteur de rôle du front est retiré (21/12). Le backend n’accepte plus les en-têtes simulés. Les tests utilisent des jetons JWT signés. Les comptes staff se créent avec `scripts/create_staff.py`. Les comptes techniques sans connexion restent nécessaires pour conserver les auteurs du catalogue importé.
 
 ## Prévu, pas construit
 Évaluation de la recherche documentaire (SA-58), vérificateur de chiffres, garde-fou d'entrée, flux SSE, détection de langue et repli par langue, audio (STT), relances et e-mails, LoRA tunisien / Arabizi, RLHF.

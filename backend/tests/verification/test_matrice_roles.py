@@ -105,7 +105,7 @@ def caller_headers(w: World, caller: str) -> dict[str, str]:
         "CAND": w.h_candidate,
         "ENTR": lambda: headers("interview_lead", user=uuid.uuid4()),
         "A+ENTR": lambda: headers(
-            "iit_academic_lead,interview_lead", user=w.lead_a, institution=w.iit
+            "iit_academic_lead", "interview_lead", user=w.lead_a, institution=w.iit
         ),
     }[caller]()
 

@@ -1,4 +1,4 @@
-"""Authentification de développement (en-têtes X-Dev-*) et contrôle des rôles."""
+"""Authentification JWT et contrôle des rôles."""
 
 import uuid
 
@@ -24,13 +24,13 @@ def test_candidate_ok(client):
 
 def test_invalid_headers_401(client):
     r = client.get(
-        "/api/v1/_test/me", headers={"X-Dev-User-Id": "pas-un-uuid", "X-Dev-Roles": "candidate"}
+        "/api/v1/_test/me", headers={"Authorization": "Bearer invalid"}
     )
     assert r.status_code == 401
     r = client.get("/api/v1/_test/me", headers=dev_headers("super_admin"))
     assert r.status_code == 401
-    assert r.json()["error"]["details"]["unknown"] == ["super_admin"]
-    r = client.get("/api/v1/_test/me", headers={"X-Dev-User-Id": str(uuid.uuid4())})
+    assert r.json()["error"]["details"]["reason"] == "invalid_token"
+    r = client.get("/api/v1/_test/me", headers=dev_headers())
     assert r.status_code == 401
 
 
@@ -54,8 +54,12 @@ def test_staff_only_anonymous_is_401(client):
     assert client.get("/api/v1/_test/staff-only").status_code == 401
 
 
-def test_dev_auth_disabled_in_prod(prod_client):
-    r = prod_client.get("/api/v1/_test/me", headers=dev_headers("direction"))
+@pytest.mark.parametrize("fixture", ["client", "prod_client"])
+def test_legacy_headers_rejected(request, fixture):
+    client = request.getfixturevalue(fixture)
+    r = client.get("/api/v1/_test/me", headers={
+        "X-Dev-User-Id": str(uuid.uuid4()), "X-Dev-Roles": "direction",
+    })
     assert r.status_code == 401
 
 

@@ -90,32 +90,16 @@ L'année universitaire est **obligatoire** pour les frais et les conditions d'ad
 
 ### Agir comme responsable (routes `/staff/catalogue/...`)
 
-En dev, l'identité passe par des en-têtes simulés (refusés hors `APP_ENV=dev|test`) :
+Les routes staff exigent un jeton JWT obtenu par connexion. Créer un compte staff avec `scripts/create_staff.py` (voir démarrage), puis se connecter via `/auth/login` ou l’interface. Dans Swagger, utiliser **Authorize** avec le jeton d’accès. Les rôles et le périmètre institutionnel sont contrôlés par le backend.
 
-| En-tête | Rôle |
-|---|---|
-| `X-Dev-User-Id` | UUID de l'utilisateur (obligatoire) |
-| `X-Dev-Roles` | rôles séparés par des virgules, ex. `iit_academic_lead` |
-| `X-Dev-Institution-Id` | périmètre : IIT `5eed0000-0000-4000-8000-000000001001`, ISB `5eed0000-0000-4000-8000-000000001002` |
-
-Comptes staff de développement créés par `make seed` (aucune personne réelle, sans mot de passe utilisable, `APP_ENV=dev` ou `test` seulement) :
-
-| Rôle | `X-Dev-User-Id` |
-|---|---|
-| Responsable académique IIT (A) | `5eed0000-0000-4000-8000-000000000001` |
-| Responsable académique ISB | `5eed0000-0000-4000-8000-000000000003` |
-| Responsable entretiens | `5eed0000-0000-4000-8000-000000000004` |
-| Direction | `5eed0000-0000-4000-8000-000000000005` |
-| Administrateur plateforme | `5eed0000-0000-4000-8000-000000000006` |
-
-Exemple : lister les formations côté responsable IIT.
+Exemple (variable `ACCESS_TOKEN` contenant le jeton d’accès obtenu à la connexion) :
 
 ```bash
 curl http://localhost:8000/api/v1/staff/catalogue/programmes \
-  -H "X-Dev-User-Id: 5eed0000-0000-4000-8000-000000000001" \
-  -H "X-Dev-Roles: iit_academic_lead" \
-  -H "X-Dev-Institution-Id: 5eed0000-0000-4000-8000-000000001001"
+  -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
+
+Les comptes techniques créés par l’import officiel conservent les identifiants d’auteur des données et ne permettent pas de connexion par mot de passe.
 
 ### Cycle de publication d'une donnée officielle
 
@@ -294,7 +278,7 @@ Services optionnels : `docker compose --profile minio up -d` (stockage S3 MinIO,
 | Erreur « relation does not exist » | lancer `make migrate` |
 | Catalogue vide | lancer `make seed` |
 | `make seed` signale l'ancien catalogue fictif (base d'avant le 18/12/2026) | `make reset-db` (**supprime** la base de dev), puis `make up && make migrate && make seed` |
-| Erreur 401 `UNAUTHENTICATED` sur `/staff/...` | ajouter les en-têtes `X-Dev-*` (§ 4) |
+| Erreur 401 `UNAUTHENTICATED` sur `/staff/...` | se connecter et fournir un jeton JWT valide |
 | Après un changement de dépendances | `make build` puis `make up` |
 | Base créée avant le passage à Chroma (erreur de migration, colonne `embedding`) | `make reset-db`, puis `make up && make migrate && make seed` |
 

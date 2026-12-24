@@ -14,7 +14,7 @@ from app.core.config import Settings
 from app.services import chat
 from app.services.conversations import memory_context
 from tests.api.e3_helpers import bearer, register, send, visitor_with_messages
-from tests.conftest import make_settings
+from tests.conftest import dev_headers, make_settings
 
 pytestmark = pytest.mark.db
 
@@ -188,5 +188,5 @@ async def test_candidat_a_ses_conversations_sans_quota(api, echo):
 
 
 async def test_staff_refuse_sur_le_chat(api):
-    h = {"X-Dev-User-Id": str(uuid.uuid4()), "X-Dev-Roles": "iit_academic_lead"}
+    h = dev_headers("iit_academic_lead")
     assert (await api.get("/conversations", headers=h)).status_code == 403

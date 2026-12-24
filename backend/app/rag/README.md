@@ -99,12 +99,11 @@ uv run --locked --extra bge-m3 python -m app.jobs.worker             # un autre 
 
 ### 3. Premier document
 
-Responsable IIT de développement (`make seed`), avec un PDF qui contient du texte :
+Se connecter avec un compte responsable IIT créé via `scripts/create_staff.py`, placer le jeton d’accès dans la variable `ACCESS_TOKEN` et préparer un PDF qui contient du texte :
 
 ```bash
 API=http://localhost:8000/api/v1
-H=(-H "X-Dev-User-Id: 5eed0000-0000-4000-8000-000000000001" -H "X-Dev-Roles: iit_academic_lead"
-   -H "X-Dev-Institution-Id: 5eed0000-0000-4000-8000-000000001001")
+H=(-H "Authorization: Bearer $ACCESS_TOKEN")
 curl -s -X POST "$API/staff/documents" "${H[@]}" -H "Idempotency-Key: $(uuidgen)" \
   -F "file=@guide.pdf;type=application/pdf" \
   -F 'metadata={"title":"Guide des admissions","doc_type":"official_guide"}'

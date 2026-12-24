@@ -31,7 +31,7 @@ REPO_DIR: Path = BACKEND_DIR.parent
 
 AppEnv = Literal["dev", "test", "staging", "prod"]
 
-#: Environnements où l'authentification simulée par en-têtes `X-Dev-*` est permise.
+#: Environnements locaux de développement et de test.
 DEV_AUTH_ENVS: frozenset[str] = frozenset({"dev", "test"})
 
 
@@ -269,12 +269,6 @@ class Settings(BaseSettings):
                 "MIGRATION_DATABASE_URL doit utiliser le pilote sync : postgresql+psycopg://"
             )
         return value
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def dev_auth_enabled(self) -> bool:
-        """Vrai si l'authentification simulée (en-têtes X-Dev-*) est autorisée."""
-        return self.app_env in DEV_AUTH_ENVS
 
     @classmethod
     def settings_customise_sources(

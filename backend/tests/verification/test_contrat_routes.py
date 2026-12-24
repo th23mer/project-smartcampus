@@ -23,6 +23,7 @@ from typing import Any
 
 import httpx
 import pytest
+from tests.conftest import dev_headers
 
 from app.core.errors import ErrorCode
 from tests.conftest import shared_app
@@ -104,7 +105,7 @@ async def call(api: httpx.AsyncClient, method: str, path: str, **kw: Any) -> htt
 
 
 def h(*roles: str) -> dict[str, str]:
-    return {"X-Dev-User-Id": str(uuid.uuid4()), "X-Dev-Roles": ",".join(roles)}
+    return dev_headers(*roles)
 
 
 def test_inventaire_des_routes():
@@ -136,7 +137,7 @@ async def test_route_staff_refuse_visiteur_et_candidat(api, method: str, path: s
         assert assert_error_envelope(r)["code"] == "FORBIDDEN"
 
     # En-têtes d'auth malformés : 401, jamais 500.
-    r = await call(api, method, path, headers={"X-Dev-User-Id": "x", "X-Dev-Roles": "direction"})
+    r = await call(api, method, path, headers={"Authorization": "Bearer invalid"})
     assert r.status_code == 401
     assert_error_envelope(r)
 

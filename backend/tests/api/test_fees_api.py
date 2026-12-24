@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from tests.api.conftest import World
+import uuid
+from tests.api.conftest import World, headers
 
 pytestmark = pytest.mark.db
 
@@ -406,8 +407,7 @@ async def test_autorisations(api, world: World):
     r = await api.post(
         "/staff/catalogue/fee-schedules",
         json=fee_body(w),
-        headers={"X-Dev-User-Id": "00000000-0000-0000-0000-0000000000aa",
-                 "X-Dev-Roles": "iit_academic_lead", "X-Dev-Institution-Id": str(w.iit)},
+        headers=headers("iit_academic_lead", user=uuid.UUID("00000000-0000-0000-0000-0000000000aa"), institution=w.iit),
     )  # fmt: skip
     assert r.status_code == 403
 

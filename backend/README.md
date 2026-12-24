@@ -36,12 +36,9 @@ set -a; . ../.env; set +a; ~/.local/bin/uv run pytest   # avec la base de test (
 ~/.local/bin/uv run alembic upgrade head
 ```
 
-## Authentification simulée (dev/test seulement)
+## Authentification JWT
 
-En-têtes `X-Dev-User-Id: <uuid>`, `X-Dev-Roles: iit_academic_lead,interview_lead`,
-`X-Dev-Institution-Id: <uuid>` (facultatif). Les routes utilisent seulement
-`get_current_user`, `get_optional_user` et `require_roles(...)` de `app/core/security.py` ;
-E3 remplacera l'implémentation via `set_auth_backend(...)`.
+Les routes protégées exigent un jeton d’accès obtenu via `/api/v1/auth/login`, transmis dans `Authorization: Bearer <jeton>`. Les comptes staff se créent avec `scripts/create_staff.py`. Les routes utilisent `get_current_user`, `get_optional_user` et `require_roles(...)` de `app/core/security.py`.
 
 ```python
 from typing import Annotated

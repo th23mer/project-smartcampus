@@ -25,6 +25,7 @@ from app.core.errors import AppError, ErrorCode
 from app.core.pagination import Page, PageParamsDep
 from app.core.security import CurrentUser, CurrentUserDep, Role, require_roles
 from app.main import create_app
+from app.core.tokens import create_access_token
 
 TEST_JWT_SECRET = "test-only-jwt-secret-for-pytest-0123456789abcdef"
 
@@ -128,10 +129,12 @@ def prod_client() -> Iterator[TestClient]:
 def dev_headers(
     *roles: str, user_id: uuid.UUID | None = None, institution_id: uuid.UUID | None = None
 ) -> dict[str, str]:
-    headers = {"X-Dev-User-Id": str(user_id or uuid.uuid4()), "X-Dev-Roles": ",".join(roles)}
-    if institution_id:
-        headers["X-Dev-Institution-Id"] = str(institution_id)
-    return headers
+    token = create_access_token(
+        make_settings(), user_id=user_id or uuid.uuid4(),
+        account_type="candidate" if roles == ("candidate",) else "staff",
+        roles=list(roles), candidate_id=None, institution_id=institution_id,
+    )
+    return {"Authorization": f"Bearer {token}"}
 
 
 # --- Base de test partagée (SA-22, performance) -------------------------------------------------

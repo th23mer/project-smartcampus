@@ -8,11 +8,7 @@
 - `require_roles(*roles)` : dépendance, 403 FORBIDDEN si aucun des rôles n'est détenu.
 
 **Implémentation (SA-28, E3)** : `JwtAuthBackend` lit `Authorization: Bearer <jeton>`
-(JWT HS256 signé avec `JWT_SECRET`, 15 min ; voir `app/core/tokens.py`). Sans cet en-tête :
-
-- en `dev` et `test`, l'authentification simulée `DevHeaderAuthBackend` reste disponible
-  (en-têtes `X-Dev-User-Id`, `X-Dev-Roles`, `X-Dev-Institution-Id`) pour les tests ;
-- ailleurs, l'appelant est anonyme.
+(JWT HS256 signé avec `JWT_SECRET`, 15 min ; voir `app/core/tokens.py`). Sans cet en-tête, l’appelant est anonyme.
 
 `set_auth_backend(...)` permet toujours de brancher une autre stratégie (tests).
 Les visiteurs sans compte (cookie `sc_visitor`) sont identifiés par `app/core/visitor.py`.
@@ -89,56 +85,16 @@ class NoAuthBackend:
         return None
 
 
-class DevHeaderAuthBackend:
-    """Authentification simulée par en-têtes `X-Dev-*` (dev et test uniquement)."""
-
-    USER_HEADER = "X-Dev-User-Id"
-    ROLES_HEADER = "X-Dev-Roles"
-    INSTITUTION_HEADER = "X-Dev-Institution-Id"
-
-    async def authenticate(self, request: Request) -> CurrentUser | None:
-        raw_id = request.headers.get(self.USER_HEADER)
-        if raw_id is None:
-            return None
-        try:
-            user_id = uuid.UUID(raw_id)
-        except ValueError as exc:
-            raise _unauthenticated({"header": self.USER_HEADER, "issue": "invalid_uuid"}) from exc
-
-        raw_roles = request.headers.get(self.ROLES_HEADER, "")
-        names = [part.strip() for part in raw_roles.split(",") if part.strip()]
-        unknown = [name for name in names if name not in Role._value2member_map_]
-        if not names or unknown:
-            raise _unauthenticated(
-                {"header": self.ROLES_HEADER, "issue": "invalid_roles", "unknown": unknown}
-            )
-
-        institution_id = None
-        raw_inst = request.headers.get(self.INSTITUTION_HEADER)
-        if raw_inst:
-            try:
-                institution_id = uuid.UUID(raw_inst)
-            except ValueError as exc:
-                raise _unauthenticated(
-                    {"header": self.INSTITUTION_HEADER, "issue": "invalid_uuid"}
-                ) from exc
-
-        return CurrentUser(
-            id=user_id, roles=frozenset(Role(n) for n in names), institution_id=institution_id
-        )
-
-
 class JwtAuthBackend:
-    """Jeton d'accès `Authorization: Bearer` (SA-28) ; sans en-tête, délègue à `fallback`."""
+    """Jeton d'accès `Authorization: Bearer` (SA-28) ; sans en-tête, utilisateur anonyme."""
 
-    def __init__(self, settings: Settings, fallback: AuthBackend | None = None) -> None:
+    def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        self.fallback = fallback
 
     async def authenticate(self, request: Request) -> CurrentUser | None:
         header = request.headers.get("Authorization")
         if header is None:
-            return await self.fallback.authenticate(request) if self.fallback else None
+            return None
         scheme, _, token = header.partition(" ")
         if scheme.lower() != "bearer" or not token.strip():
             raise _unauthenticated({"header": "Authorization", "issue": "invalid_scheme"})
@@ -173,12 +129,10 @@ def set_auth_backend(backend: AuthBackend | None) -> None:
 
 
 def resolve_auth_backend(settings: Settings) -> AuthBackend:
-    """Backend actif : celui branché par `set_auth_backend`, sinon JWT (+ en-têtes simulés
-    en dev/test)."""
+    """Backend actif : celui branché par `set_auth_backend`, sinon JWT."""
     if _auth_backend_override is not None:
         return _auth_backend_override
-    fallback = DevHeaderAuthBackend() if settings.dev_auth_enabled else None
-    return JwtAuthBackend(settings, fallback)
+    return JwtAuthBackend(settings)
 
 
 #: Déclare le schéma « Bearer » dans OpenAPI (bouton Authorize de Swagger). La vérification

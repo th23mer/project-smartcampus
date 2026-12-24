@@ -20,6 +20,7 @@ from typing import Any
 
 import httpx
 import pytest
+from tests.conftest import dev_headers
 import yaml
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,10 +53,8 @@ LEAD_IIT = _dev_uuid(1)
 
 
 def h(user: int, role: str, institution: int | None = None) -> dict[str, str]:
-    out = {"X-Dev-User-Id": _dev_uuid(user), "X-Dev-Roles": role}
-    if institution:
-        out["X-Dev-Institution-Id"] = _dev_uuid(institution)
-    return out
+    return dev_headers(role, user_id=uuid.UUID(_dev_uuid(user)),
+                       institution_id=uuid.UUID(_dev_uuid(institution)) if institution else None)
 
 
 H_IIT = h(1, "iit_academic_lead", 1001)

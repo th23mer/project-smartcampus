@@ -15,5 +15,5 @@
 | Entretien (SA-78 à 80) | banque de questions (SA-78) : toutes les formations et spécialités officielles, en brouillon ; passage du test dans le chat et par l'API, avec reprise (SA-79) ; note, rapport et validation par le responsable, avec une page staff (SA-80) | relecture des questions et définition des critères par un responsable (sans elles, aucun test ne se crée), essai du rapport avec Qwen3-14B, page de gestion des questions |
 
 ## À ne pas oublier
-- **Retirer les en-têtes `X-Dev-*`** du backend et des tests (le sélecteur de rôle du front est retiré) : voir `02-architecture.md`.
+- Authentification simulée retirée du backend ; migration des tests vers JWT, validation globale à effectuer : voir `02-architecture.md`.
 - Tarifs et conditions d'admission sont en brouillon : un responsable doit les confirmer avant que l'agent puisse les donner.

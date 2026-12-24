@@ -35,9 +35,6 @@ universitaire (IIT Sfax · ISB).
   passer en `Authorization: Bearer <jeton>` (bouton **Authorize**) ; le cookie `sc_refresh`
   le renouvelle (`POST /auth/refresh`). Les visiteurs sans compte sont identifiés par le
   cookie `sc_visitor` (`POST /visitor-sessions`).
-* **Authentification simulée en dev/test** (sans en-tête `Authorization`) : en-têtes
-  `X-Dev-User-Id` (UUID), `X-Dev-Roles` (ex. `candidate` ou
-  `iit_academic_lead,interview_lead`) et `X-Dev-Institution-Id` (facultatif).
 
 Contrats de référence : SA-5 (spécification OpenAPI sur `/api/v1/openapi.json`).
 """

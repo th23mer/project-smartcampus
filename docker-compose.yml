@@ -128,7 +128,7 @@ services:
       SMTP_PORT: "1025"
       MAIL_FROM: ${MAIL_FROM:-no-reply@smartcampus.example}
     ports:
-      # 127.0.0.1 seulement : l'auth simulée X-Dev-* ne doit pas être joignable depuis le réseau.
+      # 127.0.0.1 seulement : limiter l’exposition du backend de développement au réseau local de la machine.
       - "127.0.0.1:${BACKEND_HOST_PORT:-8000}:8000"
     volumes:
       # Code monté pour le rechargement à chaud ; l'environnement Python est dans /opt/venv.

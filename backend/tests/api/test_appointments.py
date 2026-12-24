@@ -16,6 +16,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.api.conftest import World, headers
+from tests.conftest import make_settings
+from app.core.tokens import decode_access_token
 from tests.api.test_preregistrations import FULL_PROFILE, YEAR
 
 pytestmark = pytest.mark.db
@@ -65,7 +67,7 @@ async def dossier(
     """Profil complet + pré-inscription (soumise → under_review + QCM terminé, sinon brouillon)."""
     r = await api.put("/candidates/me/profile", json=FULL_PROFILE, headers=h)
     assert r.status_code == 200, r.text
-    await world.documents(uuid.UUID(h["X-Dev-User-Id"]))
+    await world.documents(decode_access_token(make_settings(), h["Authorization"].split()[1]).user_id)
     r = await api.post(
         "/preregistrations",
         json={

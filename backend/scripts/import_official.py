@@ -11,7 +11,7 @@ Ce qui est chargé :
 - frais : TOUJOURS en brouillon (montant ambigu, année non publiée), à confirmer par l'école ;
 - matières des plans d'études : intitulés seuls. Aucun cursus n'est créé, car les coefficients et
   les volumes horaires, obligatoires en base, ne sont publiés nulle part ;
-- rôles et comptes staff de développement (authentification simulée).
+- rôles et comptes techniques sans connexion, auteurs du catalogue.
 
 Idempotence : une fiche déjà importée (clé `record_key` dans `status_history`) n'est ni recréée ni
 modifiée, même si un responsable l'a ensuite corrigée, archivée ou supprimée.
@@ -410,7 +410,7 @@ def main(argv: list[str] | None = None) -> int:
         for table in sorted(created | existing):
             print(f"  {table:<22}{created[table]:>6} créée(s){existing[table]:>6} présente(s)")
         print("Frais : en brouillon, à confirmer par l'école avant publication.")
-        print("Comptes staff de développement (en-têtes X-Dev-User-Id / X-Dev-Roles) :")
+        print("Comptes techniques sans connexion (créer un compte staff via scripts/create_staff.py) :")
         for spec in accounts.STAFF.values():
             print(f"  {spec['id']}  {','.join(spec['roles'])}")
     return 0

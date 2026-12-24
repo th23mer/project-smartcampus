@@ -39,7 +39,7 @@ from app.models import (
     Speciality,
     UserAccount,
 )
-from tests.conftest import shared_app
+from tests.conftest import dev_headers, shared_app
 
 pytestmark = pytest.mark.db
 
@@ -135,11 +135,8 @@ async def api_raw(db_conn: AsyncConnection) -> AsyncIterator[httpx.AsyncClient]:
 
 
 def headers(*roles: str, user: uuid.UUID, institution: uuid.UUID | None = None) -> dict[str, str]:
-    """En-têtes de l'authentification de développement `X-Dev-*` (SA-7)."""
-    out = {"X-Dev-User-Id": str(user), "X-Dev-Roles": ",".join(roles)}
-    if institution:
-        out["X-Dev-Institution-Id"] = str(institution)
-    return out
+    """Jeton JWT signé pour le compte de test."""
+    return dev_headers(*roles, user_id=user, institution_id=institution)
 
 
 @dataclass

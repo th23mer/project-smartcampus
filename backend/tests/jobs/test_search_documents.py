@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.agents.citations import collect_citations
 from app.agents.tools_registry import CallerContext, execute_tool
 from app.core.config import Settings
-from app.models import Institution
+from app.models import EmbeddingModel, Institution
 from app.services.documents.workflow import publish_version
 from tests.integration.test_document_sync_flows import lead
 from tests.jobs.test_bge_m3_worker import (
@@ -85,6 +85,28 @@ async def test_configuration_absente(db_session, overrides):
     assert "search_documents" not in result.result["details"]["available_tools"]
 
 
+async def test_l2_indisponible_meme_sans_passage(db_session, monkeypatch):
+    def unexpected_load(directory):
+        pytest.fail("La distance l2 doit bloquer la recherche avant le chargement du modèle")
+
+    monkeypatch.setattr("app.tools.search_documents._load", unexpected_load)
+    db_session.add(
+        EmbeddingModel(name="test", revision="r1", dimension=2, distance="l2", is_active=True)
+    )
+    await db_session.flush()
+    config = Settings(
+        app_env="test",
+        rag_components="bge-m3",
+        bge_m3_onnx_dir=Path("/modeles/bge-m3"),
+        rag_reader_database_url="postgresql+asyncpg://lecteur@localhost/base",
+        _env_file=None,
+    )
+    ctx = CallerContext(db_session, config, uuid4())
+    outcome = await execute_tool("search_documents", {"question": "Admission"}, ctx)
+    assert outcome.error_code == "SERVICE_UNAVAILABLE"
+    assert outcome.result["message"] == "Recherche documentaire indisponible."
+
+
 @pytest.mark.chroma
 async def test_recherche_reelle(bge_worker, settings, components):  # noqa: F811
     env = bge_worker
@@ -107,6 +129,7 @@ async def test_recherche_reelle(bge_worker, settings, components):  # noqa: F811
     result = await execute_tool("search_documents", {"question": "Admission", "n_results": 1}, ctx)
     assert result.ok, result.result
     [item] = result.shown_result()["data"]["results"]
+    assert 0.0 <= item["score"] <= 1.0
     assert item["chunk_id"] and item["document_version_id"] == str(version.id)
     assert item["content"] == "\n".join(PAGES)
     assert item["title"] == doc.title_fr

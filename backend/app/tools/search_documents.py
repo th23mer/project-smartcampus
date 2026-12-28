@@ -28,6 +28,7 @@ from app.core.errors import AppError, ErrorCode
 from app.models import Institution
 from app.rag.components import RagComponents, build_components
 from app.rag.indexing import CitablePassage, check_embedder, get_active_model, search_text
+from app.rag.reranking import rerank_passages
 from app.rag.vector_store import VectorStore
 from app.schemas.catalogue_common import SourceRef
 from app.services.catalogue.publication import official_filter
@@ -202,21 +203,34 @@ async def run(ctx: CallerContext, params: SearchDocumentsInput) -> dict:
             ErrorCode.SERVICE_UNAVAILABLE, message="Recherche documentaire indisponible."
         ) from exc
 
-    return {"ok": True, "data": build_results(passages, codes, params.n_results)}
+    data = build_results(
+        passages,
+        codes,
+        params.n_results,
+        rerank_question=params.question if settings.rag_bm25_enabled else None,
+    )
+    return {"ok": True, "data": data}
 
 
 def build_results(
-    passages: list[CitablePassage], codes: dict[uuid.UUID, str], n_results: int
+    passages: list[CitablePassage],
+    codes: dict[uuid.UUID, str],
+    n_results: int,
+    *,
+    rerank_question: str | None = None,
 ) -> dict:
     """Résultat rendu au modèle : passages sans montant, au plus `n_results`, et une note
     si des passages ont été écartés (frais : get_fees seulement)."""
-    results = []
+    eligible = []
     withheld_scores = []
     for passage in passages:
         if states_amount(passage.content, passage.section_path):
             withheld_scores.append(_score(passage))
-        elif len(results) < n_results:
-            results.append(_result(passage, codes.get(passage.institution_id)))
+        else:
+            eligible.append(passage)
+    if rerank_question is not None:
+        eligible = rerank_passages(rerank_question, eligible)
+    results = [_result(p, codes.get(p.institution_id)) for p in eligible[:n_results]]
     data: dict = {"results": results, "total": len(results)}
     if withheld_scores:
         data["notice"] = FEES_NOTICE.format(count=len(withheld_scores))

@@ -156,3 +156,31 @@ dans une transaction annulée sur la base de test et utilise un préfixe Chroma 
 
 La collection Chroma des passages est `<préfixe>__chunks__BAAI-bge-m3__<révision>`. La clé d'un job
 inclut le budget de jetons et la révision du tokenizer.
+
+### Reclassement conditionnel de search_documents (SA-58)
+
+Activer `RAG_BM25_ENABLED=true` dans l’environnement du backend pour reclasser les passages.
+Par défaut, l’option est désactivée. Aucune réindexation n’est nécessaire.
+
+Après le contrôle de citabilité et l’exclusion des montants, avant la limite de réponse,
+BM25 utilise le texte intégral des candidats éligibles et la question (k1 = 1,5 et b = 0,75).
+Les statistiques sont locales à cette liste, y compris les candidats supplémentaires
+demandés par l’outil. La normalisation applique casefold, NFKD, suppression des accents,
+découpage en mots Unicode et exclusion d’une liste fixe de mots vides français.
+
+Un terme partagé suffit, sauf les sigles GLSI et ARSI du corpus de validation.
+Ces deux sigles participent au calcul une fois le reclassement déclenché. Un mot générique
+comme « semestre » peut donc suffire. Sans correspondance admissible ou à égalité de
+scores BM25, l’ordre BGE-M3 est conservé.
+
+Le champ public `score` reste la similarité vectorielle et peut ne plus être décroissant.
+Un consommateur qui retrie par score annule le reclassement des passages retenus.
+Les montants restent exclus et `withheld_score` reste leur meilleure similarité.
+
+#### Résultats exploratoires
+
+Avec les paramètres habituels de `search_documents`, sur les formulations ayant une
+réponse dans le corpus, le nombre de passages pertinents au rang 1 passe de 9/12 à
+11/12 sur SA-57 et de 3/5 à 4/5 sur V01–V06. Le top-2 reste inchangé dans les deux
+jeux (12/12 et 5/5). Ces mesures portent sur la recherche documentaire seule.
+La validation de bout en bout du chat combinant SA-55 et SA-58 reste à faire.

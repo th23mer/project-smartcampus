@@ -96,4 +96,4 @@ Avec le vrai tokenizer de Qwen3-8B : gabarit sans raisonnement, masquage (contex
 
 Chaque appel de l'agent envoie ~4 750 jetons avant la conversation (`check_eligibility` seul : 1 424). D'où `max_seq_len=6144` et une perte calculée seulement sur les jetons de la réponse : les logits complets (longueur × 152 000 mots) ne tiendraient pas confortablement sur un T4.
 
-Premier essai sur Kaggle (28/12/2026) : chargement réussi, puis mémoire dépassée au premier pas sur un seul T4. Le modèle est maintenant partagé entre les deux T4, 18 couches sur chacun ; à confirmer par un nouvel essai.
+Premier essai sur Kaggle (28/12/2026) : chargement réussi, puis mémoire dépassée au premier pas sur un seul T4. Le modèle est maintenant partagé entre les deux T4, 18 couches sur chacun. Deuxième essai : encore dépassée, car transformers 5 active `enable_gqa` sans masque et PyTorch retombe alors, sur T4, sur l'attention complète (2,7 Go par matrice). Option désactivée, versions de transformers, peft et bitsandbytes figées ; à confirmer par un troisième essai.

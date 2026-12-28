@@ -17,7 +17,7 @@
 # Fichier généré depuis `ml/lora_qwen3_8b/train_lora_kaggle.py` par `build_notebook.py` : modifier le `.py`, pas le notebook.
 
 # %%
-%pip install -q -U "transformers>=4.56" "peft>=0.15" "bitsandbytes>=0.45" "accelerate>=1.0" "datasets>=3.0" sacrebleu rouge-score
+%pip install -q -U "transformers==5.27.1" "peft==0.22.0" "bitsandbytes==0.51.0" "accelerate>=1.0" "datasets>=3.0" sacrebleu rouge-score
 
 # %%
 import glob
@@ -47,6 +47,7 @@ from peft import LoraConfig, PeftModel, get_peft_model
 from rouge_score import rouge_scorer
 from sacrebleu.metrics import CHRF
 from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer, TrainerCallback, TrainingArguments
+from transformers.integrations import sdpa_attention
 
 assert torch.cuda.is_available(), "Aucun GPU : choisir l'accélérateur GPU T4 dans Settings."
 print("GPU :", torch.cuda.get_device_name(0), "| nombre :", torch.cuda.device_count())
@@ -385,6 +386,12 @@ bnb = BitsAndBytesConfig(
     bnb_4bit_use_double_quant=True,
     bnb_4bit_compute_dtype=torch.float16,
 )
+
+# Attention économe en mémoire. Sans masque, transformers 5 active `enable_gqa`, que l'attention
+# économe de PyTorch ne gère pas ; sur T4, il ne reste alors que le calcul complet : une matrice de
+# 2,7 Go par couche pour ~4 750 jetons. Sans cette option, les clés sont répétées : même résultat.
+if hasattr(sdpa_attention, "use_gqa_in_sdpa"):
+    sdpa_attention.use_gqa_in_sdpa = lambda *args, **kwargs: False
 
 
 def split_device_map(n_layers, n_gpus):
@@ -762,7 +769,12 @@ trainer = AnswerOnlyLossTrainer(
 # Rendre la mémoire gardée par la mesure du modèle de base.
 torch.cuda.empty_cache()
 t0 = time.time()
-train_result = trainer.train(resume_from_checkpoint=CFG["resume_from"])
+# Calcul complet interdit pendant l'entraînement : mieux vaut une erreur claire que la mémoire dépassée.
+torch.backends.cuda.enable_math_sdp(False)
+try:
+    train_result = trainer.train(resume_from_checkpoint=CFG["resume_from"])
+finally:
+    torch.backends.cuda.enable_math_sdp(True)
 train_minutes = (time.time() - t0) / 60
 finished = trainer.state.global_step >= trainer.state.max_steps
 # Dernier point envoyé explicitement : la session peut se fermer ensuite sans rien perdre.

@@ -1,6 +1,6 @@
 # Où on en est
 
-> État au 21/12/2026. À mettre à jour dans chaque pull request qui change l'avancement.
+> État au 28/12/2026. À mettre à jour dans chaque pull request qui change l'avancement.
 
 | Bloc | Fait | Reste |
 |---|---|---|
@@ -12,7 +12,7 @@
 | Orientation (SA-65 à 67) | outils, orientation, réglages admin, page Profil du candidat | effet de l'objectif |
 | Équivalence (SA-70 à 72) | dossier, calcul, rapport, décision | cursus officiels publiés, embeddings ; aucun résultat réel avant |
 | Pré-inscription et rendez-vous (SA-74 à 76) | pré-inscription et rendez-vous guidés dans le chat, API ; relevé de notes et diplôme obligatoires (dépôt dans la page « Pré-inscription ») | page « Rendez-vous », e-mails, écran staff des pièces |
-| Entretien (SA-78 à 80) | banque de questions (SA-78) : toutes les formations et spécialités officielles, en brouillon ; passage du test dans le chat et par l'API, avec reprise (SA-79) ; note, rapport et validation par le responsable, avec une page staff (SA-80) | relecture des questions et définition des critères par un responsable (sans elles, aucun test ne se crée), essai du rapport avec Qwen3-14B, page de gestion des questions |
+| Entretien (SA-78 à 80) | banque de questions (SA-78) : toutes les formations et spécialités officielles, en brouillon ; passage du test dans le chat et par l'API, avec reprise (SA-79) ; note, rapport et validation par le responsable, avec une page staff (SA-80) ; page `/staff/questions` : critères de notation, relecture une par une, création, correction, validation et retrait des questions | relecture des questions et définition des critères par un responsable (sans elles, aucun test ne se crée), essai du rapport avec Qwen3-14B |
 
 ## À ne pas oublier
 - **Retirer les en-têtes `X-Dev-*`** du backend et des tests (le sélecteur de rôle du front est retiré) : voir `02-architecture.md`.

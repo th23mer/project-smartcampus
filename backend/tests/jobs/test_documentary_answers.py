@@ -58,7 +58,8 @@ async def test_reponses_documentaires(bge_worker, settings, components, subtests
         assert result.route == "agent"
         first, second = llm.requests
         assert "response_format" not in first
-        assert second["response_format"]["json_schema"]["name"] == "documentary_answer"
+        assert "response_format" not in second and second["tools"]
+        assert "chunk_ids" in second["messages"][0]["content"]
         assert first["messages"][-1] == {"role": "user", "content": question}
         sent = second["messages"][-1]
         assert (sent["role"], sent["name"], sent["tool_call_id"]) == (

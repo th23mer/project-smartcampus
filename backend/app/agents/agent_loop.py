@@ -36,8 +36,8 @@ from sqlalchemy import distinct, func, select
 from app.agents import actions
 from app.agents.citations import collect_citations, final_citations, merge_citations
 from app.agents.conversation_context import build_conversation_context
-from app.agents.documentary import RESPONSE_FORMAT, DocumentContext
-from app.agents.llm import chat_with_tools
+from app.agents.documentary import RESPONSE_FORMAT, DocumentContext, parse_answer
+from app.agents.llm import LLMResult, chat_with_tools
 from app.agents.prompts import load_prompt, render_prompt
 from app.agents.routing import normalize
 from app.agents.state import AgentContext, AgentState
@@ -161,30 +161,21 @@ def _rate_limited(ctx: AgentContext, limit: int) -> Command:
     )
 
 
-async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Command:
-    ctx = runtime.context
-    first = not state.get("agent_messages")
-    if first and ctx.caller.user is not None:
-        limit = ctx.settings.agent_candidate_turns_per_day
-        if await candidate_turns_today(ctx.caller) >= limit:
-            return _rate_limited(ctx, limit)
-    messages = list(state.get("agent_messages") or []) or _initial_messages(state, ctx)
-    steps = state.get("agent_steps", 0) + 1
-    tools = llm_tools(await current_availability(ctx.caller.session, ctx.caller.settings))
-    documents = DocumentContext.from_messages(messages)
-    if documents is not None:
-        # Enrichir uniquement la requête courante, sans accumuler la consigne dans l'état.
-        system = messages[0]["content"] + "\n\n" + load_prompt("documentary_answer_fr.txt")
-        request_messages = [{**messages[0], "content": system}, *messages[1:]]
-    else:
-        request_messages = messages
+async def _call_llm(
+    ctx: AgentContext,
+    messages: list[dict[str, Any]],
+    *,
+    tools: list[dict[str, Any]] | None = None,
+    response_format: dict[str, Any] | None = None,
+) -> LLMResult:
+    """Un appel au LLM dans le temps restant du tour, journalisé même en cas d'échec."""
     try:
         result = await chat_with_tools(
             ctx.settings,
-            request_messages,
+            messages,
             ctx.http,
             tools=tools,
-            response_format=RESPONSE_FORMAT if documents is not None else None,
+            response_format=response_format,
             timeout_s=ctx.remaining_s(),
         )
     except AppError as exc:
@@ -212,14 +203,55 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
         tokens_in=result.tokens_in,
         tokens_out=result.tokens_out,
     )
+    return result
+
+
+async def _format_answer(
+    ctx: AgentContext, messages: list[dict[str, Any]], text: str
+) -> LLMResult | None:
+    """Une seule remise en forme JSON, sans outil ; `None` si elle échoue."""
+    request = [
+        *messages,
+        {"role": "assistant", "content": text},
+        {"role": "user", "content": load_prompt("documentary_format_fr.txt")},
+    ]
+    try:
+        result = await _call_llm(ctx, request, response_format=RESPONSE_FORMAT)
+    except AppError:
+        return None
+    return result if parse_answer(result.text or "") is not None else None
+
+
+async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Command:
+    ctx = runtime.context
+    first = not state.get("agent_messages")
+    if first and ctx.caller.user is not None:
+        limit = ctx.settings.agent_candidate_turns_per_day
+        if await candidate_turns_today(ctx.caller) >= limit:
+            return _rate_limited(ctx, limit)
+    messages = list(state.get("agent_messages") or []) or _initial_messages(state, ctx)
+    steps = state.get("agent_steps", 0) + 1
+    tools = llm_tools(await current_availability(ctx.caller.session, ctx.caller.settings))
+    documents = DocumentContext.from_messages(messages)
+    if documents is not None:
+        # Enrichir uniquement la requête courante, sans accumuler la consigne dans l'état.
+        system = messages[0]["content"] + "\n\n" + load_prompt("documentary_answer_fr.txt")
+        request_messages = [{**messages[0], "content": system}, *messages[1:]]
+    else:
+        request_messages = messages
+    # Pas de `response_format` tant que des outils sont proposés : llama-server interdirait alors
+    # tout nouvel appel d'outil (get_fees après une recherche). Le JSON est contrôlé par le code.
+    result = await _call_llm(ctx, request_messages, tools=tools)
     if not result.tool_calls:
         text = result.text or ""
         citations = state.get("citations") or []
         grounded = bool(citations)
         if documents is not None:
-            text, selected = documents.resolve(text)
-            grounded = bool(selected)
-            citations = merge_citations(selected, citations)
+            if documents.needs_format(text, citations):
+                formatted = await _format_answer(ctx, request_messages, text)
+                if formatted is not None:
+                    result, text = formatted, formatted.text or ""
+            text, citations, grounded = documents.resolve(text, citations)
         if scenario := false_claim(text):
             ctx.record(
                 agent=AGENT_NAME,

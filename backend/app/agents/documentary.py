@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.agents.citations import collect_citations
+from app.agents.citations import collect_citations, merge_citations
 from app.agents.llm import json_object
 from app.agents.prompts import load_prompt
 
@@ -25,6 +25,14 @@ RESPONSE_FORMAT = {
     "type": "json_schema",
     "json_schema": {"name": "documentary_answer", "schema": DocumentaryAnswer.model_json_schema()},
 }
+
+
+def parse_answer(text: str) -> DocumentaryAnswer | None:
+    """Réponse au format demandé, sinon `None`."""
+    try:
+        return DocumentaryAnswer.model_validate(json_object(text))
+    except ValidationError:
+        return None
 
 
 @dataclass
@@ -49,18 +57,36 @@ class DocumentContext:
                 context.unavailable = True
         return context
 
-    def resolve(self, text: str) -> tuple[str, list[dict[str, Any]]]:
-        if self.unavailable and not self.passages:
-            return load_prompt("documentary_unavailable_fr.txt"), []
-        try:
-            answer = DocumentaryAnswer.model_validate(json_object(text))
-        except ValidationError:
-            return load_prompt("documentary_abstention_fr.txt"), []
-        if (
-            not answer.sufficient
-            or not answer.chunk_ids
-            or not self.passages.keys() >= set(answer.chunk_ids)
-        ):
-            return load_prompt("documentary_abstention_fr.txt"), []
-        selected = [self.passages[key] for key in answer.chunk_ids]
-        return answer.answer, collect_citations(selected)
+    def needs_format(self, text: str, others: list[dict[str, Any]]) -> bool:
+        """Vrai si remettre la réponse en forme peut éviter une abstention ou du JSON affiché."""
+        if parse_answer(text) is not None:
+            return False
+        return bool(self.passages) or bool(others and "{" in text)
+
+    def resolve(
+        self, text: str, others: list[dict[str, Any]]
+    ) -> tuple[str, list[dict[str, Any]], bool]:
+        """Texte affiché, cartes sources et réponse fondée ou non.
+
+        `others` : cartes des autres outils du tour (frais, catalogue…). Elles suffisent à garder
+        une réponse sans passage ; une référence inconnue, elle, invalide toujours la réponse.
+        """
+        answer = parse_answer(text)
+        if answer is None:
+            # Texte libre : gardé si un autre outil le soutient, jamais s'il contient du JSON.
+            if others and text.strip() and "{" not in text:
+                return text, others, not self.passages
+            return self._abstain()
+        if not self.passages.keys() >= set(answer.chunk_ids):
+            return self._abstain()
+        if answer.sufficient and answer.chunk_ids:
+            selected = collect_citations([self.passages[key] for key in answer.chunk_ids])
+            return answer.answer, merge_citations(selected, others), True
+        if others:
+            return answer.answer, others, answer.sufficient
+        return self._abstain()
+
+    def _abstain(self) -> tuple[str, list[dict[str, Any]], bool]:
+        down = self.unavailable and not self.passages
+        name = "documentary_unavailable_fr.txt" if down else "documentary_abstention_fr.txt"
+        return load_prompt(name), [], False

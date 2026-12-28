@@ -10,6 +10,7 @@ from datetime import date
 
 import pytest
 
+from app.core.config import Settings
 from app.rag.indexing import CitablePassage
 from app.tools.search_documents import FEES_NOTICE, build_results, states_amount
 
@@ -121,3 +122,45 @@ def test_meilleur_score_des_montants_meme_apres_la_limite() -> None:
     data = build_results(passages, {}, 1)
     assert data["withheld_score"] == 0.75
     assert data["notice"] == FEES_NOTICE.format(count=3)
+
+
+def test_bm25_desactive_par_defaut(monkeypatch):
+    monkeypatch.delenv("RAG_BM25_ENABLED", raising=False)
+    assert not Settings(_env_file=None).rag_bm25_enabled
+    first, second = passage("Admission"), passage("Programmation")
+    data = build_results([first, second], {}, 1)
+    assert data["results"][0]["chunk_id"] == str(first.chunk_id)
+
+
+def test_bm25_avant_limite_preserve_sources_scores_et_montants(monkeypatch):
+    monkeypatch.setenv("RAG_BM25_ENABLED", "true")
+    assert Settings(_env_file=None).rag_bm25_enabled
+    passages = [
+        passage("Frais : 450 DT", distance=0.01),
+        passage("Admission", distance=0.1),
+        passage("Programmation avancée", distance=0.35),
+        passage("Programmation : 500 DT", distance=0.5),
+    ]
+    base = build_results(passages, {IIT: "IIT"}, 2)
+    ranked = build_results(passages, {IIT: "IIT"}, 2, rerank_question="PROGRAMMATION avancee")
+    assert ranked == {**base, "results": base["results"][::-1]}
+    assert ranked["withheld_score"] == 0.99
+    assert [item["score"] for item in ranked["results"]] == [0.65, 0.9]
+    limited = build_results(passages, {IIT: "IIT"}, 1, rerank_question="Programmation")
+    assert limited == {**ranked, "results": ranked["results"][:1], "total": 1}
+
+
+@pytest.mark.parametrize("question", ["GLSI في ليسانس", "ARSI", "inconnu", "de la", "frais GLSI"])
+def test_bm25_repli_sans_terme_admissible(question):
+    passages = [passage("Admission"), passage("GLSI ARSI"), passage("Frais : 450 DT")]
+    assert build_results(passages, {}, 2, rerank_question=question) == build_results(
+        passages, {}, 2
+    )
+
+
+def test_bm25_egalite_stable_et_mot_generique():
+    passages = [passage("Autre"), passage("Semestre X"), passage("Semestre B")]
+    data = build_results(passages, {}, 3, rerank_question="semestre")
+    assert [item["chunk_id"] for item in data["results"]] == [
+        str(passages[i].chunk_id) for i in (1, 2, 0)
+    ]

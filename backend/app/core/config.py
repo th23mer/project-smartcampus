@@ -157,6 +157,7 @@ class Settings(BaseSettings):
     # --- Worker d'indexation (SA-49, SA-14 §5.3) ---
     #: Sans modèle, les jobs d'indexation attendent en file.
     rag_components: Literal["none", "bge-m3"] = "none"
+    rag_bm25_enabled: bool = False
     bge_m3_onnx_dir: Path | None = None
     #: Attente entre deux passes quand la file est vide (secondes).
     worker_poll_interval_s: float = Field(default=2.0, gt=0)

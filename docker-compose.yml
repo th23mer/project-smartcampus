@@ -109,6 +109,7 @@ services:
       # Stockage des fichiers (SA-42) : MinIO par défaut ; identifiants lus dans .env uniquement.
       STORAGE_BACKEND: ${STORAGE_BACKEND:-minio}
       # Extraction et embeddings (SA-44 / SA-45). `none` : aucun modèle, l'indexation attend.
+      RAG_BM25_ENABLED: ${RAG_BM25_ENABLED:-false}
       RAG_COMPONENTS: ${RAG_COMPONENTS:-none}
       MINIO_ENDPOINT: minio:9000
       MINIO_TEST_ENDPOINT: minio-test:9000

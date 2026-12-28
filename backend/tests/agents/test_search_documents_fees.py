@@ -20,7 +20,7 @@ def passage(content: str, section_path: str | None = None, **extra) -> CitablePa
     return CitablePassage(
         chunk_id=uuid.uuid4(),
         content=content,
-        distance=0.1,
+        distance=extra.pop("distance", 0.1),
         document_id=uuid.uuid4(),
         document_code="GUIDE",
         title_fr="Guide des admissions",
@@ -95,9 +95,29 @@ def test_sans_montant_aucune_note_et_limite_respectee() -> None:
     data = build_results(passages, {IIT: "IIT"}, n_results=2)
     assert [r["chunk_id"] for r in data["results"]] == [str(p.chunk_id) for p in passages[:2]]
     assert "notice" not in data
+    assert "withheld_score" not in data
 
 
 def test_tous_ecartes() -> None:
     data = build_results([passage("Frais : 450 DT")], {}, n_results=1)
     assert data["results"] == [] and data["total"] == 0
     assert data["notice"] == FEES_NOTICE.format(count=1)
+    assert data["withheld_score"] == 0.9
+
+
+@pytest.mark.parametrize("distance, expected", [(0.25, 0.75), (-0.01, 1.0), (1.5, 0.0)])
+def test_score_borne(distance, expected) -> None:
+    data = build_results([passage("Admission", distance=distance)], {}, 1)
+    assert data["results"][0]["score"] == expected
+
+
+def test_meilleur_score_des_montants_meme_apres_la_limite() -> None:
+    passages = [
+        passage("Admission", distance=0.0),
+        passage("450 DT", distance=0.8),
+        passage("500 DT", distance=0.25),
+        passage("600 DT", distance=0.5),
+    ]
+    data = build_results(passages, {}, 1)
+    assert data["withheld_score"] == 0.75
+    assert data["notice"] == FEES_NOTICE.format(count=3)

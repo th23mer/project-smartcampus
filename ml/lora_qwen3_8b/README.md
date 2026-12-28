@@ -35,9 +35,9 @@ Branche **partagée** et séparée de `main`, tenue alignée sur `main` pendant 
 **Une seule fois**
 
 1. Compte [Hugging Face](https://huggingface.co) gratuit, puis un jeton **Write** (*Settings → Access Tokens*).
-2. Kaggle : importer `SmartCampus_Qwen3_8B_LoRA_kaggle.ipynb` ; *Settings* : **GPU T4** et **Internet on** ; *Add-ons → Secrets* : `HF_TOKEN`, coché.
+2. Kaggle : importer le lanceur `SmartCampus_LoRA_lanceur_kaggle.ipynb` ; *Settings* : **GPU T4 x2** et **Internet on** ; *Add-ons → Secrets* : `HF_TOKEN`, coché.
 
-**À chaque fois** : *Save Version → Save & Run All*. Le notebook lit le réglage actif dans GitHub, construit le jeu de données et reprend au dernier point de sauvegarde. Rien à réimporter, sauf si `train_lora_kaggle.py` change.
+**À chaque fois** : *Save Version → Save & Run All*. Le notebook lit le réglage actif dans GitHub, construit le jeu de données et reprend au dernier point de sauvegarde. Le lanceur exécute la dernière version de `train_lora_kaggle.py` sur GitHub : rien à réimporter, même après un correctif. `SmartCampus_Qwen3_8B_LoRA_kaggle.ipynb` est le même code en notebook complet, pour le lire ou l'exécuter pas à pas.
 
 **Rien n'est perdu** : tous les `save_steps` pas, et avant la limite de session (`max_hours`), le point de sauvegarde part dans le dépôt Hugging Face **privé** `smartcampus-lora-<run>`. Session coupée : relancer. Le dépôt garde aussi le jeu de données exact du run, l'adaptateur, sa version GGUF, les mesures et `run_info.json`.
 
@@ -95,3 +95,5 @@ Avec le vrai tokenizer de Qwen3-8B : gabarit sans raisonnement, masquage (contex
 ## Points de mémoire
 
 Chaque appel de l'agent envoie ~4 750 jetons avant la conversation (`check_eligibility` seul : 1 424). D'où `max_seq_len=6144` et une perte calculée seulement sur les jetons de la réponse : les logits complets (longueur × 152 000 mots) ne tiendraient pas confortablement sur un T4.
+
+Premier essai sur Kaggle (28/12/2026) : chargement réussi, puis mémoire dépassée au premier pas sur un seul T4. Le modèle est maintenant partagé entre les deux T4, 18 couches sur chacun ; à confirmer par un nouvel essai.

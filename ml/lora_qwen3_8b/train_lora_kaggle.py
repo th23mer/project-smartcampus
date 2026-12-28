@@ -31,9 +31,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
-# Kaggle donne deux T4 : sans cette ligne (à placer avant torch), le Trainer double la taille du
-# lot (2 séquences de ~5 000 jetons sur un seul GPU, risque de mémoire insuffisante).
-os.environ["CUDA_VISIBLE_DEVICES"] = "0"
+# À placer avant torch : limite la fragmentation de la mémoire GPU.
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 import bitsandbytes
 import matplotlib.pyplot as plt
@@ -47,7 +46,7 @@ from datasets import Dataset
 from peft import LoraConfig, PeftModel, get_peft_model
 from rouge_score import rouge_scorer
 from sacrebleu.metrics import CHRF
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer, TrainerCallback, TrainingArguments
+from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer, TrainerCallback, TrainingArguments
 
 assert torch.cuda.is_available(), "Aucun GPU : choisir l'accélérateur GPU T4 dans Settings."
 print("GPU :", torch.cuda.get_device_name(0), "| nombre :", torch.cuda.device_count())
@@ -386,11 +385,32 @@ bnb = BitsAndBytesConfig(
     bnb_4bit_use_double_quant=True,
     bnb_4bit_compute_dtype=torch.float16,
 )
+
+
+def split_device_map(n_layers, n_gpus):
+    """Moitié des couches sur chaque T4. Le Trainer reconnaît ce partage et garde des lots de 1."""
+    if n_gpus < 2:
+        return {"": 0}
+    layers = {f"model.layers.{i}": int(i >= n_layers // 2) for i in range(n_layers)}
+    return {"model.embed_tokens": 0, "model.rotary_emb": 0, **layers, "model.norm": 1, "lm_head": 1}
+
+
+def gpu_memory(read):
+    return " + ".join(f"{read(i) / 1e9:.1f}" for i in range(torch.cuda.device_count())) + " Go"
+
+
+# Un seul T4 ne suffit pas pour ~4 750 jetons par exemple (mémoire dépassée au premier essai, 28/12).
+if torch.cuda.device_count() < 2:
+    print("⚠ Un seul GPU : choisir GPU T4 x2 dans Settings, sinon la mémoire risque de manquer.")
+n_layers = AutoConfig.from_pretrained(CFG["model_id"]).num_hidden_layers
 model = AutoModelForCausalLM.from_pretrained(
-    CFG["model_id"], quantization_config=bnb, device_map={"": 0}, dtype=torch.float16
+    CFG["model_id"],
+    quantization_config=bnb,
+    device_map=split_device_map(n_layers, torch.cuda.device_count()),
+    dtype=torch.float16,
 )
 model.config.pad_token_id = tok.pad_token_id
-print(f"Mémoire GPU après chargement : {torch.cuda.memory_allocated() / 1e9:.1f} Go")
+print("Mémoire GPU après chargement :", gpu_memory(torch.cuda.memory_allocated))
 
 # %% [markdown]
 # ## Partie 4 — Évaluation (identique avant et après l'entraînement)
@@ -714,14 +734,18 @@ class AnswerOnlyLossTrainer(Trainer):
     def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
         labels = inputs.pop("labels")
         causal_lm = model.get_base_model()  # Qwen3ForCausalLM avec les couches LoRA injectées
+        # Sans remplissage (lots de 1), pas de masque à construire : l'attention est déjà causale.
+        mask = inputs["attention_mask"]
         hidden = causal_lm.model(
-            input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"]
+            input_ids=inputs["input_ids"], attention_mask=None if mask.all() else mask
         ).last_hidden_state
-        targets = labels[:, 1:]
+        # Modèle partagé : la sortie est sur le second GPU, les labels sur le premier.
+        targets = labels[:, 1:].to(hidden.device)
         keep = targets != -100
         logits = causal_lm.lm_head(hidden[:, :-1][keep]).float()
-        loss = F.cross_entropy(logits, targets[keep], reduction="sum")
-        denominator = num_items_in_batch if num_items_in_batch else keep.sum()
+        # Le Trainer exige la perte sur le GPU d'entrée.
+        loss = F.cross_entropy(logits, targets[keep], reduction="sum").to(labels.device)
+        denominator = num_items_in_batch if num_items_in_batch else keep.sum().to(loss.device)
         loss = loss / denominator
         # Un dict, pas None : l'évaluation du Trainer lit les sorties (sinon TypeError à la validation).
         return (loss, {"loss": loss}) if return_outputs else loss
@@ -735,6 +759,8 @@ trainer = AnswerOnlyLossTrainer(
     data_collator=collate,
     callbacks=[TimeLimit()],
 )
+# Rendre la mémoire gardée par la mesure du modèle de base.
+torch.cuda.empty_cache()
 t0 = time.time()
 train_result = trainer.train(resume_from_checkpoint=CFG["resume_from"])
 train_minutes = (time.time() - t0) / 60
@@ -750,7 +776,7 @@ hub.upload_folder(
 print(f"Pas {trainer.state.global_step}/{trainer.state.max_steps}, sauvegardé dans {HUB_REPO}.")
 if not finished:
     print("⏸ Temps écoulé : relancer ce notebook, il reprendra ici.")
-print(f"Entraînement : {train_minutes:.1f} min | mémoire GPU max : {torch.cuda.max_memory_allocated() / 1e9:.1f} Go")
+print(f"Entraînement : {train_minutes:.1f} min | mémoire GPU max : {gpu_memory(torch.cuda.max_memory_allocated)}")
 
 # %%
 history = pd.DataFrame(trainer.state.log_history)

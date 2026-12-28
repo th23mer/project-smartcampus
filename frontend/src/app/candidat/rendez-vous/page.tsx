@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/app/placeholder-page";
+import { Appointments } from "@/components/candidate/appointments/appointments";
 
 export const metadata: Metadata = { title: "Rendez-vous" };
 
 export default function Page() {
   return (
-    <PlaceholderPage
-      title="Rendez-vous"
-      description="Créneaux autorisés, réservation, confirmation et rappels par e-mail."
-      blocks={[
-        { title: "Créneaux disponibles", description: "Liste calculée par le code selon le type de rendez-vous et le statut du dossier.", owner: "SA-3" },
-        { title: "Mes rendez-vous", description: "Proposé, réservé, confirmé, réalisé ; annulation avec motif.", owner: "SA-3" },
-      ]}
-    />
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Rendez-vous</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Réserve un créneau, confirme ta présence et retrouve tes rendez-vous.
+        </p>
+      </div>
+      <Appointments />
+    </div>
   );
 }

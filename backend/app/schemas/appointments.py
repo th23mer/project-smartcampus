@@ -100,6 +100,15 @@ class AppointmentCreate(BaseModel):
         return self
 
 
+class AppointmentOption(BaseModel):
+    """Un type de rendez-vous pour un dossier : réservable, ou la raison du blocage."""
+
+    type: AppointmentType
+    blocked_reason: (
+        Literal["status", "mcq_required", "mcq_report_pending", "appointment_exists"] | None
+    ) = Field(description="NULL = réservable maintenant.")
+
+
 class BookIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

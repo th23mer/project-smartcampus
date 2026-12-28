@@ -24,6 +24,7 @@ from app.core.pagination import Page, PageParamsDep
 from app.core.security import CurrentUserDep
 from app.schemas.appointments import (
     AppointmentCreate,
+    AppointmentOption,
     AppointmentOut,
     AppointmentStatus,
     AppointmentTransitionIn,
@@ -169,6 +170,20 @@ async def list_appointments(
     return await svc.list_(
         session, user, params, status=status_, type_=type_, preregistration_id=preregistration_id
     )
+
+
+@router.get(
+    "/options",
+    response_model=list[AppointmentOption],
+    summary="Types de rendez-vous réservables pour un dossier",
+    responses={**COMMON, **NOT_FOUND},
+)
+async def list_appointment_options(
+    user: CurrentUserDep, session: SessionDep, preregistration_id: Annotated[uuid.UUID, Query()]
+) -> list[AppointmentOption]:
+    """Même règle que l'agent (`bookable_types`) ; la réservation refait tous les contrôles."""
+    found = await svc.bookable_types(session, user, preregistration_id)
+    return [AppointmentOption(type=t, blocked_reason=r) for t, r in found.items()]  # type: ignore[arg-type]
 
 
 @router.get(

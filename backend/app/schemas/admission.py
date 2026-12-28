@@ -39,8 +39,8 @@ def _subject_key(value: str) -> str:
 BacSection = Annotated[str, AfterValidator(_bac_section), Field(examples=["mathematiques"])]
 #: Matière du bac, clé française (C1).
 BacSubjectKey = Annotated[str, AfterValidator(_subject_key), Field(examples=["mathematiques"])]
-#: Note /20 (au plus 2 décimales).
-Grade = Annotated[Decimal, Field(ge=0, le=20, max_digits=4, decimal_places=2, examples=["14.25"])]
+#: Note /20 (au plus 2 décimales). Pas d'exemple : le LLM le recopiait à la place de la vraie note.
+Grade = Annotated[Decimal, Field(ge=0, le=20, max_digits=4, decimal_places=2)]
 
 
 def grade_str(value: Decimal | None) -> str | None:

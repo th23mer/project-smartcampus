@@ -14,12 +14,7 @@
    "b9addech",
    "bkadech",
    "b9adeh"
-  ],
-  "chhal": [
-   "chhal",
-   "ch7al"
-  ],
-  "chnowa": [
+  ],  "chnowa": [
    "chnowa",
    "chnoua",
    "chneya",
@@ -157,11 +152,11 @@
    "saha, chnowa el prix mta3 {p} fi {y} ?",
    "9adech nkhalles bech na9ra {p} en {y} ?",
    "3aslema, les tarifs {p} {y} svp, 9adech ?",
-   "el scolarité mta3 {p} chhal {y} ?",
+   "9adech el scolarité mta3 {p} {y} ?",
    "9adech el inscription w el scolarité fel {p} {y} ?",
    "tnajem t9olli b9adech {p} l {y}",
    "{p} {y} ghali ? 9adech ywalli ?",
-   "soumek {p} fel {i} {y} 9adech",
+   "9adech soum {p} fel {i} {y}",
    "bech nsob weldi fi {p}, 9adech el klofa {y} ?"
   ],
   "fr": [
@@ -180,7 +175,7 @@
    "9adech {p} ?",
    "b9adech na9ra {p} fel {i} ?",
    "nheb na3ref les frais mta3 {p}",
-   "chhal nkhalles fel {p} ?",
+   "9adech nkhalles fel {p} ?",
    "{p} ghalya ? 9adech el scolarité ?",
    "9adech tkallef {p} 3andkom ?",
    "les frais {p} 9adech ya jme3a ?"
@@ -277,7 +272,7 @@
    "jebt el bac {s} el 3am hedha b {m}, ye9blouni fi 1ère année {p} ?",
    "5dhit el bac {s} jdid, moyenne {m}, nheb nabda {p} men 1ère année, 3andi chance ?",
    "{m} fel bac {s}, awel mara bech nsajel ba3d el bac, première année {p} momken ?",
-   "bac {s} moyenne {m} tawa nja7t, tna9ech {p} 1ère année ?"
+   "bac {s} moyenne {m} tawa nja7t, najem nod5ol {p} 1ère année ?"
   ],
   "fr": [
    "Nouveau bachelier, bac {s} avec {m} de moyenne : suis-je admissible en 1re année de {p} ?"
@@ -322,7 +317,7 @@
    "ma na3refch chnowa na9ra, nheb {d}",
    "chnowa tnasa7ni ? ta3jebni {d}",
    "ena n7eb {d}, chnowa a7sen formation lia ?",
-   "3aweni nakhtar, nmil l {d}",
+   "3aweni nakhtar, n7eb {d}",
    "nheb nekhdem fi {d}, chnowa na9ra ?",
    "tnajem ta3tini conseil ? {d} yelzemni",
    "7ayer bin barcha 7ajet, ama {d} ta3jebni akther"

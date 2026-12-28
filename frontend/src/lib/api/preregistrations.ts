@@ -28,6 +28,23 @@ export interface Preregistration {
   /** Contrôle en direct : seulement sur la fiche d'un brouillon ou d'un dossier incomplet. */
   completeness: { complete: boolean; missing: { field: string; message: string }[] } | null;
   submitted_at: string | null;
+  speciality_id: string | null;
+  consents: { data_processing: boolean; contact_by_email: boolean | null };
+  /** Résultat **indicatif** calculé par le backend, sur la fiche seulement. */
+  eligibility: Eligibility | null;
+}
+
+export type CriterionStatus = "met" | "not_met" | "unknown";
+
+export interface Eligibility {
+  status: CriterionStatus | "no_official_condition";
+  verdicts: {
+    condition_id: string;
+    label: string;
+    status: CriterionStatus;
+    criteria: { criterion: string; label: string; status: CriterionStatus; explanation: string }[];
+  }[];
+  disclaimer: string;
 }
 
 export const STATUS_LABELS: Record<PreregistrationStatus, string> = {
@@ -58,6 +75,38 @@ export async function listMyPreregistrations(): Promise<Preregistration[]> {
       canSubmit(p) ? api.get<Preregistration>(`/preregistrations/${encodeURIComponent(p.id)}`) : p,
     ),
   );
+}
+
+export function getPreregistration(id: string): Promise<Preregistration> {
+  return api.get<Preregistration>(`/preregistrations/${encodeURIComponent(id)}`);
+}
+
+export interface PreregistrationChoice {
+  speciality_id: string | null;
+  academic_year: string;
+  entry_level: number;
+}
+
+/** Crée un brouillon : rien n'est transmis au responsable avant la soumission. */
+export function createPreregistration(
+  programmeId: string,
+  choice: PreregistrationChoice,
+  consents: { data_processing: boolean; contact_by_email: boolean },
+): Promise<Preregistration> {
+  return api.post<Preregistration>(
+    "/preregistrations",
+    { programme_id: programmeId, ...choice, consents },
+    { idempotencyKey: newUuid() },
+  );
+}
+
+export function updatePreregistration(
+  id: string,
+  body: PreregistrationChoice & { consents?: { contact_by_email: boolean } },
+): Promise<Preregistration> {
+  return api.patch<Preregistration>(`/preregistrations/${encodeURIComponent(id)}`, body, {
+    idempotencyKey: newUuid(),
+  });
 }
 
 export function submitPreregistration(id: string): Promise<Preregistration> {

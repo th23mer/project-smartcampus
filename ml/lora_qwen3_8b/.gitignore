@@ -1,0 +1,10 @@
+__pycache__/
+# Jeux de données réels : hors du dépôt public tant qu'ils ne sont pas relus (README).
+data/train.jsonl
+data/val.jsonl
+data/test.jsonl
+data/dataset.jsonl
+# Sorties Kaggle téléchargées
+outputs/
+adapter/
+*.gguf

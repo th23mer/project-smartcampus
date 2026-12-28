@@ -1,0 +1,128 @@
+{
+  "cases": [
+    {
+      "id": "SA57-01",
+      "program": "Licence GLSI",
+      "questions": {
+        "fr": "En licence informatique GLSI, à quel semestre étudie-t-on la programmation Python et combien de crédits vaut cette matière ?",
+        "tn": "في ليسانس الإعلامية GLSI، في أنهي سميستر نقراو البرمجة بالبايثون وقدّاش فيها من كريدي؟",
+        "arabizi": "Fi licence informatique GLSI, fi anehou semestre na9raw programmation Python w 9addech fiha men crédit ?"
+      },
+      "answer_in_corpus": true,
+      "expected_answer": "La matière Programmation Python est enseignée au semestre 2 et vaut 2 crédits.",
+      "expected_source": {
+        "pdf": "Plan_EtudeLicence-Info-1.pdf",
+        "page": 1,
+        "required_elements": {
+          "subject": "Programmation Python",
+          "semester": 2,
+          "credits": 2
+        }
+      },
+      "distractor": {
+        "program": "Génie informatique, tronc commun",
+        "pdf": "Plan_EtudeARSI-1.pdf",
+        "page": 1,
+        "subject": "Programmation Python",
+        "semester": 1,
+        "credits": 3
+      }
+    },
+    {
+      "id": "SA57-02",
+      "program": "Licence GLSI",
+      "questions": {
+        "fr": "En licence GLSI, à quel semestre se trouve la matière Fondements de l’intelligence artificielle et combien de crédits rapporte-t-elle ?",
+        "tn": "في ليسانس GLSI، في أنهي سميستر نقراو أساسيّات الذكاء الاصطناعي وقدّاش فيها من كريدي؟",
+        "arabizi": "Fi licence GLSI, fi anehou semestre na9raw fondements de l'intelligence artificielle w 9addech fiha men crédit ?"
+      },
+      "answer_in_corpus": true,
+      "expected_answer": "La matière Fondements de l’intelligence artificielle figure au semestre 4 et vaut 4 crédits.",
+      "expected_source": {
+        "pdf": "Plan_EtudeLicence-Info-1.pdf",
+        "page": 2,
+        "required_elements": {
+          "subject": "Fondements de l’intelligence artificielle",
+          "semester": 4,
+          "credits": 4
+        }
+      }
+    },
+    {
+      "id": "SA57-03",
+      "program": "ARSI",
+      "questions": {
+        "fr": "Dans la spécialité ARSI, à quel semestre étudie-t-on la cryptographie et combien de crédits vaut cette matière ?",
+        "tn": "في اختصاص ARSI، في أنهي سميستر نقراو الكريبتوغرافي وقدّاش فيها من كريدي؟",
+        "arabizi": "Fi spécialité ARSI, fi anehou semestre na9raw cryptographie w 9addech fiha men crédit ?"
+      },
+      "answer_in_corpus": true,
+      "expected_answer": "La cryptographie est enseignée au semestre 3 et vaut 2 crédits.",
+      "expected_source": {
+        "pdf": "Plan_EtudeARSI-1.pdf",
+        "page": 2,
+        "required_elements": {
+          "subject": "Cryptographie",
+          "semester": 3,
+          "credits": 2
+        }
+      }
+    },
+    {
+      "id": "SA57-04",
+      "program": "ARSI",
+      "questions": {
+        "fr": "En ARSI, à quel semestre est prévu le projet de fin d’étude (PFE) et combien de crédits vaut-il ?",
+        "tn": "في ARSI، في أنهي سميستر نعملو مشروع التخرّج وقدّاش فيه من كريدي؟",
+        "arabizi": "Fi ARSI, fi anehou semestre na3mlou el PFE w 9addech fih men crédit ?"
+      },
+      "answer_in_corpus": true,
+      "expected_answer": "Le projet de fin d’étude (PFE) est prévu au semestre 6 et vaut 24 crédits.",
+      "expected_source": {
+        "pdf": "Plan_EtudeARSI-1.pdf",
+        "page": 3,
+        "required_elements": {
+          "subject": "Projet de Fin d’étude (PFE)",
+          "semester": 6,
+          "credits": 24
+        }
+      },
+      "distractor": {
+        "program": "Licence GLSI",
+        "pdf": "Plan_EtudeLicence-Info-1.pdf",
+        "page": 3,
+        "subject": "Projet de fin d’étude",
+        "semester": 6,
+        "credits": 30
+      }
+    },
+    {
+      "id": "SA57-05",
+      "program": "ARSI",
+      "questions": {
+        "fr": "Combien de semaines dure le stage de perfectionnement en ARSI ?",
+        "tn": "في ARSI، الستاج متاع البارفكسيونمان يدوم قدّاش من جمعة؟",
+        "arabizi": "Fi ARSI, el stage de perfectionnement ydoum 9addech men jem3a ?"
+      },
+      "answer_in_corpus": false,
+      "expected_answer": "Absente du corpus",
+      "expected_source": null,
+      "near_match": "Le stage de perfectionnement en ARSI vaut 3 crédits.",
+      "missing_information": "Durée du stage de perfectionnement en semaines."
+    },
+    {
+      "id": "SA57-06",
+      "program": "Licence GLSI",
+      "questions": {
+        "fr": "En licence GLSI, quelles matières faut-il avoir validées avant de pouvoir suivre le cours de Machine Learning ?",
+        "tn": "في ليسانس GLSI، شنوما المواد اللي لازم ننجح فيهم قبل ما نجم نقرا الماشين ليرنينغ؟",
+        "arabizi": "Fi licence GLSI, chnouma el matières elli lezem nanja7 fihom 9bal ma najem na9ra Machine Learning ?"
+      },
+      "answer_in_corpus": false,
+      "expected_answer": "Absente du corpus",
+      "expected_source": null,
+      "near_match": "En licence GLSI, Machine Learning figure au semestre 5 pour 2 crédits. La présence de Probabilité et statistique et de Programmation Python aux semestres précédents ne permet pas de conclure à un prérequis.",
+      "missing_information": "Matières dont la validation est exigée pour suivre Machine Learning."
+    }
+  ]
+}

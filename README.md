@@ -170,10 +170,12 @@ L'application n'affiche aucune réponse ni donnée simulée : sans modèle, elle
 
 | Élément | Sans modèle | Pour l'activer |
 |---|---|---|
-| Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` ; Qwen3-14B servi depuis Colab : guide ci-dessous |
+| Réponse de l'assistant | message de secours fixe (`503 LLM_UNAVAILABLE`), le message du candidat est conservé | `LLM_BASE_URL` et `LLM_MODEL` dans `.env` ; Qwen3-8B servi depuis Colab ou Kaggle : guide ci-dessous |
 | Indexation des documents | le document est déposé, son job reste en file sans consommer d'essai (`waiting_reason` dans `GET /staff/sync-jobs`) ; publier est refusé (`409 NOT_INDEXED_YET`) ; les retraits sont traités | BGE-M3, désactivé par défaut : voir ci-dessous |
 
-### Lancer le modèle (Qwen3-14B sur Colab)
+### Lancer le modèle (Qwen3-8B sur Colab)
+
+Modèle par défaut : **Qwen3-8B**, plus léger, choisi pour être entraîné (`ml/lora_qwen3_8b/`). Pour Qwen3-14B, ajouter `MODEL=qwen3-14b` aux quatre commandes `make` ci-dessous. Les deux partagent la même adresse : un seul notebook à la fois.
 
 Le modèle tourne sur un GPU gratuit de Google Colab ; l'application reste sur votre poste et l'appelle par une adresse ngrok. Chacun utilise **son propre** compte ngrok et sa propre clé.
 
@@ -183,7 +185,7 @@ Le modèle tourne sur un GPU gratuit de Google Colab ; l'application reste sur v
 
 1. Copier son adresse fixe dans ngrok, page [Domains](https://dashboard.ngrok.com/domains) (exemple : `mon-nom.ngrok-free.app`).
 2. Lancer `make colab-setup` et coller cette adresse. La commande remplit `.env` et affiche une clé.
-3. Ouvrir le [notebook](https://colab.research.google.com/github/th23mer/project-smartcampus/blob/main/colab/SmartCampus_Qwen3_14B.ipynb), puis le panneau 🔑 **Secrets** à gauche, et ajouter :
+3. Ouvrir le [notebook](https://colab.research.google.com/github/th23mer/project-smartcampus/blob/main/colab/SmartCampus_Qwen3_8B.ipynb) (lien aussi affiché par `make colab-setup`), puis le panneau 🔑 **Secrets** à gauche, et ajouter :
 
    | Nom | Valeur |
    |---|---|
@@ -196,7 +198,7 @@ Le modèle tourne sur un GPU gratuit de Google Colab ; l'application reste sur v
 
 1. Démarrer l'application : `make up`.
 2. Lancer `make colab` : le notebook s'ouvre et la commande attend le modèle.
-3. Dans Colab : **Exécution > Tout exécuter**. Le premier lancement est long (9 Go à télécharger).
+3. Dans Colab : **Exécution > Tout exécuter**. Le premier lancement est long (5 Go à télécharger).
 4. Laisser l'étape 5 du notebook tourner. Sur le poste, `make colab` affiche une réponse du modèle et l'adresse du chat.
 5. Après usage, dans Colab : **Exécution > Déconnecter et supprimer l'environnement d'exécution**.
 
@@ -211,18 +213,19 @@ Le modèle tourne sur un GPU gratuit de Google Colab ; l'application reste sur v
 | `clé refusée` (`make colab`) | `LLM_API_KEY` doit être identique dans Colab et dans `.env`. Après correction, relancer les étapes 1, 3, 4 et 5 |
 | `make colab` attend sans fin | comparer l'adresse affichée à l'étape 4 avec `LLM_BASE_URL` dans `.env` ; si elles diffèrent, relancer `make colab-setup` avec la bonne, puis copier la nouvelle clé dans Colab |
 | `quota mensuel ngrok atteint` | offre gratuite : 1 Go et 20 000 requêtes par mois |
+| `un autre modèle … répond` | l'autre notebook tourne encore : l'arrêter, puis relancer |
 | La session s'arrête | Colab gratuit peut la couper, surtout pour un usage de type serveur : relancer `make colab` |
 
 Ne jamais mettre ces valeurs dans git, ni envoyer de données personnelles réelles au modèle. Sans compte ngrok, le notebook affiche un bloc provisoire à coller dans `.env`, à refaire à chaque session.
 
 ### Option 2 : lancer le modèle sur Kaggle
 
-Même modèle, même adresse ngrok et même clé que Colab, avec un autre notebook : `kaggle/SmartCampus_Qwen3_14B_kaggle.ipynb`. Kaggle donne environ 30 h de GPU par semaine, avec un compteur visible : utile quand le quota de Colab est épuisé.
+Même modèle, même adresse ngrok et même clé que Colab, avec un autre notebook : `kaggle/SmartCampus_Qwen3_8B_kaggle.ipynb`. Kaggle donne environ 30 h de GPU par semaine, avec un compteur visible : utile quand le quota de Colab est épuisé.
 
 **Configuration, une seule fois**
 
 1. Vérifier son compte [Kaggle](https://www.kaggle.com) par téléphone : sans cela, ni GPU ni Internet.
-2. Kaggle : **Code > New Notebook**, puis **File > Import Notebook**, avec le lien `https://github.com/th23mer/project-smartcampus/blob/main/kaggle/SmartCampus_Qwen3_14B_kaggle.ipynb`.
+2. Kaggle : **Code > New Notebook**, puis **File > Import Notebook**, avec le lien `https://github.com/th23mer/project-smartcampus/blob/main/kaggle/SmartCampus_Qwen3_8B_kaggle.ipynb` (ou le fichier du dépôt).
 3. Panneau de droite, **Settings** : **Accelerator > GPU T4 x2** et **Internet on**.
 4. **Add-ons > Secrets** : `NGROK_AUTHTOKEN` et `LLM_API_KEY`, mêmes valeurs que pour Colab (la clé est dans `.env`), **cochées** pour ce notebook.
 5. Sur le poste : `make kaggle-setup`, puis coller le lien du notebook Kaggle (`https://www.kaggle.com/code/...`). Si l'adresse ngrok n'est pas encore configurée, la commande la demande d'abord.
@@ -234,7 +237,7 @@ Même modèle, même adresse ngrok et même clé que Colab, avec un autre notebo
 | `Il faut les deux secrets…` | un secret manque, ou n'est pas coché pour ce notebook |
 | `Aucun GPU` | **Settings > Accelerator > GPU T4 x2** ; compte vérifié et quota de la semaine restant |
 | `Pas d'accès à Internet` | **Settings > Internet on** (compte vérifié par téléphone) |
-| `notebook Kaggle non configuré` | lancer `make kaggle-setup` |
+| `notebook Kaggle de … non configuré` | lancer `make kaggle-setup` |
 
 Les autres messages sont ceux de Colab, ci-dessus. Une modification du notebook dans le dépôt n'arrive pas dans la copie Kaggle : la réimporter.
 

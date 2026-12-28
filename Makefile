@@ -15,6 +15,8 @@ SERVICE ?=
 # Options de `make activate-bge-m3` : ARGS=--dry-run ou ARGS=--replace.
 ARGS ?=
 DB_VOLUME := smartcampus_db_data
+# Modèle servi par Colab ou Kaggle : MODEL=qwen3-14b pour l'ancien.
+MODEL ?= qwen3-8b
 
 .PHONY: help env check-env build up down stop ps logs migrate migrate-status seed \
         test test-backend test-frontend lint reset-db shell-backend psql worker worker-once \
@@ -112,16 +114,16 @@ worker-once: check-env ## Une seule passe du worker (traite les jobs prêts puis
 	$(DC) run --rm --no-TTY worker uv run --frozen python -m app.jobs.worker --once
 
 colab-setup: check-env ## Une seule fois : adresse ngrok fixe et clé du modèle servi par Colab
-	@python3 colab/connect.py setup
+	@python3 colab/connect.py setup $(MODEL)
 
 colab: check-env ## Ouvre le notebook Colab, attend le modèle, branche l'application et la teste
-	@python3 colab/connect.py up
+	@python3 colab/connect.py up $(MODEL)
 
 kaggle-setup: check-env ## Une seule fois : lien du notebook Kaggle (deuxième option, même ngrok et clé que Colab)
-	@python3 colab/connect.py kaggle-setup
+	@python3 colab/connect.py kaggle-setup $(MODEL)
 
 kaggle: check-env ## Comme make colab, avec le notebook Kaggle
-	@python3 colab/connect.py kaggle-up
+	@python3 colab/connect.py kaggle-up $(MODEL)
 
 activate-bge-m3: check-env ## Active BGE-M3 pour l'indexation des documents (ARGS=--dry-run pour voir sans écrire)
 	$(DC) run --rm --no-TTY backend uv run --frozen python scripts/activate_embedding_model.py $(ARGS)

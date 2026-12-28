@@ -59,6 +59,7 @@ IDENTIFIED = [
             "/conversations",
             "/candidates/",
             "/preregistrations",
+            "/candidate-tracking",
             "/equivalence-requests",  # SA-70 à SA-72
             "/orientation/",  # SA-66
             "/admin/",  # SA-67

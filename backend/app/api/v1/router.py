@@ -11,6 +11,7 @@ from app.api.v1 import (  # SA-20 : catalogue  # SA-21 : frais et conditions
     appointments,
     auth,
     candidate_profile,
+    candidate_tracking,
     catalogue_admission,
     catalogue_curricula,
     catalogue_fees,
@@ -62,3 +63,4 @@ api_router.include_router(qcm.questions_router)  # SA-78
 api_router.include_router(qcm.criteria_router)  # SA-78
 api_router.include_router(qcm_attempts.router)  # SA-79
 api_router.include_router(qcm_reports.router)  # SA-80
+api_router.include_router(candidate_tracking.router)  # SA-97

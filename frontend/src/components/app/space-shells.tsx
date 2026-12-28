@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Radar,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 import { SpaceShell, type NavItem } from "./space-shell";
 import { RequireRole } from "@/components/auth/require-role";
@@ -32,6 +33,7 @@ const CANDIDATE_NAV: NavItem[] = [
 
 const STAFF_NAV: NavItem[] = [
   { href: "/staff", label: "Vue d'ensemble", icon: LayoutDashboard },
+  { href: "/staff/candidats", label: "Candidats", icon: UsersRound },
   { href: "/staff/catalogue", label: "Catalogue", icon: BookOpen },
   { href: "/staff/frais", label: "Frais de scolarité", icon: Banknote },
   { href: "/staff/validations", label: "Validations en attente", icon: ClipboardCheck },

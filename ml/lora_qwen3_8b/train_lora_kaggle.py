@@ -7,10 +7,12 @@
 #
 # **Avant de lancer**
 # 1. *Settings → Accelerator* : **GPU T4** (un seul GPU est utilisé). *Internet* : **activé** (téléchargement du modèle, ~16 Go).
-# 2. *Add Input* : le jeu de données Kaggle (privé) qui contient `agent_spec.json`, `exemples_format.jsonl` et `train.jsonl`, `val.jsonl`, `test.jsonl` (ou `dataset.jsonl` avec un champ `split`). Format : `ml/lora_qwen3_8b/README.md`.
-# 3. Premier lancement : `smoke_test=True` (vérifie toute la chaîne sur les exemples, quelques minutes, aucun résultat utile). Ensuite `smoke_test=False`, puis *Save Version → Save & Run All* : le calcul tourne sans navigateur ouvert.
+# 2. *Add-ons → Secrets* : `HF_TOKEN` (jeton Hugging Face en **écriture**), coché pour ce notebook.
+# 3. *Save Version → Save & Run All* : le calcul tourne sans navigateur ouvert.
 #
-# **Sorties** (`/kaggle/working`) : `adapter/` (LoRA), `metrics_*.csv`, `predictions_*.jsonl`, `loss.png`, `run_info.json`.
+# **Rien à réimporter ensuite.** Le notebook lit dans GitHub le réglage actif (`runs/active.json`), les phrases et les outils, et construit le jeu de données. Chaque point de sauvegarde part dans un dépôt Hugging Face **privé** ; relancer le notebook reprend au dernier. Pour travailler un autre aspect : un nouveau fichier dans `runs/` (voir `README.md`).
+#
+# **Sorties** (`/kaggle/working`, et dans le dépôt privé) : `adapter/` (LoRA), `metrics_*.csv`, `predictions_*.jsonl`, `loss.png`, `run_info.json`.
 #
 # Fichier généré depuis `ml/lora_qwen3_8b/train_lora_kaggle.py` par `build_notebook.py` : modifier le `.py`, pas le notebook.
 
@@ -24,6 +26,7 @@ import math
 import os
 import random
 import re
+import sys
 import time
 from collections import Counter
 from pathlib import Path
@@ -41,10 +44,10 @@ import torch
 import torch.nn.functional as F
 import transformers
 from datasets import Dataset
-from peft import LoraConfig, get_peft_model
+from peft import LoraConfig, PeftModel, get_peft_model
 from rouge_score import rouge_scorer
 from sacrebleu.metrics import CHRF
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer, TrainingArguments
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer, TrainerCallback, TrainingArguments
 
 assert torch.cuda.is_available(), "Aucun GPU : choisir l'accélérateur GPU T4 dans Settings."
 print("GPU :", torch.cuda.get_device_name(0), "| nombre :", torch.cuda.device_count())
@@ -87,15 +90,86 @@ CFG = {
     "max_new_tokens": 512,
     # Reprise : chemin d'un checkpoint (sortie d'une version précédente ajoutée en entrée).
     "resume_from": None,
-    # Dépôt Hugging Face PRIVÉ ; jeton dans les secrets Kaggle (Add-ons → Secrets → HF_TOKEN).
-    "push_to_hub": False,
-    "hub_repo": "COMPTE/smartcampus-qwen3-8b-lora",
+    # Arrêt propre avant la limite de session de Kaggle : sauvegarde, puis reprise au lancement suivant.
+    "max_hours": 9,
     # Convertit l'adaptateur pour llama-server --lora (partie 8, à vérifier au premier essai).
-    "export_gguf": False,
+    "export_gguf": True,
     # Date mise dans la consigne quand un exemple n'en donne pas.
     "default_today": "2026-12-23",
 }
 OUT = Path("/kaggle/working")
+T_START = time.time()
+
+# %% [markdown]
+# ### Réglage actif, sauvegarde et reprise
+# Le dépôt privé `smartcampus-lora-<run>` garde : le jeu de données exact, le dernier point de sauvegarde (`last-checkpoint/`), puis l'adaptateur, les mesures et `run_info.json` (run terminé).
+
+# %%
+import shutil
+import subprocess
+
+from huggingface_hub import HfApi, snapshot_download
+from kaggle_secrets import UserSecretsClient
+
+GITHUB = "https://github.com/th23mer/project-smartcampus"
+# Branche de travail d'abord ; main une fois la branche fusionnée et supprimée.
+BRANCHES = ["feat/lora-qwen3-8b-kaggle", "main"]
+SRC = Path("/tmp/smartcampus")
+
+for branch in BRANCHES:
+    shutil.rmtree(SRC, ignore_errors=True)
+    clone = ["git", "clone", "-q", "--depth", "1", "--branch", branch, GITHUB, str(SRC)]
+    if subprocess.run(clone).returncode == 0:
+        break
+else:
+    raise RuntimeError("Dépôt GitHub illisible : vérifier Settings → Internet.")
+LORA_DIR = SRC / "ml" / "lora_qwen3_8b"
+DATA_DIR = LORA_DIR / "data"
+
+active = json.loads((LORA_DIR / "runs" / "active.json").read_text(encoding="utf-8"))
+RUN = json.loads((LORA_DIR / "runs" / f"{active['run']}.json").read_text(encoding="utf-8"))
+unknown = set(RUN["config"]) - set(CFG)
+assert not unknown, f"Réglages inconnus dans runs/{active['run']}.json : {sorted(unknown)}"
+CFG |= RUN["config"]
+CFG["smoke_test"] = bool(active["smoke_test"])
+RUN_NAME = "essai" if CFG["smoke_test"] else active["run"]
+
+try:
+    HF_TOKEN = UserSecretsClient().get_secret("HF_TOKEN")
+except Exception:
+    raise RuntimeError("Secret HF_TOKEN absent ou non coché : sans lui, le travail serait perdu.") from None
+hub = HfApi(token=HF_TOKEN)
+HF_USER = hub.whoami()["name"]
+
+
+def repo_of(run):
+    return f"{HF_USER}/smartcampus-lora-{run}"
+
+
+HUB_REPO = repo_of(RUN_NAME)
+hub.create_repo(HUB_REPO, private=True, exist_ok=True)
+assert hub.repo_info(HUB_REPO).private, f"{HUB_REPO} est public : le rendre privé avant de continuer."
+saved = set(hub.list_repo_files(HUB_REPO))
+if "run_info.json" in saved and not CFG["smoke_test"]:
+    raise RuntimeError(f"Le run {RUN_NAME} est terminé. Créer un nouveau fichier dans runs/ et l'activer.")
+RESUMING = "last-checkpoint/trainer_state.json" in saved and not CFG["smoke_test"]
+
+if RESUMING:
+    # Le jeu exact du début du run, même si les phrases ont changé depuis dans GitHub.
+    local = snapshot_download(
+        HUB_REPO, token=HF_TOKEN, local_dir="/tmp/reprise", allow_patterns=["last-checkpoint/*", "dataset/*", "metrics_base*"]
+    )
+    DATA_DIR = Path(local) / "dataset"
+    CFG["resume_from"] = str(Path(local) / "last-checkpoint")
+    print("Reprise du run", RUN_NAME, "depuis", HUB_REPO)
+else:
+    subprocess.run([sys.executable, str(LORA_DIR / "build_dataset.py")], check=True)
+    hub.upload_folder(
+        repo_id=HUB_REPO, folder_path=str(DATA_DIR), path_in_repo="dataset", allow_patterns=["*.jsonl", "agent_spec.json"],
+        commit_message="Jeu de données du run",
+    )
+    print("Nouveau run", RUN_NAME, "→", HUB_REPO, "| parent :", RUN["parent"])
+
 random.seed(CFG["seed"])
 np.random.seed(CFG["seed"])
 torch.manual_seed(CFG["seed"])
@@ -105,6 +179,8 @@ torch.manual_seed(CFG["seed"])
 
 # %%
 def find_input(name):
+    if (DATA_DIR / name).exists():
+        return DATA_DIR / name
     hits = sorted(glob.glob(f"/kaggle/input/**/{name}", recursive=True))
     if hits:
         return Path(hits[0])
@@ -523,9 +599,16 @@ def summarize(df, label):
 
 
 results = {}
-if CFG["eval_baseline"] and test_rows:
+BASE_CSV = {k: f"metrics_base_par_{k}.csv" for k in ("langue", "tache")}
+if RESUMING and all(f in saved for f in BASE_CSV.values()):
+    results["base"] = tuple(pd.read_csv(Path("/tmp/reprise") / f, index_col=0) for f in BASE_CSV.values())
+    print("Mesure du modèle de base : reprise du premier lancement.")
+elif CFG["eval_baseline"] and test_rows:
     base_df = evaluate(model, test_rows, "base")
     results["base"] = summarize(base_df, "base")
+    for f in BASE_CSV.values():
+        hub.upload_file(repo_id=HUB_REPO, path_or_fileobj=str(OUT / f), path_in_repo=f)
+if "base" in results:
     display(results["base"][0])
     display(results["base"][1])
 
@@ -547,7 +630,14 @@ lora_config = LoraConfig(
     bias="none",
     task_type="CAUSAL_LM",
 )
-model = get_peft_model(model, lora_config)
+if RUN["parent"] and not CFG["smoke_test"]:
+    # Continuer un run terminé : ses adaptateurs servent de départ.
+    parent = snapshot_download(
+        repo_of(RUN["parent"]), token=HF_TOKEN, local_dir="/tmp/parent", allow_patterns=["adapter/*"]
+    )
+    model = PeftModel.from_pretrained(model, str(Path(parent) / "adapter"), is_trainable=True)
+else:
+    model = get_peft_model(model, lora_config)
 model.print_trainable_parameters()
 
 # %%
@@ -590,10 +680,26 @@ training_args = TrainingArguments(
     gradient_checkpointing=True,
     gradient_checkpointing_kwargs={"use_reentrant": False},
     report_to="none",
+    # Chaque point de sauvegarde part dans le dépôt privé (sous-dossier last-checkpoint).
+    push_to_hub=True,
+    hub_model_id=HUB_REPO,
+    hub_token=HF_TOKEN,
+    hub_private_repo=True,
+    hub_strategy="checkpoint",
+    hub_always_push=True,
     seed=CFG["seed"],
     remove_unused_columns=False,
     label_names=["labels"],
 )
+
+
+class TimeLimit(TrainerCallback):
+    """Sauvegarde et arrête l'entraînement avant la fin de la session Kaggle."""
+
+    def on_step_end(self, args, state, control, **kwargs):
+        if time.time() - T_START > CFG["max_hours"] * 3600:
+            control.should_save = True
+            control.should_training_stop = True
 
 
 class AnswerOnlyLossTrainer(Trainer):
@@ -627,10 +733,23 @@ trainer = AnswerOnlyLossTrainer(
     train_dataset=Dataset.from_list(train_feats),
     eval_dataset=Dataset.from_list(val_feats) if has_val else None,
     data_collator=collate,
+    callbacks=[TimeLimit()],
 )
 t0 = time.time()
 train_result = trainer.train(resume_from_checkpoint=CFG["resume_from"])
 train_minutes = (time.time() - t0) / 60
+finished = trainer.state.global_step >= trainer.state.max_steps
+# Dernier point envoyé explicitement : la session peut se fermer ensuite sans rien perdre.
+if hasattr(trainer, "_finish_current_push"):
+    trainer._finish_current_push()
+checkpoints = sorted((OUT / "checkpoints").glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[1]))
+hub.upload_folder(
+    repo_id=HUB_REPO, folder_path=str(checkpoints[-1]), path_in_repo="last-checkpoint", delete_patterns=["*"],
+    commit_message=f"Point de sauvegarde, pas {trainer.state.global_step}",
+)
+print(f"Pas {trainer.state.global_step}/{trainer.state.max_steps}, sauvegardé dans {HUB_REPO}.")
+if not finished:
+    print("⏸ Temps écoulé : relancer ce notebook, il reprendra ici.")
 print(f"Entraînement : {train_minutes:.1f} min | mémoire GPU max : {torch.cuda.max_memory_allocated() / 1e9:.1f} Go")
 
 # %%
@@ -656,7 +775,7 @@ plt.show()
 # %%
 model.gradient_checkpointing_disable()
 model.config.use_cache = True
-if test_rows:
+if test_rows and finished:
     lora_df = evaluate(model, test_rows, "lora")
     results["lora"] = summarize(lora_df, "lora")
     display(results["lora"][0])
@@ -672,30 +791,12 @@ if test_rows:
 
 # %%
 adapter_dir = OUT / "adapter"
-model.save_pretrained(adapter_dir)
-tok.save_pretrained(adapter_dir)
-info = {
-    "config": CFG,
-    "versions": VERSIONS,
-    "agent_spec_commit": SPEC.get("git_commit"),
-    "agent_spec_exported_at": SPEC.get("exported_at"),
-    "examples": {"train": len(train_feats), "val": len(val_feats), "test": len(test_rows)},
-    "train_minutes": round(train_minutes, 1),
-    "train_loss": train_result.training_loss,
-    "metrics_par_langue": {k: v[0].to_dict() for k, v in results.items()},
-}
-(OUT / "run_info.json").write_text(json.dumps(info, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-size_mb = sum(f.stat().st_size for f in adapter_dir.rglob("*") if f.is_file()) / 1e6
-print(f"Adaptateur : {adapter_dir} ({size_mb:.0f} Mo)")
-
-# %%
-if CFG["push_to_hub"] and not CFG["smoke_test"]:
-    from kaggle_secrets import UserSecretsClient
-
-    hf_token = UserSecretsClient().get_secret("HF_TOKEN")
-    model.push_to_hub(CFG["hub_repo"], token=hf_token, private=True)
-    tok.push_to_hub(CFG["hub_repo"], token=hf_token, private=True)
-    print("Adaptateur envoyé (privé) :", CFG["hub_repo"])
+if finished:
+    model.save_pretrained(adapter_dir)
+    tok.save_pretrained(adapter_dir)
+    hub.upload_folder(repo_id=HUB_REPO, folder_path=str(adapter_dir), path_in_repo="adapter", commit_message="Adaptateur final")
+    size_mb = sum(f.stat().st_size for f in adapter_dir.rglob("*") if f.is_file()) / 1e6
+    print(f"Adaptateur envoyé (privé) : {HUB_REPO}/adapter ({size_mb:.0f} Mo)")
 
 # %% [markdown]
 # ## Partie 8 (facultative) — Adaptateur au format GGUF pour llama-server
@@ -705,13 +806,47 @@ if CFG["push_to_hub"] and not CFG["smoke_test"]:
 # Commande de conversion à vérifier au premier essai : le script de llama.cpp évolue.
 
 # %%
-if CFG["export_gguf"]:
-    from huggingface_hub import snapshot_download
-
+gguf = OUT / "smartcampus-lora-f16.gguf"
+if finished and CFG["export_gguf"]:
+    # Même version de llama.cpp que les notebooks qui servent le modèle. Un échec ici ne perd rien :
+    # l'adaptateur est déjà envoyé.
     base_dir = snapshot_download(CFG["model_id"], allow_patterns=["*.json", "*.txt", "tokenizer*"])
-    !git clone --depth 1 https://github.com/ggml-org/llama.cpp /kaggle/tmp/llama.cpp
-    !pip install -q gguf sentencepiece
-    !python /kaggle/tmp/llama.cpp/convert_lora_to_gguf.py --base {base_dir} --outtype f16 --outfile {OUT}/smartcampus-lora-f16.gguf {adapter_dir}
+    steps = [
+        ["git", "clone", "-q", "--depth", "1", "--branch", "b12752", "https://github.com/ggml-org/llama.cpp", "/tmp/llama.cpp"],
+        [sys.executable, "-m", "pip", "install", "-q", "gguf", "sentencepiece"],
+        [sys.executable, "/tmp/llama.cpp/convert_lora_to_gguf.py", "--base", base_dir, "--outtype", "f16",
+         "--outfile", str(gguf), str(adapter_dir)],
+    ]  # fmt: skip
+    if all(subprocess.run(step).returncode == 0 for step in steps) and gguf.exists():
+        hub.upload_file(repo_id=HUB_REPO, path_or_fileobj=str(gguf), path_in_repo=gguf.name)
+        print("Adaptateur GGUF envoyé :", gguf.name)
+    else:
+        print("⚠ Conversion GGUF échouée : l'adaptateur reste disponible dans", HUB_REPO)
+
+# %% [markdown]
+# ## Partie 9 — Rapport du run
+# `run_info.json` est envoyé en dernier : il marque le run comme terminé.
+
+# %%
+if finished:
+    info = {
+        "run": RUN_NAME,
+        "description": RUN["description"],
+        "parent": RUN["parent"],
+        "config": CFG,
+        "versions": VERSIONS,
+        "agent_spec_commit": SPEC.get("git_commit"),
+        "agent_spec_exported_at": SPEC.get("exported_at"),
+        "examples": {"train": len(train_feats), "val": len(val_feats), "test": len(test_rows)},
+        "train_minutes_last_session": round(train_minutes, 1),
+        "train_loss": train_result.training_loss,
+        "metrics_par_langue": {k: v[0].to_dict() for k, v in results.items()},
+    }
+    (OUT / "run_info.json").write_text(json.dumps(info, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    for pattern in ("metrics_*.csv", "predictions_*.jsonl", "loss.png", "run_info.json"):
+        for f in sorted(OUT.glob(pattern)):
+            hub.upload_file(repo_id=HUB_REPO, path_or_fileobj=str(f), path_in_repo=f.name)
+    print("✓ Run terminé et sauvegardé :", HUB_REPO)
 
 # %% [markdown]
 # ## Lecture des résultats

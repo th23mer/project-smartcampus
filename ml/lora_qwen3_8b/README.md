@@ -23,21 +23,37 @@ Branche **partagée** et séparée de `main`, tenue alignée sur `main` pendant 
 | `SmartCampus_Qwen3_8B_LoRA_kaggle.ipynb` | notebook à importer dans Kaggle, généré par `build_notebook.py` |
 | `export_agent_spec.py` | exporte du code de l'agent la consigne système et les schémas des outils → `data/agent_spec.json` |
 | `check_alignment.py` | contrôle l'alignement : retard sur `main`, `agent_spec.json` périmé, notebook non régénéré, exemples invalides |
+| `build_dataset.py`, `export_tool_results.py` | construisent le jeu de données |
+| `runs/` | un fichier par entraînement ; `active.json` désigne celui à lancer |
 | `sync_main.sh` | synchronise la branche partagée avec le travail de l'équipe et avec `main` |
 | `validate_dataset.py` | contrôle un jeu de données en local, sans dépendance |
 | `data/agent_spec.json` | consigne + 7 outils de lecture, exportés au commit `ac7fa9c` |
 | `data/exemples_format.jsonl` | 10 exemples **fictifs** qui montrent le format et servent à l'essai rapide (`smoke_test`) ; ce n'est pas un jeu d'entraînement |
 
-## Étapes
+## Lancer un entraînement
 
-1. **Exporter la consigne et les outils** (à refaire après tout changement d'outil ou de consigne, sinon le modèle apprend un format périmé) : dans `backend/`, `uv run python ../ml/lora_qwen3_8b/export_agent_spec.py`.
-2. **Écrire le jeu de données** (format ci-dessous) dans `train.jsonl`, `val.jsonl`, `test.jsonl`, puis `python ml/lora_qwen3_8b/validate_dataset.py train.jsonl val.jsonl test.jsonl`. Ces fichiers ne vont **pas** dans le dépôt public tant qu'ils n'ont pas été relus (aucune donnée personnelle réelle).
-3. **Créer un jeu de données Kaggle privé** (*Datasets → New Dataset*) avec `agent_spec.json`, `exemples_format.jsonl` et les trois fichiers.
-4. **Importer le notebook** (*Create → Notebook → File → Import Notebook*), puis *Settings* : accélérateur **GPU T4**, **Internet activé** (compte vérifié par téléphone). *Add Input* : le jeu de données.
-5. **Essai rapide** avec `smoke_test=True` (réglage par défaut) : vérifie le chargement, le gabarit, le masquage, 5 pas d'entraînement et l'évaluation sur 2 exemples.
-6. **Vrai run** : `smoke_test=False`, puis *Save Version → Save & Run All* (tourne sans navigateur). Durée et mémoire réelles : affichées par le notebook et dans `run_info.json`.
-7. **Récupérer** `adapter/`, les `metrics_*.csv`, `predictions_*.jsonl`, `loss.png` dans l'onglet *Output*. Pour reprendre un run coupé : ajouter la sortie précédente en entrée et mettre le chemin du checkpoint dans `resume_from`.
-8. **Servir** : llama-server avec **Qwen3-8B** en GGUF et l'adaptateur converti (partie 8 du notebook, `export_gguf=True`) : `llama-server -m Qwen3-8B-Q4_K_M.gguf --lora smartcampus-lora-f16.gguf --jinja --reasoning-budget 0 …`. Le backend ne change pas.
+**Une seule fois**
+
+1. Compte [Hugging Face](https://huggingface.co) gratuit, puis un jeton **Write** (*Settings → Access Tokens*).
+2. Kaggle : importer `SmartCampus_Qwen3_8B_LoRA_kaggle.ipynb` ; *Settings* : **GPU T4** et **Internet on** ; *Add-ons → Secrets* : `HF_TOKEN`, coché.
+
+**À chaque fois** : *Save Version → Save & Run All*. Le notebook lit le réglage actif dans GitHub, construit le jeu de données et reprend au dernier point de sauvegarde. Rien à réimporter, sauf si `train_lora_kaggle.py` change.
+
+**Rien n'est perdu** : tous les `save_steps` pas, et avant la limite de session (`max_hours`), le point de sauvegarde part dans le dépôt Hugging Face **privé** `smartcampus-lora-<run>`. Session coupée : relancer. Le dépôt garde aussi le jeu de données exact du run, l'adaptateur, sa version GGUF, les mesures et `run_info.json`.
+
+**Premier lancement** : `runs/active.json` avec `"smoke_test": true` (dépôt `smartcampus-lora-essai`, aucun résultat utile). Il vérifie toute la chaîne, sauvegarde comprise. Ensuite `false`, commit et push.
+
+**Travailler un autre aspect** : ajouter `runs/<nom>.json`, le désigner dans `active.json`, commit et push. `"parent": "arabizi-v1"` repart de l'adaptateur de ce run terminé ; `null` repart du modèle de base. Un run terminé n'est jamais écrasé.
+
+## Jeu de données
+
+- `data/phrases.json` : phrases et variantes d'écriture. **C'est le fichier à relire et à compléter** ; il est public, donc aucune donnée personnelle.
+- `data/humain/*.jsonl` : exemples écrits par l'équipe, ajoutés tels quels (format ci-dessous).
+- `data/tool_results.json` : résultats réels des outils sur le catalogue publié (`export_tool_results.py`).
+- `python ml/lora_qwen3_8b/build_dataset.py` construit `train`, `val` et `test.jsonl` (non versionnés : même graine, même résultat), puis `validate_dataset.py` les contrôle.
+- Les 60 questions de `backend/evals/slm_arabizi` sont le **vrai test** : jamais dans l'entraînement, le code écarte les questions trop proches.
+
+Limite : aucun tarif n'étant publié, le modèle ne voit pas encore d'exemple de réponse avec un montant.
 
 ## Format d'un exemple (une ligne JSON)
 

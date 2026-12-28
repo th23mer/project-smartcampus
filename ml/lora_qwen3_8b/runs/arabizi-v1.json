@@ -1,0 +1,11 @@
+{
+ "description": "Mieux comprendre l'Arabizi : bon outil, bons arguments, réponse en français.",
+ "parent": null,
+ "config": {
+  "epochs": 2,
+  "learning_rate": 0.0002,
+  "save_steps": 10,
+  "eval_steps": 50,
+  "max_hours": 9
+ }
+}

@@ -193,6 +193,7 @@ Le modèle tourne sur un GPU gratuit de Google Colab ; l'application reste sur v
    | `LLM_API_KEY` | la clé affichée par `make colab-setup` (aussi dans `.env`) |
 
 4. Activer **Accès au notebook** pour les deux secrets.
+5. Pour le modèle entraîné, ajouter de même `HF_TOKEN` (compte Hugging Face qui a fait l'entraînement) ; sinon, mettre `LORA = None` dans la première cellule de code.
 
 **À chaque session**
 
@@ -208,6 +209,7 @@ Le modèle tourne sur un GPU gratuit de Google Colab ; l'application reste sur v
 |---|---|
 | `ERR_NGROK_105` à l'étape 4 | `NGROK_AUTHTOKEN` n'est pas un authtoken. Le corriger, relancer la cellule de l'étape 1, puis les étapes 4 et 5 |
 | `Il faut les deux secrets…` | un des deux secrets manque |
+| `Secret HF_TOKEN absent…` | l'ajouter dans le panneau 🔑, ou mettre `LORA = None` pour le modèle d'origine |
 | `autoriser l'accès du notebook` | activer l'accès dans le panneau 🔑, puis relancer la cellule |
 | `Aucun GPU` | **Exécution > Modifier le type d'exécution > GPU T4** ; si aucun n'est disponible, réessayer plus tard |
 | `clé refusée` (`make colab`) | `LLM_API_KEY` doit être identique dans Colab et dans `.env`. Après correction, relancer les étapes 1, 3, 4 et 5 |

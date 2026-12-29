@@ -1,0 +1,11 @@
+{
+ "description": "Données corrigées après la mesure d'arabizi-v1 (27/51) : l'outil est appelé même sans année, phrases plus variées, français et derja renforcés, entraînement plus doux.",
+ "parent": null,
+ "config": {
+  "epochs": 1,
+  "learning_rate": 0.0001,
+  "save_steps": 10,
+  "eval_steps": 25,
+  "max_hours": 9
+ }
+}

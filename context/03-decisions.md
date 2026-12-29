@@ -39,6 +39,7 @@
 | 16/12 | Retours 👍/👎 collectés dès maintenant ; usage pour l'entraînement seulement avec le consentement `model_improvement`, jamais pré-coché |
 | 16/12 | Jeu d'entraînement synthétique ou produit par l'équipe |
 | 15/12 | LoRA pour la derja toujours prévue ; fine-tuning et LLMOps plus tard |
+| 29/12 | Données LoRA v2 : quand l'année manque, le modèle appelle `get_fees` ou `get_admission_conditions` **sans année** ; il ne demande que la formation | l'outil sait seul si une année est publiée ; `arabizi-v1`, qui demandait l'année d'abord, a baissé à 27/51 (37/51 sans entraînement) |
 
 ## Modèles et données
 | Date | Décision | Pourquoi |

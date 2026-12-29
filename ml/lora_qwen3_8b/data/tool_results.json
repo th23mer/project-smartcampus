@@ -5,7 +5,7 @@
    "query": "licence informatique",
    "institution": "IIT"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 3, \"results\": [{\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"code\": \"LIC-INFO\", \"name\": \"Licence en Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"5255ee4a-5393-4202-9441-5ad336c2edf5\", \"code\": \"BDAD\", \"name\": \"Big Data et Analyse de données\"}, {\"id\": \"5797695d-4c5e-4678-8bee-35c04c8eadeb\", \"code\": \"GLSI\", \"name\": \"Génie Logiciel & Systèmes Intelligents\"}, {\"id\": \"4d48f000-4676-4e8f-a319-82fc5b7d5059\", \"code\": \"RC\", \"name\": \"Réseaux et Cybersécurité\"}, {\"id\": \"e3281523-3700-4283-818a-9484bded7a11\", \"code\": \"SEIOT\", \"name\": \"Systèmes Embarqués & Internet des Objets (IoT)\"}], \"api_path\": \"/api/v1/catalogue/programmes/aa315534-52f4-4675-929f-daea90191da0\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.022921Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"code\": \"LIC-MECATRO\", \"name\": \"Licence en Mécatronique & Systèmes Intelligents\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.076502Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"code\": \"LIC-SEIER\", \"name\": \"Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/02f3ca23-96e5-4336-8664-da15aee847aa\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.092011Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 3, \"results\": [{\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"code\": \"LIC-INFO\", \"name\": \"Licence en Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"5255ee4a-5393-4202-9441-5ad336c2edf5\", \"code\": \"BDAD\", \"name\": \"Big Data et Analyse de données\"}, {\"id\": \"5797695d-4c5e-4678-8bee-35c04c8eadeb\", \"code\": \"GLSI\", \"name\": \"Génie Logiciel & Systèmes Intelligents\"}, {\"id\": \"4d48f000-4676-4e8f-a319-82fc5b7d5059\", \"code\": \"RC\", \"name\": \"Réseaux et Cybersécurité\"}, {\"id\": \"e3281523-3700-4283-818a-9484bded7a11\", \"code\": \"SEIOT\", \"name\": \"Systèmes Embarqués & Internet des Objets (IoT)\"}], \"api_path\": \"/api/v1/catalogue/programmes/aa315534-52f4-4675-929f-daea90191da0\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.022921Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"code\": \"LIC-MECATRO\", \"name\": \"Licence en Mécatronique & Systèmes Intelligents\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.076502Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"code\": \"LIC-SEIER\", \"name\": \"Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/02f3ca23-96e5-4336-8664-da15aee847aa\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.092011Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -13,7 +13,7 @@
    "query": "mécatronique",
    "institution": "IIT"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 1, \"results\": [{\"programme_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"code\": \"LIC-MECATRO\", \"name\": \"Licence en Mécatronique & Systèmes Intelligents\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.076502Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 1, \"results\": [{\"programme_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"code\": \"LIC-MECATRO\", \"name\": \"Licence en Mécatronique & Systèmes Intelligents\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.076502Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -21,7 +21,7 @@
    "query": "SEIER",
    "institution": "IIT"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 1, \"results\": [{\"programme_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"code\": \"LIC-SEIER\", \"name\": \"Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/02f3ca23-96e5-4336-8664-da15aee847aa\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.092011Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 1, \"results\": [{\"programme_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"code\": \"LIC-SEIER\", \"name\": \"Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/02f3ca23-96e5-4336-8664-da15aee847aa\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.092011Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -29,7 +29,7 @@
    "query": "génie civil",
    "institution": "IIT"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 1, \"results\": [{\"programme_id\": \"c4592533-ef4f-4577-a127-5cfa878f3cf4\", \"code\": \"ING-CIVIL\", \"name\": \"Génie Civil\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/c4592533-ef4f-4577-a127-5cfa878f3cf4\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"c4592533-ef4f-4577-a127-5cfa878f3cf4\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.179165Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 1, \"results\": [{\"programme_id\": \"c4592533-ef4f-4577-a127-5cfa878f3cf4\", \"code\": \"ING-CIVIL\", \"name\": \"Génie Civil\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/c4592533-ef4f-4577-a127-5cfa878f3cf4\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"c4592533-ef4f-4577-a127-5cfa878f3cf4\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.179165Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -37,7 +37,7 @@
    "query": "génie industriel",
    "institution": "IIT"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 1, \"results\": [{\"programme_id\": \"fb629cab-2289-4bbb-bf45-9202121f79ba\", \"code\": \"ING-INDUS\", \"name\": \"Génie Industriel\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/fb629cab-2289-4bbb-bf45-9202121f79ba\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"fb629cab-2289-4bbb-bf45-9202121f79ba\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.225809Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 1, \"results\": [{\"programme_id\": \"fb629cab-2289-4bbb-bf45-9202121f79ba\", \"code\": \"ING-INDUS\", \"name\": \"Génie Industriel\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/fb629cab-2289-4bbb-bf45-9202121f79ba\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"fb629cab-2289-4bbb-bf45-9202121f79ba\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.225809Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -45,7 +45,7 @@
    "query": "génie mécanique",
    "institution": "IIT"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 1, \"results\": [{\"programme_id\": \"12faf83d-8a86-40a1-90f3-662dab2e94fa\", \"code\": \"ING-MECA\", \"name\": \"Génie Mécanique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/12faf83d-8a86-40a1-90f3-662dab2e94fa\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"12faf83d-8a86-40a1-90f3-662dab2e94fa\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.307000Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 1, \"results\": [{\"programme_id\": \"12faf83d-8a86-40a1-90f3-662dab2e94fa\", \"code\": \"ING-MECA\", \"name\": \"Génie Mécanique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/12faf83d-8a86-40a1-90f3-662dab2e94fa\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"12faf83d-8a86-40a1-90f3-662dab2e94fa\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.307000Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -53,7 +53,7 @@
    "query": "génie des procédés",
    "institution": "IIT"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 1, \"results\": [{\"programme_id\": \"77e28551-eaa1-4ded-9017-b49231363941\", \"code\": \"ING-PROC\", \"name\": \"Génie des procédés\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/77e28551-eaa1-4ded-9017-b49231363941\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"77e28551-eaa1-4ded-9017-b49231363941\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.334097Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 1, \"results\": [{\"programme_id\": \"77e28551-eaa1-4ded-9017-b49231363941\", \"code\": \"ING-PROC\", \"name\": \"Génie des procédés\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/77e28551-eaa1-4ded-9017-b49231363941\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"77e28551-eaa1-4ded-9017-b49231363941\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.334097Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -61,7 +61,7 @@
    "query": "architecture",
    "institution": "IIT"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 2, \"results\": [{\"programme_id\": \"74875569-0f45-4ef5-b4d3-03ec7f189845\", \"code\": \"ARCHI\", \"name\": \"Architecture\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"other\", \"diploma_name\": \"Diplôme National d’Architecte\", \"duration_years\": 6, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/74875569-0f45-4ef5-b4d3-03ec7f189845\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"74875569-0f45-4ef5-b4d3-03ec7f189845\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.124295Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"code\": \"ING-INFO\", \"name\": \"Génie Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": \"Diplôme d’ingénieur en génie informatique\", \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"2af62bd5-ab83-42b4-b955-83aeddc2b4f3\", \"code\": \"GLID\", \"name\": \"Génie Logiciel et Informatique Décisionnelle\"}], \"api_path\": \"/api/v1/catalogue/programmes/94b60608-0293-4011-a844-e360ddde7f87\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.280873Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 2, \"results\": [{\"programme_id\": \"74875569-0f45-4ef5-b4d3-03ec7f189845\", \"code\": \"ARCHI\", \"name\": \"Architecture\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"other\", \"diploma_name\": \"Diplôme National d’Architecte\", \"duration_years\": 6, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/74875569-0f45-4ef5-b4d3-03ec7f189845\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"74875569-0f45-4ef5-b4d3-03ec7f189845\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.124295Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"code\": \"ING-INFO\", \"name\": \"Génie Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": \"Diplôme d’ingénieur en génie informatique\", \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"2af62bd5-ab83-42b4-b955-83aeddc2b4f3\", \"code\": \"GLID\", \"name\": \"Génie Logiciel et Informatique Décisionnelle\"}], \"api_path\": \"/api/v1/catalogue/programmes/94b60608-0293-4011-a844-e360ddde7f87\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.280873Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -69,7 +69,7 @@
    "query": "cybersécurité",
    "institution": "IIT"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 2, \"results\": [{\"programme_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"code\": \"ING-INFO\", \"name\": \"Génie Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": \"Diplôme d’ingénieur en génie informatique\", \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"4f1b8737-03ad-4126-86bc-b137477a9ecf\", \"code\": \"ARSI\", \"name\": \"Administration Réseau et Sécurité Informatique\"}], \"api_path\": \"/api/v1/catalogue/programmes/94b60608-0293-4011-a844-e360ddde7f87\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.280873Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"code\": \"LIC-INFO\", \"name\": \"Licence en Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"4d48f000-4676-4e8f-a319-82fc5b7d5059\", \"code\": \"RC\", \"name\": \"Réseaux et Cybersécurité\"}], \"api_path\": \"/api/v1/catalogue/programmes/aa315534-52f4-4675-929f-daea90191da0\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.022921Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 2, \"results\": [{\"programme_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"code\": \"ING-INFO\", \"name\": \"Génie Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": \"Diplôme d’ingénieur en génie informatique\", \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"4f1b8737-03ad-4126-86bc-b137477a9ecf\", \"code\": \"ARSI\", \"name\": \"Administration Réseau et Sécurité Informatique\"}], \"api_path\": \"/api/v1/catalogue/programmes/94b60608-0293-4011-a844-e360ddde7f87\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.280873Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"code\": \"LIC-INFO\", \"name\": \"Licence en Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"4d48f000-4676-4e8f-a319-82fc5b7d5059\", \"code\": \"RC\", \"name\": \"Réseaux et Cybersécurité\"}], \"api_path\": \"/api/v1/catalogue/programmes/aa315534-52f4-4675-929f-daea90191da0\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.022921Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -77,7 +77,7 @@
    "query": "business intelligence",
    "institution": "ISB"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 2, \"results\": [{\"programme_id\": \"11ecd7c9-a35e-437f-921f-8490a924dad8\", \"code\": \"LIC-BI\", \"name\": \"Licence en Business Intelligence\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/11ecd7c9-a35e-437f-921f-8490a924dad8\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"11ecd7c9-a35e-437f-921f-8490a924dad8\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.434123Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"code\": \"MAS-MBA\", \"name\": \"Master of Business Administration (MBA)\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.597555Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 2, \"results\": [{\"programme_id\": \"11ecd7c9-a35e-437f-921f-8490a924dad8\", \"code\": \"LIC-BI\", \"name\": \"Licence en Business Intelligence\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/11ecd7c9-a35e-437f-921f-8490a924dad8\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"11ecd7c9-a35e-437f-921f-8490a924dad8\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.434123Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"code\": \"MAS-MBA\", \"name\": \"Master of Business Administration (MBA)\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.597555Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -85,7 +85,7 @@
    "query": "comptabilité",
    "institution": "ISB"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 2, \"results\": [{\"programme_id\": \"1d7e05c3-9a62-4f0a-a735-8cdd2ef42cef\", \"code\": \"MAS-COMPTA\", \"name\": \"Mastère Professionnel en Comptabilité\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/1d7e05c3-9a62-4f0a-a735-8cdd2ef42cef\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"1d7e05c3-9a62-4f0a-a735-8cdd2ef42cef\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.646499Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"e2e095a0-a294-4e52-86e0-f8c598acb146\", \"code\": \"LIC-GESTION\", \"name\": \"Licence Nationale en Gestion\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"d06babde-fbfe-413b-8f07-76c74b215a9a\", \"code\": \"COMPTA\", \"name\": \"Comptabilité\"}], \"api_path\": \"/api/v1/catalogue/programmes/e2e095a0-a294-4e52-86e0-f8c598acb146\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"e2e095a0-a294-4e52-86e0-f8c598acb146\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.471480Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 2, \"results\": [{\"programme_id\": \"1d7e05c3-9a62-4f0a-a735-8cdd2ef42cef\", \"code\": \"MAS-COMPTA\", \"name\": \"Mastère Professionnel en Comptabilité\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/1d7e05c3-9a62-4f0a-a735-8cdd2ef42cef\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"1d7e05c3-9a62-4f0a-a735-8cdd2ef42cef\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.646499Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"e2e095a0-a294-4e52-86e0-f8c598acb146\", \"code\": \"LIC-GESTION\", \"name\": \"Licence Nationale en Gestion\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"d06babde-fbfe-413b-8f07-76c74b215a9a\", \"code\": \"COMPTA\", \"name\": \"Comptabilité\"}], \"api_path\": \"/api/v1/catalogue/programmes/e2e095a0-a294-4e52-86e0-f8c598acb146\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"e2e095a0-a294-4e52-86e0-f8c598acb146\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.471480Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -93,7 +93,7 @@
    "query": "marketing digital",
    "institution": "ISB"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 2, \"results\": [{\"programme_id\": \"592d5ffe-d51a-473d-b4b4-30cefe10c5b0\", \"code\": \"MAS-MKDIG\", \"name\": \"Mastère Marketing Digital\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/592d5ffe-d51a-473d-b4b4-30cefe10c5b0\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"592d5ffe-d51a-473d-b4b4-30cefe10c5b0\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.622221Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"16de25f9-5fc2-4b82-adb0-0a43d938e2f1\", \"code\": \"MAS-MKDIG-EN\", \"name\": \"Master of Science (MSc) in Digital Marketing (ENG)\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/16de25f9-5fc2-4b82-adb0-0a43d938e2f1\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"16de25f9-5fc2-4b82-adb0-0a43d938e2f1\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.634495Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 2, \"results\": [{\"programme_id\": \"592d5ffe-d51a-473d-b4b4-30cefe10c5b0\", \"code\": \"MAS-MKDIG\", \"name\": \"Mastère Marketing Digital\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/592d5ffe-d51a-473d-b4b4-30cefe10c5b0\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"592d5ffe-d51a-473d-b4b4-30cefe10c5b0\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.622221Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"16de25f9-5fc2-4b82-adb0-0a43d938e2f1\", \"code\": \"MAS-MKDIG-EN\", \"name\": \"Master of Science (MSc) in Digital Marketing (ENG)\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/16de25f9-5fc2-4b82-adb0-0a43d938e2f1\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"16de25f9-5fc2-4b82-adb0-0a43d938e2f1\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.634495Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -101,7 +101,7 @@
    "query": "MBA",
    "institution": "ISB"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 1, \"results\": [{\"programme_id\": \"65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"code\": \"MAS-MBA\", \"name\": \"Master of Business Administration (MBA)\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.597555Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 1, \"results\": [{\"programme_id\": \"65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"code\": \"MAS-MBA\", \"name\": \"Master of Business Administration (MBA)\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"master\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"65a836e3-d586-447a-a2c3-7a3c6db2b8dc\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.597555Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
@@ -109,21 +109,21 @@
    "query": "droit privé",
    "institution": "ISB"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 1, \"results\": [{\"programme_id\": \"b07f17b9-78a2-40d4-89d9-2e59bfff4aea\", \"code\": \"LIC-DPRIVE\", \"name\": \"Licence Nationale en Droit Privé\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/b07f17b9-78a2-40d4-89d9-2e59bfff4aea\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"b07f17b9-78a2-40d4-89d9-2e59bfff4aea\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.559117Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 1, \"results\": [{\"programme_id\": \"b07f17b9-78a2-40d4-89d9-2e59bfff4aea\", \"code\": \"LIC-DPRIVE\", \"name\": \"Licence Nationale en Droit Privé\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/b07f17b9-78a2-40d4-89d9-2e59bfff4aea\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"b07f17b9-78a2-40d4-89d9-2e59bfff4aea\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.559117Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "search_catalogue",
   "arguments": {
    "query": "médecine"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 0, \"results\": [], \"truncated\": false, \"notice\": \"Aucune formation ne correspond à ces filtres. Avant de conclure qu'elle n'existe pas, relancer avec moins de filtres (query seule, sans level ni speciality).\"}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 0, \"results\": [], \"truncated\": false, \"notice\": \"Aucune formation ne correspond à ces filtres. Avant de conclure qu'elle n'existe pas, relancer avec moins de filtres (query seule, sans level ni speciality).\"}}"
  },
  {
   "name": "search_catalogue",
   "arguments": {
    "query": "pharmacie"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 0, \"results\": [], \"truncated\": false, \"notice\": \"Aucune formation ne correspond à ces filtres. Avant de conclure qu'elle n'existe pas, relancer avec moins de filtres (query seule, sans level ni speciality).\"}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 0, \"results\": [], \"truncated\": false, \"notice\": \"Aucune formation ne correspond à ces filtres. Avant de conclure qu'elle n'existe pas, relancer avec moins de filtres (query seule, sans level ni speciality).\"}}"
  },
  {
   "name": "search_catalogue",
@@ -131,7 +131,7 @@
    "institution": "IIT",
    "level": "preparatory"
   },
-  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-28\", \"total\": 1, \"results\": [{\"programme_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"code\": \"PREPA\", \"name\": \"Cycle Préparatoire\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"preparatory\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/6fdc6c20-088a-4038-943b-db0a138acf0c\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.107320Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 1, \"results\": [{\"programme_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"code\": \"PREPA\", \"name\": \"Cycle Préparatoire\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"preparatory\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/6fdc6c20-088a-4038-943b-db0a138acf0c\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.107320Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
  },
  {
   "name": "get_fees",
@@ -139,7 +139,7 @@
    "programme_name": "licence informatique",
    "academic_year": "2026-2027"
   },
-  "content": "{\"ok\": true, \"published\": false, \"notice\": \"Aucun tarif officiel n'est publié pour cette demande. Ne donner aucun montant ni estimation ; proposer de contacter l'établissement.\", \"data\": {\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"speciality_id\": null, \"academic_year\": \"2026-2027\", \"as_of\": \"2026-12-28\", \"fee_schedules\": [], \"available_academic_years\": []}}"
+  "content": "{\"ok\": true, \"published\": false, \"notice\": \"Aucun tarif officiel n'est publié pour cette demande. Ne donner aucun montant ni estimation ; proposer de contacter l'établissement.\", \"data\": {\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"speciality_id\": null, \"academic_year\": \"2026-2027\", \"as_of\": \"2026-12-29\", \"fee_schedules\": [], \"available_academic_years\": []}}"
  },
  {
   "name": "get_fees",
@@ -147,7 +147,7 @@
    "programme_name": "cycle préparatoire",
    "academic_year": "2026-2027"
   },
-  "content": "{\"ok\": true, \"published\": false, \"notice\": \"Aucun tarif officiel n'est publié pour cette demande. Ne donner aucun montant ni estimation ; proposer de contacter l'établissement.\", \"data\": {\"programme_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"speciality_id\": null, \"academic_year\": \"2026-2027\", \"as_of\": \"2026-12-28\", \"fee_schedules\": [], \"available_academic_years\": []}}"
+  "content": "{\"ok\": true, \"published\": false, \"notice\": \"Aucun tarif officiel n'est publié pour cette demande. Ne donner aucun montant ni estimation ; proposer de contacter l'établissement.\", \"data\": {\"programme_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"speciality_id\": null, \"academic_year\": \"2026-2027\", \"as_of\": \"2026-12-29\", \"fee_schedules\": [], \"available_academic_years\": []}}"
  },
  {
   "name": "get_admission_conditions",
@@ -155,7 +155,7 @@
    "programme_name": "licence informatique",
    "academic_year": "2026-2027"
   },
-  "content": "{\"ok\": true, \"published\": false, \"notice\": \"Aucune condition d'admission officielle n'est publiée pour cette demande. Ne rien supposer ; proposer de contacter l'établissement.\", \"data\": {\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"speciality_id\": null, \"academic_year\": \"2026-2027\", \"as_of\": \"2026-12-28\", \"conditions\": [], \"prerequisites\": [], \"available_academic_years\": []}}"
+  "content": "{\"ok\": true, \"published\": false, \"notice\": \"Aucune condition d'admission officielle n'est publiée pour cette demande. Ne rien supposer ; proposer de contacter l'établissement.\", \"data\": {\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"speciality_id\": null, \"academic_year\": \"2026-2027\", \"as_of\": \"2026-12-29\", \"conditions\": [], \"prerequisites\": [], \"available_academic_years\": []}}"
  },
  {
   "name": "get_admission_conditions",
@@ -163,6 +163,123 @@
    "programme_name": "cycle préparatoire",
    "academic_year": "2026-2027"
   },
-  "content": "{\"ok\": true, \"published\": false, \"notice\": \"Aucune condition d'admission officielle n'est publiée pour cette demande. Ne rien supposer ; proposer de contacter l'établissement.\", \"data\": {\"programme_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"speciality_id\": null, \"academic_year\": \"2026-2027\", \"as_of\": \"2026-12-28\", \"conditions\": [], \"prerequisites\": [], \"available_academic_years\": []}}"
+  "content": "{\"ok\": true, \"published\": false, \"notice\": \"Aucune condition d'admission officielle n'est publiée pour cette demande. Ne rien supposer ; proposer de contacter l'établissement.\", \"data\": {\"programme_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"speciality_id\": null, \"academic_year\": \"2026-2027\", \"as_of\": \"2026-12-29\", \"conditions\": [], \"prerequisites\": [], \"available_academic_years\": []}}"
+ },
+ {
+  "name": "get_fees",
+  "arguments": {
+   "programme_name": "MBA"
+  },
+  "content": "{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Aucun tarif officiel n'est publié pour cette demande. Ne donner aucun montant ni estimation ; proposer de contacter l'établissement.\", \"details\": {\"reason\": \"not_published\"}}"
+ },
+ {
+  "name": "get_fees",
+  "arguments": {
+   "programme_name": "génie civil"
+  },
+  "content": "{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Aucun tarif officiel n'est publié pour cette demande. Ne donner aucun montant ni estimation ; proposer de contacter l'établissement.\", \"details\": {\"reason\": \"not_published\"}}"
+ },
+ {
+  "name": "get_fees",
+  "arguments": {
+   "programme_name": "licence mécatronique"
+  },
+  "content": "{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Aucun tarif officiel n'est publié pour cette demande. Ne donner aucun montant ni estimation ; proposer de contacter l'établissement.\", \"details\": {\"reason\": \"not_published\"}}"
+ },
+ {
+  "name": "get_fees",
+  "arguments": {
+   "programme_name": "architecture"
+  },
+  "content": "{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Aucun tarif officiel n'est publié pour cette demande. Ne donner aucun montant ni estimation ; proposer de contacter l'établissement.\", \"details\": {\"reason\": \"not_published\"}}"
+ },
+ {
+  "name": "get_admission_conditions",
+  "arguments": {
+   "programme_name": "génie industriel"
+  },
+  "content": "{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Aucune condition d'admission officielle n'est publiée pour cette demande. Ne rien supposer ; proposer de contacter l'établissement.\", \"details\": {\"reason\": \"not_published\"}}"
+ },
+ {
+  "name": "get_admission_conditions",
+  "arguments": {
+   "programme_name": "licence gestion"
+  },
+  "content": "{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Aucune condition d'admission officielle n'est publiée pour cette demande. Ne rien supposer ; proposer de contacter l'établissement.\", \"details\": {\"reason\": \"not_published\"}}"
+ },
+ {
+  "name": "get_admission_conditions",
+  "arguments": {
+   "programme_name": "cycle ingénieur"
+  },
+  "content": "{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Plusieurs formations correspondent : reprendre le code de la bonne dans candidates, ou demander au candidat laquelle (en citant leurs noms).\", \"details\": {\"programme_name\": \"cycle ingénieur\", \"candidates\": [{\"code\": \"ING-CIVIL\", \"name\": \"Génie Civil\", \"institution\": \"IIT\"}, {\"code\": \"ING-INDUS\", \"name\": \"Génie Industriel\", \"institution\": \"IIT\"}, {\"code\": \"ING-INFO\", \"name\": \"Génie Informatique\", \"institution\": \"IIT\"}, {\"code\": \"ING-MECA\", \"name\": \"Génie Mécanique\", \"institution\": \"IIT\"}, {\"code\": \"ING-PROC\", \"name\": \"Génie des procédés\", \"institution\": \"IIT\"}]}}"
+ },
+ {
+  "name": "get_admission_conditions",
+  "arguments": {
+   "programme_name": "licence"
+  },
+  "content": "{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Plusieurs formations correspondent : reprendre le code de la bonne dans candidates, ou demander au candidat laquelle (en citant leurs noms).\", \"details\": {\"programme_name\": \"licence\", \"candidates\": [{\"code\": \"LIC-BECO\", \"name\": \"Licence en Sciences Economiques : Business Economics\", \"institution\": \"ISB\"}, {\"code\": \"LIC-BI\", \"name\": \"Licence en Business Intelligence\", \"institution\": \"ISB\"}, {\"code\": \"LIC-DAFF\", \"name\": \"Licence Nationale en Droit des Affaires\", \"institution\": \"ISB\"}, {\"code\": \"LIC-DPRIVE\", \"name\": \"Licence Nationale en Droit Privé\", \"institution\": \"ISB\"}, {\"code\": \"LIC-GESTION\", \"name\": \"Licence Nationale en Gestion\", \"institution\": \"ISB\"}, {\"code\": \"LIC-INFO\", \"name\": \"Licence en Informatique\", \"institution\": \"IIT\"}, {\"code\": \"LIC-LBA\", \"name\": \"Licence en Administration des Affaires (en Anglais)\", \"institution\": \"ISB\"}, {\"code\": \"LIC-MECATRO\", \"name\": \"Licence en Mécatronique & Systèmes Intelligents\", \"institution\": \"IIT\"}]}}"
+ },
+ {
+  "name": "get_admission_conditions",
+  "arguments": {
+   "programme_name": "master"
+  },
+  "content": "{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Plusieurs formations correspondent : reprendre le code de la bonne dans candidates, ou demander au candidat laquelle (en citant leurs noms).\", \"details\": {\"programme_name\": \"master\", \"candidates\": [{\"code\": \"MAS-COMPTA\", \"name\": \"Mastère Professionnel en Comptabilité\", \"institution\": \"ISB\"}, {\"code\": \"MAS-DAFF\", \"name\": \"Master Professionnel Co-construit en Droit des Affaires\", \"institution\": \"ISB\"}, {\"code\": \"MAS-FINANCE\", \"name\": \"Mastère Professionnel en Finance d’Entreprise et Ingénierie Financière, option Finance Digitale\", \"institution\": \"ISB\"}, {\"code\": \"MAS-MBA\", \"name\": \"Master of Business Administration (MBA)\", \"institution\": \"ISB\"}, {\"code\": \"MAS-MKDIG\", \"name\": \"Mastère Marketing Digital\", \"institution\": \"ISB\"}, {\"code\": \"MAS-MKDIG-EN\", \"name\": \"Master of Science (MSc) in Digital Marketing (ENG)\", \"institution\": \"ISB\"}, {\"code\": \"MAS-MSCFIN\", \"name\": \"Master of Science (MSc) in Finance\", \"institution\": \"ISB\"}]}}"
+ },
+ {
+  "name": "search_catalogue",
+  "arguments": {
+   "query": "génie informatique"
+  },
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 3, \"results\": [{\"programme_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"code\": \"ING-INFO\", \"name\": \"Génie Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": \"Diplôme d’ingénieur en génie informatique\", \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"4f1b8737-03ad-4126-86bc-b137477a9ecf\", \"code\": \"ARSI\", \"name\": \"Administration Réseau et Sécurité Informatique\"}, {\"id\": \"2af62bd5-ab83-42b4-b955-83aeddc2b4f3\", \"code\": \"GLID\", \"name\": \"Génie Logiciel et Informatique Décisionnelle\"}], \"api_path\": \"/api/v1/catalogue/programmes/94b60608-0293-4011-a844-e360ddde7f87\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.280873Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"code\": \"PREPA\", \"name\": \"Cycle Préparatoire\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"preparatory\", \"diploma_name\": null, \"duration_years\": 2, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/6fdc6c20-088a-4038-943b-db0a138acf0c\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.107320Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"code\": \"LIC-INFO\", \"name\": \"Licence en Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [{\"id\": \"5797695d-4c5e-4678-8bee-35c04c8eadeb\", \"code\": \"GLSI\", \"name\": \"Génie Logiciel & Systèmes Intelligents\"}, {\"id\": \"4d48f000-4676-4e8f-a319-82fc5b7d5059\", \"code\": \"RC\", \"name\": \"Réseaux et Cybersécurité\"}, {\"id\": \"e3281523-3700-4283-818a-9484bded7a11\", \"code\": \"SEIOT\", \"name\": \"Systèmes Embarqués & Internet des Objets (IoT)\"}], \"api_path\": \"/api/v1/catalogue/programmes/aa315534-52f4-4675-929f-daea90191da0\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.022921Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+ },
+ {
+  "name": "search_catalogue",
+  "arguments": {
+   "institution": "IIT",
+   "level": "engineering"
+  },
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 5, \"results\": [{\"programme_id\": \"c4592533-ef4f-4577-a127-5cfa878f3cf4\", \"code\": \"ING-CIVIL\", \"name\": \"Génie Civil\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/c4592533-ef4f-4577-a127-5cfa878f3cf4\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"c4592533-ef4f-4577-a127-5cfa878f3cf4\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.179165Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"77e28551-eaa1-4ded-9017-b49231363941\", \"code\": \"ING-PROC\", \"name\": \"Génie des procédés\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/77e28551-eaa1-4ded-9017-b49231363941\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"77e28551-eaa1-4ded-9017-b49231363941\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.334097Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"fb629cab-2289-4bbb-bf45-9202121f79ba\", \"code\": \"ING-INDUS\", \"name\": \"Génie Industriel\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/fb629cab-2289-4bbb-bf45-9202121f79ba\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"fb629cab-2289-4bbb-bf45-9202121f79ba\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.225809Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"code\": \"ING-INFO\", \"name\": \"Génie Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": \"Diplôme d’ingénieur en génie informatique\", \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/94b60608-0293-4011-a844-e360ddde7f87\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"94b60608-0293-4011-a844-e360ddde7f87\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.280873Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"12faf83d-8a86-40a1-90f3-662dab2e94fa\", \"code\": \"ING-MECA\", \"name\": \"Génie Mécanique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"engineering\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/12faf83d-8a86-40a1-90f3-662dab2e94fa\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"12faf83d-8a86-40a1-90f3-662dab2e94fa\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.307000Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+ },
+ {
+  "name": "search_catalogue",
+  "arguments": {
+   "institution": "IIT",
+   "level": "licence"
+  },
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 3, \"results\": [{\"programme_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"code\": \"LIC-INFO\", \"name\": \"Licence en Informatique\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/aa315534-52f4-4675-929f-daea90191da0\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.022921Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"code\": \"LIC-MECATRO\", \"name\": \"Licence en Mécatronique & Systèmes Intelligents\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"dcae3e8a-e38c-4f70-834f-5ae9d8cee85a\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.076502Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"code\": \"LIC-SEIER\", \"name\": \"Licence en Systèmes Électriques Intelligents & Énergies Renouvelables (SEIER)\", \"name_ar\": null, \"institution\": \"IIT\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/02f3ca23-96e5-4336-8664-da15aee847aa\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"02f3ca23-96e5-4336-8664-da15aee847aa\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.092011Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+ },
+ {
+  "name": "search_catalogue",
+  "arguments": {
+   "institution": "ISB",
+   "level": "licence"
+  },
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"total\": 6, \"results\": [{\"programme_id\": \"6efcdec9-c049-4684-8584-6ec2bdb69cab\", \"code\": \"LIC-LBA\", \"name\": \"Licence en Administration des Affaires (en Anglais)\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/6efcdec9-c049-4684-8584-6ec2bdb69cab\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"6efcdec9-c049-4684-8584-6ec2bdb69cab\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.365915Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"11ecd7c9-a35e-437f-921f-8490a924dad8\", \"code\": \"LIC-BI\", \"name\": \"Licence en Business Intelligence\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/11ecd7c9-a35e-437f-921f-8490a924dad8\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"11ecd7c9-a35e-437f-921f-8490a924dad8\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.434123Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"053f534b-0df0-456a-a0fd-5164d08e2b4c\", \"code\": \"LIC-BECO\", \"name\": \"Licence en Sciences Economiques : Business Economics\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/053f534b-0df0-456a-a0fd-5164d08e2b4c\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"053f534b-0df0-456a-a0fd-5164d08e2b4c\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.520733Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"a74f12c4-5c94-4b1a-8b20-63ddd61c90f4\", \"code\": \"LIC-DAFF\", \"name\": \"Licence Nationale en Droit des Affaires\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/a74f12c4-5c94-4b1a-8b20-63ddd61c90f4\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"a74f12c4-5c94-4b1a-8b20-63ddd61c90f4\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.574713Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"b07f17b9-78a2-40d4-89d9-2e59bfff4aea\", \"code\": \"LIC-DPRIVE\", \"name\": \"Licence Nationale en Droit Privé\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/b07f17b9-78a2-40d4-89d9-2e59bfff4aea\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"b07f17b9-78a2-40d4-89d9-2e59bfff4aea\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.559117Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}, {\"programme_id\": \"e2e095a0-a294-4e52-86e0-f8c598acb146\", \"code\": \"LIC-GESTION\", \"name\": \"Licence Nationale en Gestion\", \"name_ar\": null, \"institution\": \"ISB\", \"level\": \"licence\", \"diploma_name\": null, \"duration_years\": 3, \"matched_specialities\": [], \"api_path\": \"/api/v1/catalogue/programmes/e2e095a0-a294-4e52-86e0-f8c598acb146\", \"source\": {\"entity_type\": \"programme\", \"entity_id\": \"e2e095a0-a294-4e52-86e0-f8c598acb146\", \"version\": 1, \"published_at\": \"2026-12-21T13:32:43.471480Z\", \"valid_from\": \"2026-12-18\", \"valid_to\": null}}], \"truncated\": false, \"notice\": null}}"
+ },
+ {
+  "name": "explore_paths_from",
+  "arguments": {
+   "programme_code": "PREPA"
+  },
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"from_programme\": {\"id\": \"6fdc6c20-088a-4038-943b-db0a138acf0c\", \"code\": \"PREPA\", \"name\": \"Cycle Préparatoire\", \"institution\": \"IIT\", \"level\": \"preparatory\"}, \"options\": []}}"
+ },
+ {
+  "name": "explore_paths_from",
+  "arguments": {
+   "programme_code": "LIC-INFO"
+  },
+  "content": "{\"ok\": true, \"data\": {\"on_date\": \"2026-12-29\", \"from_programme\": {\"id\": \"aa315534-52f4-4675-929f-daea90191da0\", \"code\": \"LIC-INFO\", \"name\": \"Licence en Informatique\", \"institution\": \"IIT\", \"level\": \"licence\"}, \"options\": []}}"
+ },
+ {
+  "name": "recommend_orientation",
+  "arguments": {
+   "domain_keywords": [
+    "informatique"
+   ]
+  },
+  "content": "{\"ok\": false, \"code\": \"FORBIDDEN\", \"message\": \"Un compte connecté est requis pour cette action.\", \"details\": {\"reason\": \"account_required\"}}"
  }
 ]

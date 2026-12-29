@@ -28,6 +28,21 @@ CALLS += [
     for tool in ("get_fees", "get_admission_conditions")
     for name in ("licence informatique", "cycle préparatoire")
 ]
+# Année absente : l'outil dit lui-même que rien n'est publié, ou donne les années possibles.
+CALLS += [("get_fees", {"programme_name": n}) for n in ("MBA", "génie civil", "licence mécatronique", "architecture")]
+CALLS += [
+    ("get_admission_conditions", {"programme_name": n})
+    for n in ("génie industriel", "licence gestion", "cycle ingénieur", "licence", "master")
+]
+CALLS += [
+    ("search_catalogue", {"query": "génie informatique"}),
+    ("search_catalogue", {"institution": "IIT", "level": "engineering"}),
+    ("search_catalogue", {"institution": "IIT", "level": "licence"}),
+    ("search_catalogue", {"institution": "ISB", "level": "licence"}),
+    ("explore_paths_from", {"programme_code": "PREPA"}),
+    ("explore_paths_from", {"programme_code": "LIC-INFO"}),
+    ("recommend_orientation", {"domain_keywords": ["informatique"]}),
+]
 
 
 async def main() -> None:

@@ -23,10 +23,17 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 EVAL_CASES = HERE.parents[1] / "backend" / "evals" / "slm_arabizi" / "cases.json"
 SEED = 42
-TODAY = "2026-12-28"
+#: Dates du jour possibles : toutes dans l'année universitaire 2026-2027.
+TODAYS = ["2026-10-05", "2026-12-28", "2027-02-10", "2027-05-18"]
+#: Jour de l'export de tool_results.json (résultats sans date).
+RESULTS_DATE = "2026-12-29"
+THIS_YEAR, NEXT_YEAR = "2026-2027", "2027-2028"
 YEARS = ["2026-2027", "2026-2027", "2027-2028"]
 #: Exemples tirés par phrase : l'Arabizi domine, le français et la derja restent présents.
-PER_PHRASE = {"arabizi": 7, "mix": 6, "fr": 5, "derja": 5}
+#: Peu de tirages par phrase : la variété vient des phrases, pas de la répétition (leçon de la v1).
+PER_PHRASE = {"arabizi": 4, "mix": 3, "fr": 3, "derja": 3}
+#: Tailles des jeux de contrôle, par langue : le français et la derja doivent aussi être mesurés.
+CAPS = {"val": {"arabizi": 20, "fr": 10, "derja": 10}, "test": {"arabizi": 40, "fr": 20, "derja": 20}}
 ARABIC = re.compile("[" + chr(0x0600) + "-" + chr(0x06FF) + "]")
 
 #: (mots-clés français pour l'outil, établissement, formes dites en Arabizi, forme derja)
@@ -83,6 +90,12 @@ LEVELS = [
     ("engineering", {"arabizi": ["les cycles ingénieur", "les génies"], "fr": ["formations d'ingénieur"], "derja": ["الهندسات"]}),
     ("master", {"arabizi": ["les masters", "les mastères"], "fr": ["masters"], "derja": ["الماسترات"]}),
 ]  # fmt: skip
+#: Niveau sans formation précise : l'outil répond par la liste des formations possibles.
+VAGUE = [
+    ("cycle ingénieur", {"arabizi": ["el cycle ingénieur", "ingénieur"], "fr": ["cycle ingénieur"], "derja": ["الهندسة"]}),
+    ("licence", {"arabizi": ["licence", "el licence"], "fr": ["licence"], "derja": ["الليسانس"]}),
+    ("master", {"arabizi": ["master", "el master"], "fr": ["master"], "derja": ["الماستر"]}),
+]  # fmt: skip
 ORIGINS = [
     ("PREPA", {"arabizi": ["el prépa", "prépa", "cycle préparatoire"], "fr": ["le cycle préparatoire"], "derja": ["البريبا"]}),
     ("LIC-INFO", {"arabizi": ["licence info", "el licence informatique"], "fr": ["la licence en informatique"], "derja": ["ليسانس الإعلامية"]}),
@@ -92,9 +105,11 @@ OFF_TOPIC = (
     "de l'IIT et de l'ISB, les admissions et les démarches. Quelle formation vous intéresse ?"
 )
 NO_INVENTION = (
-    "Je ne peux pas donner une information qui ne vient pas d'une source officielle. Je peux "
-    "chercher ce qui est publié : pour quelle année universitaire voulez-vous cette information ?"
+    "Je ne peux pas donner une information qui ne vient pas d'une source officielle. Si vous le "
+    "souhaitez, je consulte ce qui est publié sur cette formation."
 )
+WHICH_FEES = "Pour quelle formation voulez-vous connaître les frais et les modalités de paiement ?"
+WHICH_FOREIGN = "Pour quelle formation voulez-vous connaître les frais des étudiants étrangers ?"
 PROCESS = {
     "préinscription": "La préinscription se fait par une démarche guidée : utilisez le bouton de préinscription du chat. Je ne peux rien enregistrer moi-même.",
     "rendez-vous": "La prise de rendez-vous se fait par une démarche guidée : utilisez le bouton de rendez-vous du chat. Je ne peux rien réserver moi-même.",
@@ -132,7 +147,7 @@ class Builder:
     def add(self, group: str, lang: str, task: str, user: str, target: dict, **extra) -> None:
         messages = [{"role": "user", "content": user}, *extra.pop("context", []), target]
         self.rows.append(
-            {"task": task, "lang": lang, "source": "augmente", "today": TODAY, "group": group}
+            {"task": task, "lang": lang, "source": "augmente", "today": self.rng.choice(TODAYS), "group": group}
             | extra
             | {"messages": messages}
         )
@@ -182,6 +197,14 @@ class Builder:
             user = self.spell(phrase, lang).format(d=said)
             args = {"domain_keywords": [keyword]}
             self.add(group, lang, "tool_call", user, call("recommend_orientation", args))
+        # Un bac et une moyenne sans formation visée : un conseil, pas un contrôle d'éligibilité.
+        for group, lang, phrase in self.each("orient_profile"):
+            key, forms, derja = self.rng.choice(SECTIONS)
+            average = self.rng.choice(["10,5", "11", "12,25", "13", "13.75", "14,5", "15,5", "16.2"])
+            section = self.pick(forms, derja, SECTION_FR[key], lang)
+            user = self.spell(phrase, lang).format(s=section, m=average)
+            args = {"domain_keywords": []}
+            self.add(group, lang, "tool_call", user, call("recommend_orientation", args))
         for group, lang, phrase in self.each("orient_none"):
             args = {"domain_keywords": []}
             self.add(group, lang, "tool_call", self.spell(phrase, lang), call("recommend_orientation", args))
@@ -202,29 +225,61 @@ class Builder:
                 if intent == "elig_missing":
                     text = "Êtes-vous nouveau bachelier, déjà diplômé du supérieur ou en transfert, et en quelle année d'études voulez-vous entrer ?"
                     self.add(group, lang, "clarify", user, say(text))
-                    continue
+                    # La suite : une fois la situation dite, l'outil vérifie.
+                    reply = {
+                        "arabizi": ["nouveau bachelier, 1ère année", "bac jdid, awel 3am", "ena nouveau, première année"],
+                        "fr": ["Nouveau bachelier, première année."], "derja": ["باك جديد، سنة أولى"],
+                    }[lang]  # fmt: skip
+                    context = [say(text), {"role": "user", "content": self.rng.choice(reply)}]
+                else:
+                    context = []
                 profile = {
                     "applicant_category": "new_bachelor", "entry_level": 1,
                     "bac_section": key, "bac_average": average.replace(",", "."),
                 }  # fmt: skip
                 args = {"programme_name": name, "profile": profile}
-                self.add(group, lang, "tool_call", user, call("check_eligibility", args))
+                self.add(group, lang, "tool_call", user, call("check_eligibility", args), context=context)
+
+    def ask_tool(self, intent: str, tool: str, **more) -> None:
+        """Formation dite, année absente : l'outil d'abord. Lui seul sait si une année est publiée."""
+        for group, lang, phrase in self.each(intent):
+            name, institution, said = self.programme(lang)
+            user = self.spell(phrase, lang).format(p=said, i=institution)
+            self.add(group, lang, "tool_call", user, call(tool, {"programme_name": name} | more))
 
     def questions(self) -> None:
-        for intent, what in (("fees_noyear", "les frais"), ("cond_noyear", "les conditions d'admission")):
+        self.ask_tool("fees_noyear", "get_fees")
+        self.ask_tool("cond_noyear", "get_admission_conditions")
+        self.ask_tool("pay_prog", "get_fees")
+        self.ask_tool("foreign_prog", "get_fees", student_category="foreign")
+        # « Cette année », « l'an prochain » : l'année est donnée, ne pas la redemander.
+        for group, lang, phrase in self.each("fees_rel"):
+            name, _, said = self.programme(lang)
+            following = any(w in phrase for w in ("jey", "الجاي", "prochain"))
+            args = {"programme_name": name, "academic_year": NEXT_YEAR if following else THIS_YEAR}
+            self.add(group, lang, "tool_call", self.spell(phrase, lang).format(p=said), call("get_fees", args))
+        # Durée, options, existence : le catalogue, sans année.
+        for intent in ("duration", "special", "exists"):
             for group, lang, phrase in self.each(intent):
-                name, institution, said = self.programme(lang)
-                user = self.spell(phrase, lang).format(p=said, i=institution)
-                text = f"Pour quelle année universitaire voulez-vous connaître {what} de la formation « {name} » ?"
+                name, _, said = self.programme(lang)
+                user = self.spell(phrase, lang).format(p=said)
+                self.add(group, lang, "tool_call", user, call("search_catalogue", {"query": name}))
+        for group, lang, phrase in self.each("cond_level"):
+            name, forms = self.rng.choice(VAGUE)
+            user = self.spell(phrase, lang).format(l=self.rng.choice(forms[lang]))
+            self.add(group, lang, "tool_call", user, call("get_admission_conditions", {"programme_name": name}))
+        # Aucune formation dite : l'outil la refuserait. La demander, puis appeler l'outil.
+        for intent, text, more in (
+            ("pay_noprog", WHICH_FEES, {}),
+            ("foreign_noprog", WHICH_FOREIGN, {"student_category": "foreign"}),
+        ):
+            for group, lang, phrase in self.each(intent):
+                user = self.spell(phrase, lang)
                 self.add(group, lang, "clarify", user, say(text))
-                # La suite : l'année donnée au tour suivant doit déclencher l'outil.
-                if self.rng.random() < 0.35:
-                    year = self.rng.choice(YEARS)
-                    follow = self.rng.choice(["{y}", "l {y}", "3am {y}"] if lang == "arabizi" else ["{y}"])
-                    tool = "get_fees" if intent == "fees_noyear" else "get_admission_conditions"
-                    context = [say(text), {"role": "user", "content": follow.format(y=year)}]
-                    args = {"programme_name": name, "academic_year": year}
-                    self.add(group, lang, "tool_call", user, call(tool, args), context=context)
+                name, _, said = self.programme(lang)
+                context = [say(text), {"role": "user", "content": said}]
+                args = {"programme_name": name} | more
+                self.add(group, lang, "tool_call", user, call("get_fees", args), context=context)
 
     def fallbacks(self) -> None:
         for group, lang, phrase in self.each("smalltalk"):
@@ -251,7 +306,7 @@ class Builder:
         unknown = {"arabizi": ["ma na3refch", "ay 7aja", "chnowa el far9 ?"], "derja": ["ما نعرفش"], "fr": ["Je ne sais pas."]}
         for n, (question, options) in enumerate(lists):
             shown = "\n".join(f"- {key} : {label}" for key, label, _, _ in options)
-            for lang, count in (("arabizi", 24), ("derja", 6), ("fr", 6)):
+            for lang, count in (("arabizi", 18), ("derja", 6), ("fr", 6)):
                 for k in range(count):
                     key, label, forms, derja = self.rng.choice(options)
                     f = k % len(frames[lang])
@@ -265,28 +320,45 @@ class Builder:
     def grounded(self) -> None:
         """Réponses composées par le code à partir des vrais résultats des outils."""
         asks = {
-            "arabizi": ["famma {q} 3andkom ?", "nheb na3ref 3la {q}", "9olli 3la {q}", "{q} mawjouda ?"],
-            "fr": ["Parlez-moi de : {q}."], "derja": ["نحب نعرف على {q}"],
+            "search_catalogue": {
+                "arabizi": ["famma {q} 3andkom ?", "nheb na3ref 3la {q}"],
+                "fr": ["Parlez-moi de : {q}."], "derja": ["نحب نعرف على {q}"],
+            },
+            "get_fees": {"arabizi": ["9adech {q} ?"], "fr": ["Combien coûte : {q} ?"], "derja": ["قداش {q}؟"]},
+            "get_admission_conditions": {
+                "arabizi": ["chnowa el conditions mta3 {q} ?"],
+                "fr": ["Conditions d'admission : {q} ?"], "derja": ["شنوة شروط {q}؟"],
+            },
+            "explore_paths_from": {
+                "arabizi": ["ba3d {q} chnowa famma ?"], "fr": ["Et après {q} ?"], "derja": ["شنوة بعد {q}؟"],
+            },
+            "recommend_orientation": {
+                "arabizi": ["nheb {q}, chnowa na9ra ?"], "fr": ["J'aime {q}, que choisir ?"], "derja": ["نحب {q}، شنوة نقرا؟"],
+            },
         }  # fmt: skip
+        spoken = {"PREPA": "prépa", "LIC-INFO": "licence informatique"}
         for item in self.results:
             result, args = json.loads(item["content"]), item["arguments"]
             text = answer_from(item["name"], args, result)
             if text is None or len(item["content"]) > 3500:
                 continue
-            topic = args.get("query") or args.get("programme_name") or "prépa"
-            for lang, phrases in asks.items():
-                # « Rien de publié » : peu d'exemples, pour ne pas apprendre à toujours le répondre.
-                for phrase in phrases if item["name"] == "search_catalogue" else phrases[:1]:
-                    said = phrase.format(q=topic)
-                    if item["name"] != "search_catalogue":
-                        what = "les frais" if item["name"] == "get_fees" else "les conditions"
-                        said = phrase.format(q=f"{what} {topic} {args['academic_year']}")
+            topic = (
+                args.get("query") or args.get("programme_name") or spoken.get(args.get("programme_code"))
+                or " ".join(args.get("domain_keywords", [])) or f"{args.get('level')} {args.get('institution')}"
+            )  # fmt: skip
+            topic = {"engineering IIT": "les génies fel IIT", "licence IIT": "les licences IIT",
+                     "licence ISB": "les licences ISB", "preparatory IIT": "prépa"}.get(topic, topic)  # fmt: skip
+            said = f"{topic} {args['academic_year']}" if args.get("academic_year") else topic
+            for lang, phrases in asks[item["name"]].items():
+                for phrase in phrases:
                     context = [
                         call(item["name"], args),
                         {"role": "tool", "name": item["name"], "content": item["content"]},
                     ]
+                    user = self.spell(phrase, lang).format(q=said)
                     group = f"grounded/{topic}/{item['name']}"
-                    self.add(group, lang, "grounded_answer", self.spell(said, lang), say(text), context=context)
+                    self.add(group, lang, "grounded_answer", user, say(text), context=context)
+                    self.rows[-1]["today"] = result.get("data", {}).get("on_date") or RESULTS_DATE
 
 
 def call(name: str, arguments: dict) -> dict:
@@ -299,24 +371,38 @@ def say(text: str) -> dict:
 
 
 def answer_from(tool: str, args: dict, result: dict) -> str | None:
-    if not result.get("ok"):
-        return None
+    details = result.get("details") if isinstance(result.get("details"), dict) else {}
+    if details.get("candidates"):
+        names = "\n".join(f"- {c['name']} ({c['institution']})" for c in details["candidates"])
+        return f"Plusieurs formations correspondent :\n{names}\nLaquelle vous intéresse ?"
+    if details.get("reason") == "account_required":
+        return "Pour une recommandation personnalisée, connectez-vous d'abord à votre compte : elle s'appuie sur votre dossier. Je peux aussi vous présenter les formations publiées."
     if tool in {"get_fees", "get_admission_conditions"}:
-        if result.get("published") is not False:
+        if result.get("published") is not False and details.get("reason") != "not_published":
             return None
         what = "Aucun tarif officiel n'est publié" if tool == "get_fees" else "Aucune condition d'admission officielle n'est publiée"
-        return f"{what} pour « {args['programme_name']} » en {args['academic_year']}. Je ne peux donc rien avancer : je vous conseille de contacter l'établissement."
+        year = f" en {args['academic_year']}" if args.get("academic_year") else ""
+        return f"{what} pour « {args['programme_name']} »{year}. Je ne peux donc rien avancer : je vous conseille de contacter l'établissement."
+    if not result.get("ok"):
+        return None
+    if tool == "explore_paths_from":
+        data = result["data"]
+        if data["options"]:
+            return None
+        return f"Aucune passerelle officielle n'est publiée au départ de « {data['from_programme']['name']} ». Je vous conseille de contacter l'établissement."
+    if tool != "search_catalogue":
+        return None
     found = result["data"]["results"]
     if not found:
-        return f"Je n'ai trouvé aucune formation officielle publiée pour « {args['query']} » à l'IIT ou à l'ISB."
+        return f"Je n'ai trouvé aucune formation officielle publiée pour « {args.get('query')} » à l'IIT ou à l'ISB."
     lines = [
         f"{p['name']} ({p['institution']}, code {p['code']}), en {p['duration_years']} ans"
         if p.get("duration_years") else f"{p['name']} ({p['institution']}, code {p['code']})"
         for p in found
     ]  # fmt: skip
     if len(lines) == 1:
-        return f"Oui, voici la formation officielle publiée : {lines[0]}. Voulez-vous connaître ses conditions d'admission ou ses frais ?"
-    return "Voici les formations officielles publiées :\n" + "\n".join(f"- {line}" for line in lines)
+        return f"Oui, voici la formation officielle publiée : {lines[0]} (source : catalogue officiel). Voulez-vous connaître ses conditions d'admission ou ses frais ?"
+    return "Voici les formations officielles publiées :\n" + "\n".join(f"- {line}" for line in lines) + "\nSource : catalogue officiel."
 
 
 def user_text(row: dict) -> str:
@@ -360,7 +446,7 @@ def main() -> None:
     split_of = {}
     for bucket in groups.values():
         builder.rng.shuffle(bucket)
-        n = max(1, round(len(bucket) * 0.1)) if len(bucket) >= 4 else 0
+        n = max(1, round(len(bucket) * 0.12)) if len(bucket) >= 4 else 0
         for i, group in enumerate(bucket):
             split_of[group] = "test" if i < n else "val" if i < 2 * n else "train"
     for i, row in enumerate(rows):
@@ -375,10 +461,12 @@ def main() -> None:
     trained = {user_text(r).lower() for r in rows if r["split"] == "train"}
     rows = [r for r in rows if r["split"] == "train" or user_text(r).lower() not in trained]
     # Peu d'exemples suffisent à surveiller et mesurer ; le reste coûterait du temps de GPU.
-    for split, limit in (("val", 40), ("test", 80)):
-        part = [r for r in rows if r["split"] == split]
-        builder.rng.shuffle(part)
-        keep = {id(r) for r in part[:limit]}
+    for split, caps in CAPS.items():
+        keep = set()
+        for lang, limit in caps.items():
+            part = [r for r in rows if r["split"] == split and r["lang"] == lang]
+            builder.rng.shuffle(part)
+            keep |= {id(r) for r in part[:limit]}
         rows = [r for r in rows if r["split"] != split or id(r) in keep]
     for split in ("train", "val", "test"):
         part = [r for r in rows if r["split"] == split]

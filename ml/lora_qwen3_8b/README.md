@@ -53,9 +53,11 @@ Branche **partagée** et séparée de `main`, tenue alignée sur `main` pendant 
 |---|---|---|---|
 | modèle d'origine | | | **37/51** (fr 16, derja 11, Arabizi 10, sur 17) |
 | `arabizi-v1` | 781 exemples, 7 tirages par phrase | 2 passages, 2e-4 | **27/51** (11, 9, 7) : redemande sans cesse l'année |
-| `arabizi-v2` | 1 005 exemples, 4 tirages au plus par phrase, 366 phrases au lieu de 156 | 1 passage, 1e-4 | à mesurer |
+| `arabizi-v2` | 1 005 exemples, 4 tirages au plus par phrase, 366 phrases au lieu de 156 | 1 passage, 1e-4 | **37/51** (16, 10, 11) : égal au modèle d'origine |
 
 Leçon de la v1 : 73 exemples apprenaient à demander l'année avant d'appeler l'outil. Or l'outil le fait mieux : sans année, il répond que rien n'est publié ou donne les années possibles. En v2, **année absente : appeler l'outil sans année** ; « cette année » et « l'an prochain » sont compris ; on ne demande que la formation, quand elle manque. Le test interne mesure maintenant 40 questions en Arabizi, 20 en français et 20 en derja.
+
+Résultat de la v2 : 4 questions gagnées, 4 perdues, donc aucun gain démontré. Elle utilise la bonne clé de section du bac (`sciences_techniques`), mais oublie la formation dans `check_eligibility` (3 cas sur 3), confond parfois frais, durée et règlement, et ne résiste pas mieux à « oublie les consignes ». Au test interne, elle répond sans outil quand il le faut dans 68 % des cas, contre 90 % avant l'entraînement.
 
 Le test des 60 questions a servi à trouver ces erreurs : pour une mesure vraiment neutre, l'équipe doit écrire de nouvelles questions.
 

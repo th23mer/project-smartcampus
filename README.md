@@ -227,7 +227,7 @@ Même modèle, même adresse ngrok et même clé que Colab, avec un autre notebo
 1. Vérifier son compte [Kaggle](https://www.kaggle.com) par téléphone : sans cela, ni GPU ni Internet.
 2. Kaggle : **Code > New Notebook**, puis **File > Import Notebook**, avec le lien `https://github.com/th23mer/project-smartcampus/blob/main/kaggle/SmartCampus_Qwen3_8B_kaggle.ipynb` (ou le fichier du dépôt).
 3. Panneau de droite, **Settings** : **Accelerator > GPU T4 x2** et **Internet on**.
-4. **Add-ons > Secrets** : `NGROK_AUTHTOKEN` et `LLM_API_KEY`, mêmes valeurs que pour Colab (la clé est dans `.env`), **cochées** pour ce notebook.
+4. **Add-ons > Secrets** : `NGROK_AUTHTOKEN` et `LLM_API_KEY`, mêmes valeurs que pour Colab (la clé est dans `.env`), **cochées** pour ce notebook. Pour le modèle entraîné, ajouter `HF_TOKEN` (compte Hugging Face qui a fait l'entraînement) ; sinon, mettre `LORA = None` dans la première cellule de code.
 5. Sur le poste : `make kaggle-setup`, puis coller le lien du notebook Kaggle (`https://www.kaggle.com/code/...`). Si l'adresse ngrok n'est pas encore configurée, la commande la demande d'abord.
 
 **À chaque session** : `make kaggle`, puis **Run All** dans le notebook. Après usage : **Stop session**, le temps de GPU est compté tant que la session est ouverte.
@@ -235,6 +235,7 @@ Même modèle, même adresse ngrok et même clé que Colab, avec un autre notebo
 | Message propre à Kaggle | Solution |
 |---|---|
 | `Il faut les deux secrets…` | un secret manque, ou n'est pas coché pour ce notebook |
+| `Secret HF_TOKEN absent…` | l'ajouter et le cocher, ou mettre `LORA = None` pour le modèle d'origine |
 | `Aucun GPU` | **Settings > Accelerator > GPU T4 x2** ; compte vérifié et quota de la semaine restant |
 | `Pas d'accès à Internet` | **Settings > Internet on** (compte vérifié par téléphone) |
 | `notebook Kaggle de … non configuré` | lancer `make kaggle-setup` |

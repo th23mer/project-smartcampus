@@ -45,6 +45,8 @@ Branche **partagée** et séparée de `main`, tenue alignée sur `main` pendant 
 
 **Travailler un autre aspect** : ajouter `runs/<nom>.json`, le désigner dans `active.json`, commit et push. `"parent": "arabizi-v1"` repart de l'adaptateur de ce run terminé ; `null` repart du modèle de base. Un run terminé n'est jamais écrasé.
 
+**Servir le modèle entraîné** : `kaggle/SmartCampus_Qwen3_8B_kaggle.ipynb`, avec `LORA = "<run>"` et le secret `HF_TOKEN` ; `LORA = None` sert le modèle d'origine. Mesurer ensuite avec `backend/evals/slm_arabizi`.
+
 ## Jeu de données
 
 - `data/phrases.json` : phrases et variantes d'écriture. **C'est le fichier à relire et à compléter** ; il est public, donc aucune donnée personnelle.

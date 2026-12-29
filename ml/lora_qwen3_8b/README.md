@@ -53,7 +53,7 @@ Branche **partagée** et séparée de `main`, tenue alignée sur `main` pendant 
 |---|---|---|---|
 | modèle d'origine | | | **37/51** (fr 16, derja 11, Arabizi 10, sur 17) |
 | `arabizi-v1` | 781 exemples, 7 tirages par phrase | 2 passages, 2e-4 | **27/51** (11, 9, 7) : redemande sans cesse l'année |
-| `arabizi-v2` | 1 005 exemples, 4 tirages au plus par phrase, trois fois plus de phrases | 1 passage, 1e-4 | à mesurer |
+| `arabizi-v2` | 1 005 exemples, 4 tirages au plus par phrase, 366 phrases au lieu de 156 | 1 passage, 1e-4 | à mesurer |
 
 Leçon de la v1 : 73 exemples apprenaient à demander l'année avant d'appeler l'outil. Or l'outil le fait mieux : sans année, il répond que rien n'est publié ou donne les années possibles. En v2, **année absente : appeler l'outil sans année** ; « cette année » et « l'an prochain » sont compris ; on ne demande que la formation, quand elle manque. Le test interne mesure maintenant 40 questions en Arabizi, 20 en français et 20 en derja.
 

@@ -35,6 +35,7 @@ from app.schemas.conversations import (
 )
 from app.services import auth as auth_svc
 from app.services import conversations as svc
+from app.services import knowledge_gaps
 from app.services import visitor_sessions as visitors
 from app.services.chat import get_chat_responder
 
@@ -183,12 +184,26 @@ async def post_message(
         reply = await responder.reply(session, caller, conv, stored.message, context)
 
     conv = await svc.get_owned(session, caller, conversation_id, lock=True)
+    now = svc.now_utc()
+    gap_id = None
+    if reply.grounding in knowledge_gaps.GAP_GROUNDINGS:  # SA-55 : question sans source
+        question = stored.message
+        gap = await knowledge_gaps.record_question(
+            session,
+            question=question.content or question.transcript_raw,
+            grounding=reply.grounding,
+            now=now,
+            message_id=question.id,
+            language=question.detected_language,
+        )
+        gap_id = gap.knowledge_gap_id
     assistant = await svc.append_message(
         session,
         conv,
         role="assistant",
         content=reply.text,
-        now=svc.now_utc(),
+        now=now,
+        knowledge_gap_id=gap_id,
         reply_language=reply.reply_language,
         finish_reason=reply.finish_reason,
         grounding=reply.grounding,

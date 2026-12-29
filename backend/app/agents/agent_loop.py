@@ -18,6 +18,9 @@
 - la boucle libre n'écrit rien et ne lit aucun rendez-vous : une réponse qui annonce une démarche
   enregistrée ou une date de rendez-vous est **inventée**, elle est remplacée par un texte fixe et
   le bouton du scénario guidé (`false_claim`) ;
+- réponses avec sources (SA-55, `grounding.py`) : seuls les passages documentaires fiables sont
+  transmis au LLM et cités ; si le tour ne s'appuie sur aucune source officielle après une
+  recherche sans passage fiable, le texte du LLM est remplacé par une réponse fixe ;
 - LLM absent ou en panne : l'erreur `LLM_UNAVAILABLE` / `LLM_TIMEOUT` remonte au répondeur, qui
   applique le secours déterministe existant (503 / 504, SA-5 §3.5).
 """
@@ -25,6 +28,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -37,6 +41,15 @@ from app.agents import actions
 from app.agents.citations import collect_citations, final_citations, merge_citations
 from app.agents.conversation_context import build_conversation_context
 from app.agents.documentary import RESPONSE_FORMAT, DocumentContext, parse_answer
+from app.agents.grounding import (
+    DOCUMENT_TOOL,
+    Reliability,
+    asks_candidate,
+    decide_grounding,
+    filter_reliable,
+    merge_reliability,
+    no_source_reply,
+)
 from app.agents.llm import LLMResult, chat_with_tools
 from app.agents.prompts import load_prompt, render_prompt
 from app.agents.routing import normalize
@@ -161,6 +174,41 @@ def _rate_limited(ctx: AgentContext, limit: int) -> Command:
     )
 
 
+def _no_source(state: AgentState, ctx: AgentContext, steps: int) -> Command:
+    """Réponse fixe à la place du texte du LLM : aucune source officielle fiable (SA-55)."""
+    ctx.record(
+        agent=AGENT_NAME,
+        step_type="guardrail",
+        status="refused",
+        error_code="NO_OFFICIAL_SOURCE",
+        result_summary="aucun passage fiable ni autre source officielle",
+    )
+    reply = no_source_reply()
+    # Les boutons déjà proposés par le code restent, sans doublon.
+    known = {a["id"] for a in reply["suggested_actions"]}
+    pending = [a for a in state.get("pending_actions") or [] if a["id"] not in known]
+    reply["suggested_actions"] = [*pending, *reply["suggested_actions"]]
+    return Command(goto=END, update={"agent_steps": steps, "route": "agent", "reply": reply})
+
+
+def _question_to_candidate(
+    state: AgentState, documents: DocumentContext, search: Reliability | None, text: str
+) -> str | None:
+    """Question du LLM à garder à la place d'une abstention documentaire (SA-55).
+
+    Seulement si un outil attend une précision du candidat, ou si les passages trouvés ont tous
+    été écartés pour un montant (la formation ou l'année manque alors pour `get_fees`).
+    """
+    withheld = search is not None and search.withheld and not documents.passages
+    if not (state.get("awaiting_candidate") or withheld):
+        return None
+    answer = parse_answer(text)
+    if answer is not None:
+        # Une réponse qui cite des passages n'est pas une question : `resolve` la contrôle.
+        return None if answer.chunk_ids else answer.answer
+    return text.strip() or None if "{" not in text else None
+
+
 async def _call_llm(
     ctx: AgentContext,
     messages: list[dict[str, Any]],
@@ -246,12 +294,20 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
         text = result.text or ""
         citations = state.get("citations") or []
         grounded = bool(citations)
+        bilan = state.get("document_search")
+        search = Reliability(**bilan) if bilan else None
+        question = None
         if documents is not None:
             if documents.needs_format(text, citations):
                 formatted = await _format_answer(ctx, request_messages, text)
                 if formatted is not None:
                     result, text = formatted, formatted.text or ""
+            question = _question_to_candidate(state, documents, search, text)
             text, citations, grounded = documents.resolve(text, citations)
+            if question and not citations:
+                text = question
+            else:
+                question = None
         if scenario := false_claim(text):
             ctx.record(
                 agent=AGENT_NAME,
@@ -274,6 +330,16 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
                 },
             )
         citations = final_citations(citations)
+        grounding = (
+            "not_applicable"
+            if question
+            else decide_grounding(citations=citations, document_search=search, sufficient=grounded)
+        )
+        if grounding == "no_official_source":
+            if not state.get("citations"):
+                return _no_source(state, ctx, steps)
+            # Réponse refusée (référence inventée), mais un autre outil a trouvé une source.
+            grounding = "not_applicable"
         return Command(
             goto=END,
             update={
@@ -283,7 +349,7 @@ async def agent_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
                     "text": text,
                     "suggested_actions": list(state.get("pending_actions") or []),
                     "finish_reason": "length" if result.finish_reason == "length" else "completed",
-                    "grounding": "grounded" if grounded else "not_applicable",
+                    "grounding": grounding,
                     "sources": citations,
                 },
             },
@@ -352,9 +418,17 @@ async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
     pending = list(state.get("pending_actions") or [])
     citations = list(state.get("citations") or [])
     seen = list(state.get("tool_calls") or [])
+    search = state.get("document_search")
+    awaiting = bool(state.get("awaiting_candidate"))
     for call in messages[-1].get("tool_calls") or []:
         name, raw = call["function"]["name"], call["function"].get("arguments")
         outcome = await _guarded_call(name, raw, seen, ctx)
+        if name == DOCUMENT_TOOL and outcome.ok:
+            threshold = ctx.settings.rag_min_similarity
+            result, reliability = filter_reliable(outcome.result, threshold)
+            outcome = replace(outcome, result=result, summary=reliability.summary(threshold))
+            search = merge_reliability(search, reliability)
+        awaiting = awaiting or asks_candidate(outcome)
         guard = outcome.error_code in _GUARD_ERRORS
         ctx.record(
             agent=AGENT_NAME,
@@ -390,6 +464,8 @@ async def tools_node(state: AgentState, runtime: Runtime[AgentContext]) -> Comma
         "tool_errors": errors,
         "pending_actions": pending,
         "citations": citations,
+        "document_search": search,
+        "awaiting_candidate": awaiting,
     }
     if errors > MAX_TOOL_ERRORS:
         return Command(goto="fallback", update=update)

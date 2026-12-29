@@ -33,6 +33,7 @@ from app.schemas.conversations import (
     ChatMessageCreate,
     ConversationCreate,
     ConversationOut,
+    GroundingOut,
     MessageOut,
     Quota,
 )
@@ -85,6 +86,11 @@ def message_out(msg: Message) -> MessageOut:
         reply_language=msg.reply_language,  # type: ignore[arg-type]
         audio_expires_at=msg.audio_purge_at,
         citations=list(msg.sources or []),
+        grounding=(
+            GroundingOut(status=msg.grounding, knowledge_gap_id=msg.knowledge_gap_id)  # type: ignore[arg-type]
+            if msg.grounding
+            else None
+        ),
         finish_reason=msg.finish_reason,
         route=msg.route,
         suggested_actions=list(msg.suggested_actions or []),

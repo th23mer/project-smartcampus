@@ -66,6 +66,10 @@ class AgentState(TypedDict, total=False):
     pending_actions: list[dict[str, Any]]
     #: Cartes sources relevées dans les résultats des outils du tour.
     citations: list[dict[str, Any]]
+    #: Bilan des recherches documentaires du tour (`grounding.Reliability`) ; None : aucune (SA-55).
+    document_search: dict[str, Any] | None
+    #: Un outil attend une précision du candidat : la réponse est une question (SA-55).
+    awaiting_candidate: bool
 
 
 def fresh_turn_state(turn: TurnInput) -> AgentState:
@@ -83,6 +87,8 @@ def fresh_turn_state(turn: TurnInput) -> AgentState:
         "tool_calls": [],
         "pending_actions": [],
         "citations": [],
+        "document_search": None,
+        "awaiting_candidate": False,
     }
 
 

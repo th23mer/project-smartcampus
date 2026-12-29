@@ -93,6 +93,14 @@ class SuggestedAction(BaseModel):
     requires_confirmation: bool = False
 
 
+class GroundingOut(BaseModel):
+    """Fondement d'une réponse (contrat SA-5 §3, type `Grounding` du front)."""
+
+    status: Literal["grounded", "partial", "no_official_source", "not_applicable"]
+    #: Lacune où la question est rangée (`partial`, `no_official_source`), sinon null.
+    knowledge_gap_id: uuid.UUID | None = None
+
+
 class MessageOut(BaseModel):
     id: uuid.UUID
     conversation_id: uuid.UUID
@@ -104,6 +112,10 @@ class MessageOut(BaseModel):
     transcription: dict[str, Any] | None = None
     audio_expires_at: datetime | None = None
     citations: list[dict[str, Any]] = Field(default_factory=list)
+    #: Fondement de la réponse (SA-55) : `grounded` (sources officielles citées), `partial`,
+    #: `no_official_source` (aucun passage fiable : réponse explicite, question enregistrée),
+    #: `not_applicable` (démarche, bouton). Null pour un message de l'utilisateur.
+    grounding: GroundingOut | None = None
     finish_reason: str | None = None
     #: Chemin suivi pour produire la réponse (ADR-07) : action, scenario_code, scenario_llm,
     #: intent, agent, fallback. Null pour un message de l'utilisateur.

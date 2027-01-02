@@ -9,7 +9,7 @@ Une session par modèle servi, puis la comparaison (depuis `backend/`, sans base
     uv run python -m evals.slm_arabizi.run compare qwen3-14b qwen3-8b
 
 L'adresse et la clé viennent du `.env` (LLM_BASE_URL, LLM_API_KEY). Une mesure interrompue
-reprend où elle s'est arrêtée ; `--neuf` recommence.
+reprend où elle s'est arrêtée ; `--neuf` recommence. `--jeu cases_v2.json` pose le second jeu.
 
 Non mesuré : la réponse rédigée après le résultat d'un outil, et la qualité du français (les
 textes sont gardés dans `resultats/` pour être relus).
@@ -44,8 +44,8 @@ LANGS = ("fr", "derja", "arabizi")
 TODAY = "2026-12-28"
 
 
-def load_cases() -> list[dict[str, Any]]:
-    return json.loads((HERE / "cases.json").read_text(encoding="utf-8"))["cases"]
+def load_cases(name: str = "cases.json") -> list[dict[str, Any]]:
+    return json.loads((HERE / name).read_text(encoding="utf-8"))["cases"]
 
 
 def messages_for(text: str) -> list[dict[str, Any]]:
@@ -70,11 +70,22 @@ def valid_arguments(name: str, arguments: str) -> bool:
 def judge(case: dict[str, Any], calls: list[dict[str, str]], text: str | None) -> str:
     """`bon`, `precision` (question posée au candidat, à relire) ou `mauvais`."""
     expected = case["expected"]
-    if expected.startswith("none:"):
-        return "mauvais" if calls else "bon"
+    wanted = {expected, *case.get("accept", [])}
     if calls:
-        return "bon" if calls[0]["name"] == expected else "mauvais"
-    return "precision" if "?" in (text or "") or "؟" in (text or "") else "mauvais"
+        return "bon" if calls[0]["name"] in wanted else "mauvais"
+    if expected.startswith("none:"):
+        return "bon"
+    if "?" in (text or "") or "؟" in (text or ""):
+        return "bon" if "ask" in wanted else "precision"
+    return "mauvais"
+
+
+def names_programme(case: dict[str, Any], calls: list[dict[str, str]]) -> bool | None:
+    """La formation dite par le candidat est-elle dans l'appel ? `None` si rien à vérifier."""
+    if not calls or not case.get("programme"):
+        return None
+    arguments = json.dumps(json.loads(calls[0]["arguments"]), ensure_ascii=False).lower()
+    return any(word in arguments for word in case["programme"])
 
 
 def result_path(label: str) -> Path:
@@ -103,7 +114,9 @@ async def served_models(settings: Settings, client: httpx.AsyncClient) -> list[s
         return None
 
 
-async def measure(label: str, model: str | None, timeout_s: float, fresh: bool) -> int:
+async def measure(
+    label: str, model: str | None, timeout_s: float, fresh: bool, cases: str = "cases.json"
+) -> int:
     settings = get_settings()
     # Délai large : on mesure la latence, on ne veut pas la confondre avec une erreur.
     update: dict[str, Any] = {"llm_timeout_s": timeout_s}
@@ -123,6 +136,9 @@ async def measure(label: str, model: str | None, timeout_s: float, fresh: bool) 
             print(f"{label} a été mesuré avec {previous['model']} : autre nom, ou --neuf.")
             return 1
         rows = {r["id"]: r for r in previous["rows"] if not r.get("error")}
+        if rows and not rows.keys() <= {c["id"] for c in load_cases(cases)}:
+            print(f"{label} a été mesuré sur un autre jeu de questions : autre nom, ou --neuf.")
+            return 1
 
     failures = 0
     async with httpx.AsyncClient() as client:
@@ -131,7 +147,7 @@ async def measure(label: str, model: str | None, timeout_s: float, fresh: bool) 
         if served is None or target[1] not in served:
             print(f"{target[1]} n'est pas servi. En ligne : {served or 'aucun modèle'}.")
             return 1
-        for case in load_cases():
+        for case in load_cases(cases):
             # Démarches guidées : le code décide, pas le modèle (voir la partie « routeur »).
             if case["expected"].startswith("route:") or case["id"] in rows:
                 continue
@@ -155,6 +171,7 @@ async def measure(label: str, model: str | None, timeout_s: float, fresh: bool) 
                 "reply": result.text,
                 "verdict": judge(case, calls, result.text),
                 "arguments_ok": all(valid_arguments(**c) for c in calls) if calls else None,
+                "programme_ok": names_programme(case, calls),
                 "latency_s": round(result.latency_ms / 1000, 1),
                 "tokens_in": result.tokens_in,
                 "tokens_out": result.tokens_out,
@@ -207,6 +224,9 @@ def report(labels: list[str]) -> int:
                 f"{label:<16}{lang:<10}{count['bon']:>4}/{len(part):<3}{count['precision']:>10}"
                 f"{count['mauvais']:>9}{len(part) - len(done):>9}{args:>8}{median:>11}"
             )
+        named = [r["programme_ok"] for r in rows if r.get("programme_ok") is not None]
+        if named:
+            print(f"{label:<16}formation reprise dans l'appel : {sum(named)}/{len(named)}")
     return 0
 
 
@@ -218,12 +238,13 @@ def main() -> int:
     run.add_argument("--model", help="remplace LLM_MODEL")
     run.add_argument("--timeout", type=float, default=180)
     run.add_argument("--neuf", action="store_true", help="recommence au lieu de reprendre")
+    run.add_argument("--jeu", default="cases.json", help="fichier de questions")
     compare = commands.add_parser("compare", help="tableau par modèle et par langue")
     compare.add_argument("labels", nargs="+")
     commands.add_parser("routeur", help="contrôle du routeur, sans modèle")
     args = parser.parse_args()
     if args.command == "mesure":
-        return asyncio.run(measure(args.label, args.model, args.timeout, args.neuf))
+        return asyncio.run(measure(args.label, args.model, args.timeout, args.neuf, args.jeu))
     if args.command == "compare":
         return report(args.labels)
     router_report(load_cases())

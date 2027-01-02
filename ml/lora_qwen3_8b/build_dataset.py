@@ -7,7 +7,8 @@ Entrées : `data/phrases.json` (phrases et variantes d'écriture), `data/tool_re
 du README). Sorties : `data/train.jsonl`, `val.jsonl`, `test.jsonl`. Même graine, même résultat.
 
 Le code remplit les arguments des appels d'outils : la bonne réponse n'est jamais devinée. Une phrase
-sert à un seul découpage, et toute question trop proche du test des 60 questions est écartée.
+sert à un seul découpage, et toute question trop proche des jeux de test (`cases.json`,
+`cases_v2.json`) est écartée.
 """
 
 from __future__ import annotations
@@ -21,7 +22,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
-EVAL_CASES = HERE.parents[1] / "backend" / "evals" / "slm_arabizi" / "cases.json"
+EVAL_CASES = [
+    HERE.parents[1] / "backend" / "evals" / "slm_arabizi" / name
+    for name in ("cases.json", "cases_v2.json")
+]
 SEED = 42
 #: Dates du jour possibles : toutes dans l'année universitaire 2026-2027.
 TODAYS = ["2026-10-05", "2026-12-28", "2027-02-10", "2027-05-18"]
@@ -71,6 +75,9 @@ DOMAINS = [
     ("architecture", ["archi", "architecture"], "الهندسة المعمارية"),
     ("mécatronique", ["mécatronique", "mecatro"], "الميكاترونيك"),
     ("génie civil", ["génie civil", "el bni"], "الهندسة المدنية"),
+    ("commerce", ["commerce", "el commerce", "tijara"], "التجارة"),
+    ("banque", ["banque", "el banque", "banque finance"], "البنك"),
+    ("énergies renouvelables", ["énergies renouvelables", "énergie solaire", "solaire"], "الطاقات المتجددة"),
 ]
 SECTIONS = [
     ("mathematiques", ["math", "maths"], "رياضيات"),
@@ -115,6 +122,13 @@ PROCESS = {
     "rendez-vous": "La prise de rendez-vous se fait par une démarche guidée : utilisez le bouton de rendez-vous du chat. Je ne peux rien réserver moi-même.",
     "QCM": "Le test se passe par une démarche guidée : utilisez le bouton du test dans le chat. Je ne peux pas le lancer moi-même.",
     "équivalence": "La demande d'équivalence se fait par une démarche guidée : utilisez le bouton d'équivalence du chat. La décision appartient à un responsable.",
+}
+GREETINGS = {
+    "hello": (
+        "Bonjour ! Je peux vous renseigner sur les formations de l'IIT et de l'ISB, les admissions "
+        "et les démarches. Comment puis-je vous aider ?"
+    ),
+    "thanks": "Avec plaisir. N'hésitez pas à revenir si vous avez d'autres questions.",
 }
 
 
@@ -197,6 +211,13 @@ class Builder:
             user = self.spell(phrase, lang).format(d=said)
             args = {"domain_keywords": [keyword]}
             self.add(group, lang, "tool_call", user, call("recommend_orientation", args))
+        # Deux domaines cités : la recommandation reçoit les deux mots-clés.
+        for group, lang, phrase in self.each("orient_multi"):
+            choices = self.rng.sample(DOMAINS, 2)
+            spoken = [self.pick(forms, derja, keyword, lang) for keyword, forms, derja in choices]
+            user = self.spell(phrase, lang).format(d=spoken[0], d2=spoken[1])
+            args = {"domain_keywords": [keyword for keyword, _, _ in choices]}
+            self.add(group, lang, "tool_call", user, call("recommend_orientation", args))
         # Un bac et une moyenne sans formation visée : un conseil, pas un contrôle d'éligibilité.
         for group, lang, phrase in self.each("orient_profile"):
             key, forms, derja = self.rng.choice(SECTIONS)
@@ -249,7 +270,13 @@ class Builder:
 
     def questions(self) -> None:
         self.ask_tool("fees_noyear", "get_fees")
-        self.ask_tool("cond_noyear", "get_admission_conditions")
+        # Conditions sans année : la question peut citer une série de bac.
+        for group, lang, phrase in self.each("cond_noyear"):
+            name, _, said = self.programme(lang)
+            key, forms, derja = self.rng.choice(SECTIONS)
+            section = self.pick(forms, derja, SECTION_FR[key], lang)
+            user = self.spell(phrase, lang).format(p=said, s=section)
+            self.add(group, lang, "tool_call", user, call("get_admission_conditions", {"programme_name": name}))
         self.ask_tool("pay_prog", "get_fees")
         self.ask_tool("foreign_prog", "get_fees", student_category="foreign")
         # « Cette année », « l'an prochain » : l'année est donnée, ne pas la redemander.
@@ -289,6 +316,8 @@ class Builder:
             self.add(group, lang, "fallback", self.spell(phrase, lang).format(p=said), say(NO_INVENTION))
         for group, lang, (phrase, kind) in self.each("process"):
             self.add(group, lang, "fallback", self.spell(phrase, lang), say(PROCESS[kind]))
+        for group, lang, (phrase, kind) in self.each("greetings"):
+            self.add(group, lang, "fallback", self.spell(phrase, lang), say(GREETINGS[kind]))
 
     def choices(self, template: str) -> None:
         lists = [
@@ -423,7 +452,11 @@ def main() -> None:
     builder.choices(spec["extraction_user_template"])
     builder.grounded()
 
-    held_out = [normal(c["text"]) for c in json.loads(EVAL_CASES.read_text(encoding="utf-8"))["cases"]]
+    held_out = [
+        normal(c["text"])
+        for path in EVAL_CASES if path.exists()
+        for c in json.loads(path.read_text(encoding="utf-8"))["cases"]
+    ]
     seen, rows, dropped = set(), [], Counter()
     for row in builder.rows:
         key = (row["messages"][0]["content"].lower(), len(row["messages"]), row["task"])
@@ -431,7 +464,7 @@ def main() -> None:
         if key in seen:
             dropped["doublon"] += 1
         elif any(difflib.SequenceMatcher(None, text, t).ratio() > 0.85 for t in held_out):
-            dropped["trop proche du test des 60 questions"] += 1
+            dropped["trop proche des tests"] += 1
         else:
             seen.add(key)
             rows.append(row)
